@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TEE_COLORS, type TeeColor } from "./tees";
+import { gameRulesSchema } from "./gameRules";
 import { courseThemeSchema } from "./courseThemes";
 
 /** Abschlagfarben – Liste und Anzeige in `tees.ts`. */
@@ -182,6 +183,10 @@ export const adminUpdateSchema = z
     tees: z.array(courseTeeSchema).max(8).optional(),
     facilityNotes: trimmed(2000).optional(),
     facilityHints: z.array(hintSchema).max(12).optional(),
+    /** Hausregel Minigolf: höchstens N Schläge je Bahn, dann N + 1. */
+    maxStrokes: z.number().int().min(2).max(15).nullable().optional(),
+    /** Spielregeln und Dankeschön (lib/gameRules.ts) – nur aus dem Betreiber-Portal. */
+    gameRules: gameRulesSchema.optional(),
     /** Erscheinungsbild der Zählkarte (lib/courseThemes.ts). */
     theme: courseThemeSchema.optional(),
     welcome: trimmed(400).optional(),

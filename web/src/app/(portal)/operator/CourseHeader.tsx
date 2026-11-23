@@ -8,12 +8,14 @@ const TABS: { id: CourseTab; path: string }[] = [
   { id: "sign", path: "/sign" },
   { id: "ads", path: "/ads" },
   { id: "print", path: "/print" },
-  // Nur bei Minigolf: Themes wie Schwarzlicht gibt es auf Golfplätzen nicht.
+  // Nur bei Minigolf – Golf hat seine Regeln vom Verband, nicht vom Platz.
+  { id: "rules", path: "/rules" },
+  // Ebenfalls nur Minigolf: Themes wie Schwarzlicht gibt es auf Golfplätzen nicht.
   { id: "look", path: "/look" },
 ];
 
 /** Reiter, die es nur bei Minigolfanlagen gibt. */
-const MINIGOLF_ONLY: CourseTab[] = ["look"];
+const MINIGOLF_ONLY: CourseTab[] = ["rules", "look"];
 
 /**
  * Kopf jeder Platzseite im Portal: Zurück-Link (nur bei mehreren Plätzen),

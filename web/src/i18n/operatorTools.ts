@@ -7,7 +7,7 @@ import type { PrintItem } from "@/lib/printItems";
 import type { OperatorLang } from "./operator";
 import type { CourseTheme } from "@/lib/courseThemes";
 
-export type CourseTab = "stats" | "sign" | "ads" | "print" | "look";
+export type CourseTab = "stats" | "sign" | "ads" | "print" | "rules" | "look";
 
 export interface FormCopy {
   contact: string;
@@ -127,6 +127,49 @@ export interface PrintCopy {
   writeDirectly: (email: string) => string;
 }
 
+export interface RulesCopy {
+  title: string;
+  intro: string;
+  sectionScoring: string;
+  maxStrokes: string;
+  maxStrokesHint: string;
+  noLimit: string;
+  pars: string;
+  parsHint: string;
+  lane: (n: number) => string;
+  sectionLanes: string;
+  closedLanes: string;
+  closedLanesHint: string;
+  startAnyLane: string;
+  startAnyLaneHint: string;
+  sectionGroup: string;
+  maxPlayers: string;
+  maxPlayersHint: string;
+  tieBreak: string;
+  tieShared: string;
+  tieAces: string;
+  playMinutes: string;
+  playMinutesHint: string;
+  houseRules: string;
+  houseRulesHint: string;
+  housePlaceholder: string;
+  sectionReward: string;
+  rewardIntro: string;
+  rewardEnabled: string;
+  rewardText: string;
+  rewardPlaceholder: string;
+  rewardHint: string;
+  todayCode: string;
+  todayCodeHint: string;
+  save: string;
+  saving: string;
+  saved: string;
+  failed: string;
+  invalid: string;
+  liveNote: string;
+  tryIt: string;
+}
+
 /** Reiter „Erscheinungsbild“: Theme der Zählkarte (lib/courseThemes.ts). */
 export interface LookCopy {
   title: string;
@@ -154,16 +197,18 @@ export interface OperatorToolsCopy {
   sign: SignCopy;
   ads: AdsCopy;
   print: PrintCopy;
+  rules: RulesCopy;
   look: LookCopy;
   titleSign: string;
   titleAds: string;
   titlePrint: string;
+  titleRules: string;
   titleLook: string;
   toSign: string;
 }
 
 const de: OperatorToolsCopy = {
-  tabs: { stats: "Statistik", sign: "Aushang", ads: "Werbung", print: "Werbemittel", look: "Erscheinungsbild" },
+  tabs: { stats: "Statistik", sign: "Aushang", ads: "Werbung", print: "Werbemittel", rules: "Spielregeln", look: "Erscheinungsbild" },
   tabsLabel: "Bereiche dieses Platzes",
   form: {
     contact: "Kontakt",
@@ -312,6 +357,48 @@ const de: OperatorToolsCopy = {
     another: "Noch etwas anfragen",
     writeDirectly: (email) => `Bitte schreib uns direkt an ${email}.`,
   },
+  rules: {
+    title: "Spielregeln",
+    intro: "So zählt die Zählkarte auf deiner Anlage. Änderungen gelten sofort für neue Runden im Browser; App und App Clip folgen mit dem nächsten Update.",
+    sectionScoring: "Wertung",
+    maxStrokes: "Höchstschläge je Bahn",
+    maxStrokesHint: "Wer dann nicht eingelocht hat, bekommt einen Punkt mehr – bei 6 also 7.",
+    noLimit: "Keine Grenze",
+    pars: "Par je Bahn",
+    parsHint: "Leer lassen, wenn deine Anlage kein Par hat. Mit Par sehen Gäste, wie sie zum Par liegen.",
+    lane: (n) => `Bahn ${n}`,
+    sectionLanes: "Bahnen",
+    closedLanes: "Gesperrte Bahnen",
+    closedLanesHint: "Angehakte Bahnen überspringt die Zählkarte – etwa bei Reparatur oder im Winter.",
+    startAnyLane: "Start an beliebiger Bahn",
+    startAnyLaneHint: "Gruppen wählen ihre Startbahn und spielen im Kreis – praktisch, wenn viel los ist.",
+    sectionGroup: "Gruppe und Spielzeit",
+    maxPlayers: "Höchstens Spieler pro Gruppe",
+    maxPlayersHint: "Mehr Namen lassen sich in der Zählkarte nicht eintragen.",
+    tieBreak: "Bei Gleichstand",
+    tieShared: "Platz teilen",
+    tieAces: "Mehr Asse gewinnt",
+    playMinutes: "Spielzeit in Minuten",
+    playMinutesHint: "Für feste Zeitfenster. Die Zählkarte zeigt die verbleibende Zeit.",
+    houseRules: "Hausregeln",
+    houseRulesHint: "Kurz und klar – Gäste sehen den Text vor dem Start und jederzeit während der Runde.",
+    housePlaceholder: "z. B. Ball eine Schlägerlänge vom Rand legen. Bei Aus: +1, weiter an der Austrittsstelle.",
+    sectionReward: "Dankeschön fürs Teilen",
+    rewardIntro: "Wer seine Runde anonym mit dir teilt, bekommt in der Zählkarte einen Code. Zeigt er ihn an der Kasse, gibt es, was du hier einträgst.",
+    rewardEnabled: "Dankeschön anbieten",
+    rewardText: "Was gibt es?",
+    rewardPlaceholder: "z. B. Ein Lutscher an der Kasse",
+    rewardHint: "Gäste sehen das schon bei der Frage, ob sie teilen möchten.",
+    todayCode: "Heutiger Code",
+    todayCodeHint: "Wechselt jeden Tag um Mitternacht. Stimmt der Code auf dem Handy mit diesem überein, gibt es das Dankeschön.",
+    save: "Speichern",
+    saving: "Speichert …",
+    saved: "Gespeichert – gilt ab der nächsten Runde.",
+    failed: "Speichern hat nicht geklappt. Bitte versuch es noch einmal.",
+    invalid: "Bitte prüfe die markierten Angaben.",
+    liveNote: "Nur für Minigolfanlagen.",
+    tryIt: "Zählkarte ansehen",
+  },
   look: {
     title: "Erscheinungsbild der Zählkarte",
     intro: "So sehen deine Gäste die Zählkarte – im Browser unter play.golftrack.app, in der App und im App Clip. Regeln, Hinweise und Statistik bleiben, wie sie sind.",
@@ -333,15 +420,16 @@ const de: OperatorToolsCopy = {
     failed: "Speichern hat nicht geklappt. Bitte versuch es noch einmal.",
     tryIt: "Zählkarte ansehen",
   },
+  titleRules: "Spielregeln · GolfTrack für Betreiber",
+  titleLook: "Erscheinungsbild · GolfTrack für Betreiber",
   titleSign: "Aushang · GolfTrack für Betreiber",
   titleAds: "Werbung · GolfTrack für Betreiber",
   titlePrint: "Werbemittel · GolfTrack für Betreiber",
-  titleLook: "Erscheinungsbild · GolfTrack für Betreiber",
   toSign: "Aushang herunterladen",
 };
 
 const en: OperatorToolsCopy = {
-  tabs: { stats: "Statistics", sign: "Sign", ads: "Advertising", print: "Print", look: "Appearance" },
+  tabs: { stats: "Statistics", sign: "Sign", ads: "Advertising", print: "Print", rules: "Game rules", look: "Appearance" },
   tabsLabel: "Sections for this course",
   form: {
     contact: "Contact",
@@ -487,6 +575,48 @@ const en: OperatorToolsCopy = {
     another: "Request something else",
     writeDirectly: (email) => `Please write to us directly at ${email}.`,
   },
+  rules: {
+    title: "Game rules",
+    intro: "How the scorecard counts at your venue. Changes apply right away to new rounds in the browser; the app and App Clip follow with the next update.",
+    sectionScoring: "Scoring",
+    maxStrokes: "Maximum strokes per hole",
+    maxStrokesHint: "Anyone who hasn't holed out by then gets one point more – so 7 with a limit of 6.",
+    noLimit: "No limit",
+    pars: "Par per hole",
+    parsHint: "Leave empty if your venue has no par. With par, guests see how they stand against it.",
+    lane: (n) => `Hole ${n}`,
+    sectionLanes: "Holes",
+    closedLanes: "Closed holes",
+    closedLanesHint: "The scorecard skips ticked holes – for repairs or in winter, say.",
+    startAnyLane: "Start at any hole",
+    startAnyLaneHint: "Groups pick their starting hole and play round in a loop – handy when it's busy.",
+    sectionGroup: "Group and playing time",
+    maxPlayers: "Maximum players per group",
+    maxPlayersHint: "The scorecard won't take more names than this.",
+    tieBreak: "On a tie",
+    tieShared: "Share the place",
+    tieAces: "More aces wins",
+    playMinutes: "Playing time in minutes",
+    playMinutesHint: "For fixed time slots. The scorecard shows the time left.",
+    houseRules: "House rules",
+    houseRulesHint: "Short and clear – guests see the text before they start and any time during the round.",
+    housePlaceholder: "e.g. Place the ball one club length from the edge. Out of bounds: +1, play on from where it left.",
+    sectionReward: "Thank-you for sharing",
+    rewardIntro: "Anyone who shares their round anonymously with you gets a code in the scorecard. Show it at the till and they get whatever you enter here.",
+    rewardEnabled: "Offer a thank-you",
+    rewardText: "What do they get?",
+    rewardPlaceholder: "e.g. A lollipop at the till",
+    rewardHint: "Guests see this already when asked whether they want to share.",
+    todayCode: "Today's code",
+    todayCodeHint: "Changes every day at midnight. If the code on the phone matches this one, the thank-you is due.",
+    save: "Save",
+    saving: "Saving …",
+    saved: "Saved – applies from the next round.",
+    failed: "Saving didn't work. Please try again.",
+    invalid: "Please check the highlighted entries.",
+    liveNote: "Mini golf venues only.",
+    tryIt: "Open the scorecard",
+  },
   look: {
     title: "Scorecard appearance",
     intro: "How your guests see the scorecard – in the browser at play.golftrack.app, in the app and in the App Clip. Rules, notes and statistics stay as they are.",
@@ -508,10 +638,11 @@ const en: OperatorToolsCopy = {
     failed: "Saving didn't work. Please try again.",
     tryIt: "Open the scorecard",
   },
+  titleRules: "Game rules · GolfTrack for operators",
+  titleLook: "Appearance · GolfTrack for operators",
   titleSign: "Sign · GolfTrack for operators",
   titleAds: "Advertising · GolfTrack for operators",
   titlePrint: "Print materials · GolfTrack for operators",
-  titleLook: "Appearance · GolfTrack for operators",
   toSign: "Download the sign",
 };
 

@@ -45,6 +45,11 @@ const STATEMENTS = [
   // Abschläge nach Farbe (nur Golf). Längen und Positionen je Loch stehen
   // in `hole_data`, hier nur Farbe und Wertung.
   `ALTER TABLE courses ADD COLUMN IF NOT EXISTS tees jsonb NOT NULL DEFAULT '[]'::jsonb`,
+  // Hausregel Minigolf: höchstens so viele Schläge je Bahn, wer dann nicht
+  // eingelocht hat, bekommt einen Strafpunkt dazu (6 → 7). NULL = keine Regel.
+  `ALTER TABLE courses ADD COLUMN IF NOT EXISTS max_strokes smallint`,
+  // Weitere Spielregeln und das Dankeschön fürs Teilen (lib/gameRules.ts).
+  `ALTER TABLE courses ADD COLUMN IF NOT EXISTS game_rules jsonb NOT NULL DEFAULT '{}'::jsonb`,
   // Erscheinungsbild der Zählkarte (lib/courseThemes.ts), vom Betreiber gewählt.
   `ALTER TABLE courses ADD COLUMN IF NOT EXISTS theme text NOT NULL DEFAULT 'classic'`,
   `ALTER TABLE courses ADD COLUMN IF NOT EXISTS first_tee_lat  double precision`,

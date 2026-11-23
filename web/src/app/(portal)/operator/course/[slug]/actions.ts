@@ -2,7 +2,9 @@
 
 import { createOperatorAdRequest, openOperatorAdRequests } from "@/lib/ads";
 import { quoteAd } from "@/lib/adPricing";
+import { z } from "zod";
 import { coursesWithin, getCourse, updateCourse } from "@/lib/courses";
+import { gameRulesSchema } from "@/lib/gameRules";
 import { courseThemeSchema } from "@/lib/courseThemes";
 import { currentOperator } from "@/lib/operatorAuth";
 import { printRequestSchema, submitPrintRequest } from "@/lib/printRequests";
@@ -78,6 +80,44 @@ export async function requestOperatorAd(slug: string, payload: unknown): Promise
   return { ok: true };
 }
 
+const rulesInputSchema = z.object({
+  maxStrokes: z.number().int().min(2).max(15).nullable(),
+  /** Par je Bahn in Bahnreihenfolge; `null` = kein Par für diese Bahn. */
+  pars: z.array(z.number().int().min(1).max(8).nullable()).max(36),
+  rules: gameRulesSchema,
+});
+
+/**
+ * Spielregeln und Dankeschön speichern – nur Minigolf, nur der eigene Platz.
+ * Anders als der Name geht das ohne Freigabe: Es betrifft nur die Zählkarte
+ * dieser Anlage, und die Werte sind hier geprüft.
+ */
+export async function saveCourseRules(slug: string, payload: unknown): Promise<ToolResult> {
+  const owned = await ownCourse(slug);
+  if (!owned) return { ok: false, error: "auth" };
+  const { course } = owned;
+  if (course.kind !== "minigolf") return { ok: false, error: "invalid" };
+
+  const parsed = rulesInputSchema.safeParse(payload);
+  if (!parsed.success) return { ok: false, error: "invalid", fields: fieldsOf(parsed.error.issues) };
+  const { maxStrokes, pars, rules } = parsed.data;
+
+  // Gesperrte Bahnen nur innerhalb der Anlage; Par in die vorhandenen Lochdaten.
+  const closedLanes = [...new Set(rules.closedLanes)].filter((lane) => lane <= course.holes).sort((a, b) => a - b);
+  const holeData = Array.from({ length: course.holes }, (_, index) => {
+    const existing = course.holeData.find((hole) => hole.number === index + 1);
+    return { ...(existing ?? emptyHole(index + 1)), par: pars[index] ?? null };
+  });
+  const hasPar = holeData.some((hole) => hole.par !== null);
+
+  await updateCourse(course.id, {
+    maxStrokes,
+    gameRules: { ...rules, closedLanes },
+    holeData: hasPar || course.holeData.length ? holeData : [],
+  });
+  return { ok: true };
+}
+
 /**
  * Erscheinungsbild der Zählkarte speichern – nur Minigolf, nur der eigene
  * Platz. Wie die Spielregeln ohne Freigabe: Es ändert nur das Aussehen.
@@ -92,6 +132,10 @@ export async function saveCourseTheme(slug: string, payload: unknown): Promise<T
   if (!parsed.success) return { ok: false, error: "invalid" };
   await updateCourse(course.id, { theme: parsed.data });
   return { ok: true };
+}
+
+function emptyHole(number: number) {
+  return { number, par: null, hcp: null, length: null, teeLat: null, teeLon: null, flagLat: null, flagLon: null, tees: [] };
 }
 
 /**

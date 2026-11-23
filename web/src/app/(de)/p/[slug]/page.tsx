@@ -150,6 +150,8 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
             kind={course.kind}
             holes={course.holes}
             pars={pars}
+            maxStrokes={course.kind === "minigolf" ? course.maxStrokes : null}
+            rules={course.kind === "minigolf" ? course.gameRules : undefined}
             theme={theme}
             lang={lang}
           />

@@ -103,6 +103,17 @@ export interface PlayCopy {
   consentYes: string;
   consentNo: string;
   consentPrivacy: string;
+  /** Hausregel der Anlage, unter der Bahnnummer: „Max. 6 Schläge, dann 7“. */
+  maxStrokesRule: (max: number) => string;
+  /** Spielregeln der Anlage (Betreiber-Portal). */
+  startLane: string;
+  houseRules: string;
+  timeLeft: (minutes: number) => string;
+  timeUp: string;
+  /** Dankeschön fürs Teilen: Ankündigung, Überschrift und Hinweis zum Code. */
+  rewardOffer: (text: string) => string;
+  rewardTitle: string;
+  rewardShow: string;
   discard: string;
   result: string;
   total: (n: number) => string;
@@ -185,6 +196,14 @@ const de: PlayCopy = {
   consentYes: "Ja",
   consentNo: "Nein",
   consentPrivacy: "Datenschutz",
+  maxStrokesRule: (max) => `Max. ${max} Schläge, dann ${max + 1}`,
+  startLane: "Startbahn",
+  houseRules: "Hausregeln",
+  timeLeft: (minutes) => `Noch ${minutes} Min. Spielzeit`,
+  timeUp: "Spielzeit vorbei",
+  rewardOffer: (text) => `Als Dankeschön: ${text}`,
+  rewardTitle: "Dein Dankeschön",
+  rewardShow: "Zeig diesen Code an der Kasse.",
   discard: "Verwerfen",
   result: "Ergebnis",
   total: (n) => `Gesamt: ${n}`,
@@ -294,6 +313,14 @@ const en: PlayCopy = {
   consentYes: "Yes",
   consentNo: "No",
   consentPrivacy: "Privacy",
+  maxStrokesRule: (max) => `Max. ${max} strokes, then ${max + 1}`,
+  startLane: "Starting hole",
+  houseRules: "House rules",
+  timeLeft: (minutes) => `${minutes} min of playing time left`,
+  timeUp: "Playing time is up",
+  rewardOffer: (text) => `As a thank-you: ${text}`,
+  rewardTitle: "Your thank-you",
+  rewardShow: "Show this code at the till.",
   discard: "Discard",
   result: "Result",
   total: (n) => `Total: ${n}`,
@@ -404,6 +431,14 @@ const fr: PlayCopy = {
   consentYes: "Oui",
   consentNo: "Non",
   consentPrivacy: "Confidentialité",
+  maxStrokesRule: (max) => `${max} coups max., puis ${max + 1}`,
+  startLane: "Piste de départ",
+  houseRules: "Règles de la maison",
+  timeLeft: (minutes) => `Encore ${minutes} min de jeu`,
+  timeUp: "Temps de jeu écoulé",
+  rewardOffer: (text) => `En remerciement : ${text}`,
+  rewardTitle: "Votre remerciement",
+  rewardShow: "Montrez ce code à la caisse.",
   discard: "Abandonner",
   result: "Résultat",
   total: (n) => `Total : ${n}`,
@@ -514,6 +549,14 @@ const it: PlayCopy = {
   consentYes: "Sì",
   consentNo: "No",
   consentPrivacy: "Privacy",
+  maxStrokesRule: (max) => `Max. ${max} colpi, poi ${max + 1}`,
+  startLane: "Buca di partenza",
+  houseRules: "Regole della casa",
+  timeLeft: (minutes) => `Ancora ${minutes} min di gioco`,
+  timeUp: "Tempo di gioco scaduto",
+  rewardOffer: (text) => `Come ringraziamento: ${text}`,
+  rewardTitle: "Il tuo ringraziamento",
+  rewardShow: "Mostra questo codice alla cassa.",
   discard: "Scarta",
   result: "Risultato",
   total: (n) => `Totale: ${n}`,
@@ -624,6 +667,14 @@ const es: PlayCopy = {
   consentYes: "Sí",
   consentNo: "No",
   consentPrivacy: "Privacidad",
+  maxStrokesRule: (max) => `Máx. ${max} golpes, luego ${max + 1}`,
+  startLane: "Hoyo de salida",
+  houseRules: "Normas de la casa",
+  timeLeft: (minutes) => `Quedan ${minutes} min de juego`,
+  timeUp: "Se acabó el tiempo de juego",
+  rewardOffer: (text) => `Como agradecimiento: ${text}`,
+  rewardTitle: "Tu agradecimiento",
+  rewardShow: "Enseña este código en caja.",
   discard: "Descartar",
   result: "Resultado",
   total: (n) => `Total: ${n}`,
@@ -750,6 +801,14 @@ const pl: PlayCopy = {
   consentYes: "Tak",
   consentNo: "Nie",
   consentPrivacy: "Prywatność",
+  maxStrokesRule: (max) => `Maks. ${max} uderzeń, potem ${max + 1}`,
+  startLane: "Dołek startowy",
+  houseRules: "Zasady obiektu",
+  timeLeft: (minutes) => `Zostało ${minutes} min gry`,
+  timeUp: "Czas gry minął",
+  rewardOffer: (text) => `W podziękowaniu: ${text}`,
+  rewardTitle: "Twoje podziękowanie",
+  rewardShow: "Pokaż ten kod przy kasie.",
   discard: "Odrzuć",
   result: "Wynik",
   total: (n) => `Razem: ${n}`,
@@ -860,6 +919,14 @@ const cs: PlayCopy = {
   consentYes: "Ano",
   consentNo: "Ne",
   consentPrivacy: "Ochrana soukromí",
+  maxStrokesRule: (max) => `Max. ${max} úderů, pak ${max + 1}`,
+  startLane: "Startovní jamka",
+  houseRules: "Pravidla hřiště",
+  timeLeft: (minutes) => `Zbývá ${minutes} min hry`,
+  timeUp: "Čas hry vypršel",
+  rewardOffer: (text) => `Jako poděkování: ${text}`,
+  rewardTitle: "Tvoje poděkování",
+  rewardShow: "Ukaž tento kód u pokladny.",
   discard: "Zahodit",
   result: "Výsledek",
   total: (n) => `Celkem: ${n}`,

@@ -1,6 +1,7 @@
 import "server-only";
 import { query, queryOne } from "./db";
 import { ensureSchema } from "./migrations";
+import { parseGameRules, type GameRules } from "./gameRules";
 import { parseCourseTheme, type CourseTheme } from "./courseThemes";
 import type {
   AdminUpdate,
@@ -33,6 +34,13 @@ export interface CourseRecord {
   tees: CourseTee[];
   facilityNotes: string;
   facilityHints: CourseHint[];
+  /**
+   * Hausregel: höchstens so viele Schläge je Bahn; wer dann nicht eingelocht
+   * hat, bekommt einen Punkt mehr (6 → 7). `null` = keine Regel.
+   */
+  maxStrokes: number | null;
+  /** Spielregeln und Dankeschön, vom Betreiber im Portal gepflegt. */
+  gameRules: GameRules;
   /** Erscheinungsbild der Zählkarte in App, App Clip und Browser. */
   theme: CourseTheme;
   welcome: string;
@@ -91,6 +99,8 @@ function mapRow(row: DbRow): CourseRecord {
     tees: (tees as CourseTee[]) ?? [],
     facilityNotes: asString(row.facility_notes),
     facilityHints: (hints as CourseHint[]) ?? [],
+    maxStrokes: asNumber(row.max_strokes),
+    gameRules: parseGameRules(row.game_rules),
     theme: parseCourseTheme(row.theme),
     welcome: asString(row.welcome),
     website: asString(row.website),
@@ -332,6 +342,8 @@ const COLUMN_FOR: Record<keyof AdminUpdate, string> = {
   tees: "tees",
   facilityNotes: "facility_notes",
   facilityHints: "facility_hints",
+  maxStrokes: "max_strokes",
+  gameRules: "game_rules",
   theme: "theme",
   welcome: "welcome",
   website: "website",
@@ -350,7 +362,7 @@ export async function updateCourse(id: string, patch: AdminUpdate): Promise<Cour
     const column = COLUMN_FOR[key];
     if (!column) continue;
     params.push(value);
-    if (key === "holeData" || key === "facilityHints" || key === "tees") {
+    if (key === "holeData" || key === "facilityHints" || key === "tees" || key === "gameRules") {
       assignments.push(`${column} = $${params.length}::jsonb`);
     } else {
       assignments.push(`${column} = $${params.length}`);

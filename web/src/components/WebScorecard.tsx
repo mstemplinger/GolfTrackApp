@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import type { CourseKind } from "@/lib/schema";
 import { CHALLENGES, results as challengeResults, type ChallengeResult } from "@/lib/minigolfChallenges";
 import { playCopy, siteLang, type PlayCopy, type PlayLang } from "@/i18n/play";
+import { DEFAULT_GAME_RULES, laneOrder, type GameRules, type TieBreak } from "@/lib/gameRules";
 import { SCORECARD_LOOKS, type CourseTheme, type ScorecardLook } from "@/lib/courseThemes";
 
 /**
@@ -65,10 +66,22 @@ interface SavedRound {
    * Fehlt bei Runden von vor der Frage – die bekommen am Ende den Knopf.
    */
   consent?: Consent | null;
+  /** Gewählte Startbahn (0-basiert), wenn die Anlage freie Startbahn erlaubt. */
+  startLane?: number;
+  /** Dankeschön mit Tagescode nach dem Teilen – bleibt bis zur nächsten Runde stehen. */
+  prize?: Prize | null;
 }
 
 /** Einwilligung in die anonyme Rundenstatistik – nie vorausgewählt (Planet49). */
 type Consent = "yes" | "no";
+
+/** Dankeschön des Betreibers: was es gibt und der Tagescode für die Kasse. */
+type Prize = { text: string; code: string };
+
+/** Uhrzeit für den Rundenbeginn – nur aus Ereignissen heraus aufgerufen, nie beim Rendern. */
+function jetzt(): number {
+  return Date.now();
+}
 
 /** Wie viele Namensfelder am Anfang dastehen. */
 function emptyNames(kind: CourseKind): string[] {
@@ -133,6 +146,8 @@ function ScorecardBody({
   kind,
   holes,
   pars,
+  maxStrokes = null,
+  rules = DEFAULT_GAME_RULES,
   lang,
 }: {
   slug: string;
@@ -140,12 +155,24 @@ function ScorecardBody({
   holes: number;
   /** Leer, wenn das Verzeichnis für diesen Platz keine vollständigen Par-Werte hat. */
   pars: number[];
+  /**
+   * Hausregel der Anlage: höchstens so viele Schläge je Bahn. Wer dann nicht
+   * eingelocht hat, tippt noch einmal und bekommt einen Punkt mehr (6 → 7).
+   */
+  maxStrokes?: number | null;
+  /** Spielregeln der Anlage aus dem Betreiber-Portal (nur Minigolf). */
+  rules?: GameRules;
   lang: PlayLang;
 }) {
   const copy = playCopy(lang);
   const look = useLook();
+  // Mit Hausregel endet der Zähler bei Höchstschlägen + 1, sonst bei 20.
+  const cap = maxStrokes ? maxStrokes + 1 : MAX_STROKES;
   const storageKey = `golftrack.play.${slug}`;
-  const hasPar = kind === "golf" && pars.length === holes;
+  // Par gibt es jetzt auch beim Minigolf – wenn der Betreiber es für alle Bahnen pflegt.
+  const hasPar = pars.length === holes;
+  const maxPlayers = rules.maxPlayers ?? MAX_PLAYERS;
+  const reward = rules.reward.enabled && rules.reward.text ? rules.reward.text : null;
   const hydrated = useHydrated();
 
   const [saved] = useState(() => loadSaved(storageKey, holes));
@@ -166,6 +193,14 @@ function ScorecardBody({
   const [consent, setConsent] = useState<Consent | null>(() =>
     saved ? (saved.consent === undefined ? "no" : saved.consent) : null,
   );
+  /** Startbahn (0-basiert) – nur wählbar, wenn die Anlage es erlaubt. */
+  const [startLane, setStartLane] = useState(() => saved?.startLane ?? 0);
+  /** Dankeschön mit Tagescode, kommt vom Server nach dem Teilen. */
+  const [prize, setPrize] = useState<Prize | null>(() => saved?.prize ?? null);
+
+  // Reihenfolge der Bahnen: ab Startbahn im Kreis, gesperrte übersprungen.
+  const order = laneOrder(holes, rules.closedLanes, rules.startAnyLane ? startLane : 0);
+  const lastLane = order[order.length - 1];
 
   const running = Boolean(scores) && hydrated && !minimized;
 
@@ -186,12 +221,14 @@ function ScorecardBody({
         startedAt,
         reported: report === "done",
         consent,
+        startLane,
+        prize,
       };
       window.localStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // Nicht speichern können ist ärgerlich, aber kein Grund abzubrechen.
     }
-  }, [storageKey, names, scores, hole, finished, challenges, startedAt, report, consent]);
+  }, [storageKey, names, scores, hole, finished, challenges, startedAt, report, consent, startLane, prize]);
 
   // Solange der Zähler den Bildschirm füllt, gibt es die Seite darunter
   // nicht: `scorecard-open` blendet alles außer der Zählkarte aus (siehe
@@ -215,22 +252,23 @@ function ScorecardBody({
     const gefuellt = names.map((name, index) => name.trim() || copy.player(index + 1));
     setNames(gefuellt);
     setScores(gefuellt.map(() => Array.from({ length: holes }, () => 0)));
-    setHole(0);
+    setHole(order[0]);
     setFinished(false);
     setMinimized(false);
-    setStartedAt(Date.now());
+    setStartedAt(jetzt());
     setReport("idle");
     setConsent(null);
+    setPrize(null);
   }
 
   /**
    * Ergebnis zeigen. Mit Einwilligung geht die Statistik gleich mit – aber nur
-   * an der letzten Bahn. Wer zwischendurch aufs Ergebnis schaut und dann
-   * weiterzählt, soll keine halbe Runde melden.
+   * an der letzten Bahn der Runde. Wer zwischendurch aufs Ergebnis schaut und
+   * dann weiterzählt, soll keine halbe Runde melden.
    */
   function finish() {
     setFinished(true);
-    if (consent === "yes" && hole === holes - 1) void sendReport();
+    if (consent === "yes" && hole === lastLane) void sendReport();
   }
 
   /** Anonyme Rundenstatistik – nur mit Einwilligung vor dem ersten Loch oder per Knopf am Ende. */
@@ -248,6 +286,11 @@ function ScorecardBody({
       // Ein 4xx wird auch beim zweiten Mal nicht besser – dann gilt es als erledigt.
       const final = response.ok || (response.status >= 400 && response.status < 500 && response.status !== 429);
       setReport(final ? "done" : "failed");
+      if (response.ok) {
+        // Dankeschön des Betreibers: Text und Tagescode für die Kasse.
+        const data = (await response.json().catch(() => null)) as { reward?: Prize | null } | null;
+        if (data?.reward?.code) setPrize({ text: data.reward.text, code: data.reward.code });
+      }
     } catch {
       setReport("failed");
     }
@@ -257,7 +300,7 @@ function ScorecardBody({
     setScores((current) => {
       if (!current) return current;
       const next = current.map((row) => [...row]);
-      next[player][hole] = Math.min(Math.max(next[player][hole] + delta, 0), MAX_STROKES);
+      next[player][hole] = Math.min(Math.max(next[player][hole] + delta, 0), cap);
       return next;
     });
   }
@@ -271,6 +314,7 @@ function ScorecardBody({
     setStartedAt(null);
     setReport("idle");
     setConsent(null);
+    setPrize(null);
   }
 
   // Der Server kennt den Speicher des Geräts nicht. Solange sein Markup noch
@@ -286,6 +330,10 @@ function ScorecardBody({
         holes={holes}
         challenges={[]}
         setChallenges={() => {}}
+        maxPlayers={maxPlayers}
+        rules={rules}
+        startLane={0}
+        setStartLane={() => {}}
       />
     );
   }
@@ -301,6 +349,10 @@ function ScorecardBody({
         holes={holes}
         challenges={challenges}
         setChallenges={setChallenges}
+        maxPlayers={maxPlayers}
+        rules={rules}
+        startLane={startLane}
+        setStartLane={setStartLane}
       />
     );
   }
@@ -321,16 +373,19 @@ function ScorecardBody({
   return (
     <FullScreen>
       {consent === null && !finished ? (
-        <ConsentAsk copy={copy} lang={lang} onAnswer={setConsent} />
+        <ConsentAsk copy={copy} lang={lang} reward={reward} onAnswer={setConsent} />
       ) : finished ? (
         <Result
           copy={copy}
           names={names}
           scores={scores}
-          pars={hasPar ? pars : []}
+          pars={hasPar ? order.map((lane) => pars[lane]) : []}
           awards={challengeResults(challenges, scores, names)}
           report={report}
           consent={consent}
+          tieBreak={rules.tieBreak}
+          prize={prize}
+          reward={reward}
           onReport={sendReport}
           onBack={() => setFinished(false)}
           onReset={reset}
@@ -344,6 +399,13 @@ function ScorecardBody({
           hole={hole}
           holes={holes}
           par={hasPar ? pars[hole] : null}
+          cap={cap}
+          rule={maxStrokes ? copy.maxStrokesRule(maxStrokes) : null}
+          order={order}
+          tieBreak={rules.tieBreak}
+          houseRules={rules.houseRules}
+          playMinutes={rules.playMinutes}
+          startedAt={startedAt}
           kind={kind}
           challenges={challenges}
           setChallenges={setChallenges}
@@ -384,10 +446,13 @@ function FullScreen({ children }: { children: React.ReactNode }) {
 function ConsentAsk({
   copy,
   lang,
+  reward,
   onAnswer,
 }: {
   copy: PlayCopy;
   lang: PlayLang;
+  /** Dankeschön des Betreibers – offen angekündigt, nicht versteckt. */
+  reward: string | null;
   onAnswer: (answer: Consent) => void;
 }) {
   const APP = useLook();
@@ -396,6 +461,11 @@ function ConsentAsk({
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-10 pt-16">
       <h2 className="text-center text-2xl font-bold leading-snug">{copy.consentTitle}</h2>
       <p className="mt-3 text-center text-sm leading-relaxed text-cream/60">{copy.consentText}</p>
+      {reward ? (
+        <p className="mt-4 text-center text-sm font-semibold" style={{ color: APP.gold }}>
+          🎁 {copy.rewardOffer(reward)}
+        </p>
+      ) : null}
       <div className="mt-8 grid grid-cols-2 gap-3">
         <button
           type="button"
@@ -437,6 +507,10 @@ function Setup({
   holes,
   challenges,
   setChallenges,
+  maxPlayers,
+  rules,
+  startLane,
+  setStartLane,
 }: {
   kind: CourseKind;
   names: string[];
@@ -445,9 +519,17 @@ function Setup({
   holes: number;
   challenges: string[];
   setChallenges: (next: string[]) => void;
+  /** Höchstens so viele Namen – Regel der Anlage, sonst 8. */
+  maxPlayers: number;
+  rules: GameRules;
+  startLane: number;
+  setStartLane: (lane: number) => void;
   copy: PlayCopy;
 }) {
   const APP = useLook();
+  const closed = new Set(rules.closedLanes);
+  const openLanes = Array.from({ length: holes }, (_, i) => i).filter((i) => !closed.has(i + 1));
+  const playable = openLanes.length || holes;
 
   return (
     <section
@@ -487,7 +569,7 @@ function Setup({
       </div>
 
       <div className="mt-3 flex gap-2">
-        {names.length < MAX_PLAYERS ? (
+        {names.length < maxPlayers ? (
           <button
             type="button"
             className="tap flex-1 justify-center rounded-xl py-2.5 text-sm font-semibold"
@@ -513,13 +595,40 @@ function Setup({
         <ChallengePicker copy={copy} challenges={challenges} setChallenges={setChallenges} />
       ) : null}
 
+      {/* Startbahn wählen – nur wenn die Anlage freien Start erlaubt. */}
+      {rules.startAnyLane && openLanes.length > 1 ? (
+        <label className="mt-5 flex items-center justify-between gap-3 rounded-xl px-4 py-2" style={{ backgroundColor: APP.cardAlt }}>
+          <span className="text-sm font-semibold">{copy.startLane}</span>
+          <select
+            className="min-h-11 rounded-lg bg-transparent text-right text-[0.95rem] text-cream outline-none"
+            value={openLanes.includes(startLane) ? startLane : openLanes[0]}
+            onChange={(event) => setStartLane(Number(event.target.value))}
+          >
+            {openLanes.map((lane) => (
+              <option key={lane} value={lane} className="bg-[#163421]">
+                {copy.holeUnit(kind)} {lane + 1}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      {rules.houseRules ? (
+        <div className="mt-5 rounded-xl px-4 py-3 text-sm leading-relaxed" style={{ backgroundColor: APP.cardAlt }}>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: APP.gold }}>
+            {copy.houseRules}
+          </p>
+          <p className="mt-1.5 whitespace-pre-line text-cream/75">{rules.houseRules}</p>
+        </div>
+      ) : null}
+
       <button
         type="button"
         className="mt-6 w-full rounded-2xl py-4 text-center font-display font-semibold"
         style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
         onClick={onStart}
       >
-        {copy.startRound(holes, copy.holesUnit(kind))}
+        {copy.startRound(playable, copy.holesUnit(kind))}
       </button>
     </section>
   );
@@ -579,6 +688,13 @@ function Scoring({
   hole,
   holes,
   par,
+  cap,
+  rule,
+  order,
+  tieBreak,
+  houseRules,
+  playMinutes,
+  startedAt,
   kind,
   challenges,
   setChallenges,
@@ -592,6 +708,16 @@ function Scoring({
   hole: number;
   holes: number;
   par: number | null;
+  /** Höchster Wert des Zählers – mit Hausregel Höchstschläge + 1. */
+  cap: number;
+  /** Hausregel als kurzer Text unter der Bahnnummer, sonst `null`. */
+  rule: string | null;
+  /** Bahnen in Spielreihenfolge (0-basiert) – Startbahn und gesperrte Bahnen eingerechnet. */
+  order: number[];
+  tieBreak: TieBreak;
+  houseRules: string;
+  playMinutes: number | null;
+  startedAt: number | null;
   kind: CourseKind;
   challenges: string[];
   setChallenges: (next: string[]) => void;
@@ -603,19 +729,22 @@ function Scoring({
 }) {
   const APP = useLook();
   const [zeigeAuswahl, setZeigeAuswahl] = useState(false);
+  const [zeigeRegeln, setZeigeRegeln] = useState(false);
   const einheit = copy.holeUnit(kind);
-  const letzte = hole === holes - 1;
-  // Rang wie in der App: wenige Schläge zuerst.
+  // Position in der Spielreihenfolge – eine inzwischen gesperrte Bahn zählt als Anfang.
+  const pos = Math.max(order.indexOf(hole), 0);
+  const letzte = pos === order.length - 1;
+  // Rang wie in der App: wenige Schläge zuerst, bei Gleichstand je nach Regel.
   const gesamt = names.map((_, i) => scores[i].reduce((sum, value) => sum + value, 0));
-  // Gleichstand teilt den Platz: zwei mit gleich vielen Schlägen sind beide
-  // Erste, der Nächste ist Dritter.
-  const platzVon = (player: number) => gesamt.filter((t) => t < gesamt[player]).length;
+  const plaetze = ranking(scores, tieBreak);
+  const platzVon = (player: number) => plaetze[player];
+  const restMinuten = useRemainingMinutes(playMinutes, startedAt);
 
   return (
     <>
       <TitleBar
         title={`${einheit} ${hole + 1} / ${holes}`}
-        subtitle={par ? `Par ${par}` : null}
+        subtitle={[par ? `Par ${par}` : null, rule].filter(Boolean).join(" · ") || null}
         onClose={onClose}
         closeLabel={copy.closeCounter}
         right={
@@ -634,11 +763,19 @@ function Scoring({
       <div className="h-[3px] w-full bg-white/10">
         <div
           className="h-full transition-[width] duration-200"
-          style={{ width: `${((hole + 1) / holes) * 100}%`, backgroundColor: APP.gold, boxShadow: APP.accentGlow }}
+          style={{ width: `${((pos + 1) / order.length) * 100}%`, backgroundColor: APP.gold, boxShadow: APP.accentGlow }}
         />
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
+        {restMinuten !== null ? (
+          <p
+            className="mx-auto mb-2.5 max-w-lg text-center text-xs font-semibold"
+            style={{ color: restMinuten > 0 ? APP.gold : "#f87171" }}
+          >
+            ⏱ {restMinuten > 0 ? copy.timeLeft(restMinuten) : copy.timeUp}
+          </p>
+        ) : null}
         <ul className="mx-auto flex max-w-lg flex-col gap-2.5">
           {names.map((name, player) => (
             <li
@@ -658,6 +795,7 @@ function Scoring({
               </div>
               <Stepper
                 value={scores[player][hole]}
+                max={cap}
                 name={name}
                 copy={copy}
                 onLess={() => onChange(player, -1)}
@@ -696,6 +834,24 @@ function Scoring({
             )}
           </div>
         ) : null}
+
+        {/* Hausregeln der Anlage – jederzeit nachzulesen, ohne Platz zu kosten. */}
+        {houseRules ? (
+          <div className="mx-auto mt-2.5 max-w-lg rounded-2xl p-4" style={cardStyle(APP)}>
+            <button
+              type="button"
+              className="flex w-full items-center justify-between text-sm font-semibold"
+              onClick={() => setZeigeRegeln((offen) => !offen)}
+              aria-expanded={zeigeRegeln}
+            >
+              {copy.houseRules}
+              <span style={{ color: APP.gold }}>{zeigeRegeln ? "−" : "+"}</span>
+            </button>
+            {zeigeRegeln ? (
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-cream/70">{houseRules}</p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <nav className="flex gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
@@ -703,8 +859,8 @@ function Scoring({
           type="button"
           className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold disabled:opacity-30"
           style={cardStyle(APP)}
-          disabled={hole === 0}
-          onClick={() => onHole(hole - 1)}
+          disabled={pos === 0}
+          onClick={() => onHole(order[pos - 1])}
         >
           {copy.back}
         </button>
@@ -712,13 +868,40 @@ function Scoring({
           type="button"
           className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold"
           style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
-          onClick={() => (letzte ? onFinish() : onHole(hole + 1))}
+          onClick={() => (letzte ? onFinish() : onHole(order[pos + 1]))}
         >
           {letzte ? copy.result : copy.next}
         </button>
       </nav>
     </>
   );
+}
+
+/**
+ * Platz je Spieler (0 = Erster). Weniger Schläge zuerst. Bei Gleichstand teilen
+ * sich beide den Platz – außer die Anlage wertet Asse: dann liegt vorn, wer
+ * mehr Bahnen mit einem Schlag hat.
+ */
+function ranking(scores: number[][], tieBreak: TieBreak): number[] {
+  const totals = scores.map((row) => row.reduce((sum, value) => sum + value, 0));
+  const aces = scores.map((row) => row.filter((value) => value === 1).length);
+  return totals.map((total, player) =>
+    totals.filter(
+      (other, j) => other < total || (tieBreak === "aces" && other === total && aces[j] > aces[player]),
+    ).length,
+  );
+}
+
+/** Verbleibende Spielzeit in ganzen Minuten, alle 20 Sekunden neu – `null` ohne Zeitfenster. */
+function useRemainingMinutes(playMinutes: number | null, startedAt: number | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!playMinutes || !startedAt) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 20_000);
+    return () => window.clearInterval(timer);
+  }, [playMinutes, startedAt]);
+  if (!playMinutes || !startedAt) return null;
+  return Math.max(0, Math.ceil((startedAt + playMinutes * 60_000 - now) / 60_000));
 }
 
 /**
@@ -739,12 +922,14 @@ function spielerKarte(look: ScorecardLook, vorne: boolean): React.CSSProperties 
 
 function Stepper({
   value,
+  max,
   name,
   copy,
   onLess,
   onMore,
 }: {
   value: number;
+  max: number;
   name: string;
   copy: PlayCopy;
   onLess: () => void;
@@ -762,7 +947,7 @@ function Stepper({
       >
         {value}
       </output>
-      <RoundButton label={copy.strokeMore(name)} disabled={value >= MAX_STROKES} onClick={onMore}>
+      <RoundButton label={copy.strokeMore(name)} disabled={value >= max} onClick={onMore}>
         +
       </RoundButton>
     </div>
@@ -869,6 +1054,9 @@ function Result({
   awards,
   report,
   consent,
+  tieBreak,
+  prize,
+  reward,
   onReport,
   onBack,
   onReset,
@@ -876,13 +1064,18 @@ function Result({
 }: {
   names: string[];
   scores: number[][];
-  /** Leer bei Minigolf und bei Plätzen ohne vollständige Par-Werte. */
+  /** Par der gespielten Bahnen; leer ohne vollständige Par-Werte. */
   pars: number[];
   /** Wettkämpfe der Runde – leer, wenn keiner eingeschaltet war. */
   awards: ChallengeResult[];
   report: ReportState;
   /** „yes“: schon beim Start zugestimmt, gesendet wird von selbst. */
   consent: Consent | null;
+  tieBreak: TieBreak;
+  /** Dankeschön mit Tagescode – erst nach dem Teilen vorhanden. */
+  prize: Prize | null;
+  /** Angekündigtes Dankeschön der Anlage, damit der Knopf es nennen kann. */
+  reward: string | null;
   onReport: () => void;
   onBack: () => void;
   onReset: () => void;
@@ -892,10 +1085,11 @@ function Result({
   const APP = useLook();
   const parGesamt = pars.reduce((sum, par) => sum + par, 0);
   const gesamt = scores.map((row) => row.reduce((sum, value) => sum + value, 0));
-  // Gleichstand teilt den Platz – zweimal Gold, dann Bronze.
+  // Gleichstand teilt den Platz – zweimal Gold, dann Bronze. Mit Asse-Regel entscheiden die Einer.
+  const plaetze = ranking(scores, tieBreak);
   const reihenfolge = gesamt
-    .map((total, player) => ({ player, total, platz: gesamt.filter((t) => t < total).length }))
-    .sort((a, b) => a.total - b.total);
+    .map((total, player) => ({ player, total, platz: plaetze[player] }))
+    .sort((a, b) => a.platz - b.platz || a.total - b.total);
 
   return (
     <>
@@ -963,7 +1157,25 @@ function Result({
           </section>
         ) : null}
 
+        {/* Dankeschön des Betreibers: groß, damit man es an der Kasse einfach hinhält. */}
+        {prize ? (
+          <section
+            className="mx-auto mt-8 max-w-lg rounded-2xl p-5 text-center"
+            style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.16em]">{copy.rewardTitle}</p>
+            <p className="mt-2 font-mono text-5xl font-bold tracking-[0.25em]">{prize.code}</p>
+            <p className="mt-2 text-sm font-semibold">{prize.text}</p>
+            <p className="mt-1 text-xs">{copy.rewardShow}</p>
+          </section>
+        ) : null}
+
         <section className="mx-auto mt-8 max-w-lg rounded-2xl p-4" style={cardStyle(APP)}>
+          {reward && report !== "done" && consent !== "yes" ? (
+            <p className="mb-2.5 text-sm font-semibold" style={{ color: APP.gold }}>
+              🎁 {copy.rewardOffer(reward)}
+            </p>
+          ) : null}
           {report === "done" || (consent === "yes" && report === "sending") ? (
             <p className="text-sm font-semibold" style={{ color: APP.gold }}>
               ✓ {copy.reportRoundDone}

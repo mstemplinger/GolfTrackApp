@@ -203,8 +203,17 @@ export function EditForm({ course }: { course: CourseRecord }) {
           </>
         ) : (
           <div>
+            <Field
+              label="Höchstschläge je Bahn (Hausregel)"
+              name="maxStrokes"
+              defaultValue={course.maxStrokes?.toString() ?? ""}
+              mono
+            />
+            <p className="mt-1 text-xs leading-relaxed text-ink/65">
+              Leer = keine Grenze. Bei 6: nach dem sechsten Schlag zählt die Bahn 7.
+            </p>
             {/* Dasselbe wählt der Betreiber im Portal unter „Erscheinungsbild“. */}
-            <label className="label" htmlFor="theme">
+            <label className="label mt-4" htmlFor="theme">
               Erscheinungsbild der Zählkarte
             </label>
             <select id="theme" name="theme" defaultValue={course.theme} className="field">

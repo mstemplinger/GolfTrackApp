@@ -1,6 +1,7 @@
 import type { AdRecord } from "./ads";
 import type { CourseRecord } from "./courses";
 import type { CourseHint } from "./schema";
+import type { GameRules } from "./gameRules";
 import type { CourseTheme } from "./courseThemes";
 
 /**
@@ -28,6 +29,13 @@ export interface FeedCourse {
   facilityNotes: string;
   /** Einzelne Hinweise mit Art – im App Clip stehen sie statt Werbung. */
   facilityHints: CourseHint[];
+  /** Hausregel: höchstens so viele Schläge je Bahn, danach zählt es einen mehr. `null` = keine. */
+  maxStrokes: number | null;
+  /**
+   * Spielregeln der Anlage (lib/gameRules.ts). Vom Dankeschön nur ob und was –
+   * der Tagescode für die Kasse steht nie im Feed, er kommt erst nach dem Teilen.
+   */
+  gameRules: GameRules;
   /**
    * Erscheinungsbild der Zählkarte (lib/courseThemes.ts). Die App liest es als
    * Text und nimmt bei Unbekanntem `classic` – neue Themes brechen alte Apps nicht.
@@ -136,6 +144,8 @@ export function toFeedCourse(record: CourseRecord): FeedCourse {
     slopeRating: record.slopeRating,
     facilityNotes: record.facilityNotes,
     facilityHints: record.facilityHints,
+    maxStrokes: record.maxStrokes,
+    gameRules: record.gameRules,
     theme: record.theme,
     welcome: record.welcome,
     website: record.website,

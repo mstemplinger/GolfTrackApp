@@ -1,3 +1,6 @@
+import { getCourse } from "@/lib/courses";
+import { hasReward } from "@/lib/gameRules";
+import { rewardCode } from "@/lib/rewardCode";
 import { roundStatsSchema, submitRoundStats } from "@/lib/roundStats";
 
 /**
@@ -56,7 +59,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/v1/courses/
       return Response.json({ error: "not_found" }, { status: 404, headers: noStore });
     case "rejected":
       return Response.json({ error: result.reason }, { status: 422, headers: noStore });
-    case "ok":
-      return Response.json({ accepted: true }, { headers: noStore });
+    case "ok": {
+      // Dankeschön des Betreibers: erst jetzt, nach dem Teilen, gibt es den Tagescode.
+      const course = await getCourse(slug);
+      const reward =
+        course && course.kind === "minigolf" && hasReward(course.gameRules)
+          ? { text: course.gameRules.reward.text, code: rewardCode(course.slug) }
+          : null;
+      return Response.json({ accepted: true, reward }, { headers: noStore });
+    }
   }
 }

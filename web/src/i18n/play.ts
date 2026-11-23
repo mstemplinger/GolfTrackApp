@@ -122,6 +122,18 @@ export interface PlayCopy {
   next: string;
   strokeLess: (name: string) => string;
   strokeMore: (name: string) => string;
+  /** „von 18“ unter der großen Bahnnummer. */
+  holesTotal: (holes: number) => string;
+  /** Weiter-Knopf mit Ziel, etwa „Weiter zu Bahn 2 ›“. */
+  nextTo: (hole: string) => string;
+  /** Wort unter der Schlagzahl, mit Mehrzahl. */
+  strokesWord: (n: number) => string;
+  /** Hinweis über den Spielern, solange in der Runde noch nichts gezählt ist. */
+  plusHint: string;
+  /** Spielerkarte ohne Schläge, nachdem „Weiter“ gedrückt wurde. */
+  noStrokesYet: string;
+  /** Weiter-Knopf, wenn bei jemandem noch Schläge fehlen. */
+  nextAnyway: string;
   trophies: string;
   nobody: string;
   newRound: string;
@@ -212,6 +224,12 @@ const de: PlayCopy = {
   next: "Weiter ›",
   strokeLess: (name) => `Ein Schlag weniger für ${name}`,
   strokeMore: (name) => `Ein Schlag mehr für ${name}`,
+  holesTotal: (n) => `von ${n}`,
+  nextTo: (hole) => `Weiter zu ${hole} ›`,
+  strokesWord: (n) => (n === 1 ? "Schlag" : "Schläge"),
+  plusHint: "Bei jedem Schlag einmal auf + tippen. Vertippt? Mit − zurück.",
+  noStrokesYet: "Noch keine Schläge",
+  nextAnyway: "Trotzdem weiter ›",
   trophies: "Pokale",
   nobody: "niemand",
   newRound: "Neue Runde",
@@ -329,6 +347,12 @@ const en: PlayCopy = {
   next: "Next ›",
   strokeLess: (name) => `One stroke less for ${name}`,
   strokeMore: (name) => `One stroke more for ${name}`,
+  holesTotal: (n) => `of ${n}`,
+  nextTo: (hole) => `Next: ${hole} ›`,
+  strokesWord: (n) => (n === 1 ? "stroke" : "strokes"),
+  plusHint: "Tap + once for every stroke. Mistake? Tap − to undo.",
+  noStrokesYet: "No strokes yet",
+  nextAnyway: "Continue anyway ›",
   trophies: "Trophies",
   nobody: "nobody",
   newRound: "New round",
@@ -447,6 +471,12 @@ const fr: PlayCopy = {
   next: "Suivant ›",
   strokeLess: (name) => `Un coup de moins pour ${name}`,
   strokeMore: (name) => `Un coup de plus pour ${name}`,
+  holesTotal: (n) => `sur ${n}`,
+  nextTo: (hole) => `Suivant : ${hole} ›`,
+  strokesWord: (n) => (n < 2 ? "coup" : "coups"),
+  plusHint: "Touchez + à chaque coup. Une erreur ? Corrigez avec −.",
+  noStrokesYet: "Aucun coup saisi",
+  nextAnyway: "Continuer quand même ›",
   trophies: "Trophées",
   nobody: "personne",
   newRound: "Nouvelle partie",
@@ -565,6 +595,12 @@ const it: PlayCopy = {
   next: "Avanti ›",
   strokeLess: (name) => `Un colpo in meno per ${name}`,
   strokeMore: (name) => `Un colpo in più per ${name}`,
+  holesTotal: (n) => `di ${n}`,
+  nextTo: (hole) => `Avanti: ${hole} ›`,
+  strokesWord: (n) => (n === 1 ? "colpo" : "colpi"),
+  plusHint: "Tocca + a ogni colpo. Errore? Correggi con −.",
+  noStrokesYet: "Nessun colpo",
+  nextAnyway: "Continua comunque ›",
   trophies: "Trofei",
   nobody: "nessuno",
   newRound: "Nuovo giro",
@@ -683,6 +719,12 @@ const es: PlayCopy = {
   next: "Siguiente ›",
   strokeLess: (name) => `Un golpe menos para ${name}`,
   strokeMore: (name) => `Un golpe más para ${name}`,
+  holesTotal: (n) => `de ${n}`,
+  nextTo: (hole) => `Siguiente: ${hole} ›`,
+  strokesWord: (n) => (n === 1 ? "golpe" : "golpes"),
+  plusHint: "Toca + en cada golpe. ¿Error? Corrige con −.",
+  noStrokesYet: "Sin golpes",
+  nextAnyway: "Seguir de todos modos ›",
   trophies: "Trofeos",
   nobody: "nadie",
   newRound: "Nueva vuelta",
@@ -817,6 +859,13 @@ const pl: PlayCopy = {
   next: "Dalej ›",
   strokeLess: (name) => `Jedno uderzenie mniej dla: ${name}`,
   strokeMore: (name) => `Jedno uderzenie więcej dla: ${name}`,
+  holesTotal: (n) => `z ${n}`,
+  nextTo: (hole) => `Dalej: ${hole} ›`,
+  strokesWord: (n) =>
+    n === 1 ? "uderzenie" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "uderzenia" : "uderzeń",
+  plusHint: "Przy każdym uderzeniu dotknij +. Pomyłka? Popraw przyciskiem −.",
+  noStrokesYet: "Brak uderzeń",
+  nextAnyway: "Mimo to dalej ›",
   trophies: "Puchary",
   nobody: "nikt",
   newRound: "Nowa runda",
@@ -935,6 +984,12 @@ const cs: PlayCopy = {
   next: "Další ›",
   strokeLess: (name) => `O ránu méně: ${name}`,
   strokeMore: (name) => `O ránu více: ${name}`,
+  holesTotal: (n) => `z ${n}`,
+  nextTo: (hole) => `Dál: ${hole} ›`,
+  strokesWord: (n) => (n === 1 ? "úder" : n >= 2 && n <= 4 ? "údery" : "úderů"),
+  plusHint: "Při každém úderu klepněte na +. Překlep? Opravte tlačítkem −.",
+  noStrokesYet: "Žádné údery",
+  nextAnyway: "Přesto pokračovat ›",
   trophies: "Poháry",
   nobody: "nikdo",
   newRound: "Nové kolo",

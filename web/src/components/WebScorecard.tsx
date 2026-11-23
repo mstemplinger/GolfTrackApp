@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { CourseKind } from "@/lib/schema";
 import { CHALLENGES, results as challengeResults, type ChallengeResult } from "@/lib/minigolfChallenges";
@@ -740,12 +740,73 @@ function Scoring({
   const plaetze = ranking(scores, tieBreak);
   const platzVon = (player: number) => plaetze[player];
   const restMinuten = useRemainingMinutes(playMinutes, startedAt);
+  const bahnName = (bahn: number) => `${einheit} ${bahn + 1}`;
+
+  // Wer auf dieser Bahn noch bei 0 steht, hat nichts eingetragen – beim
+  // Minigolf wie beim Golf braucht jede Bahn mindestens einen Schlag.
+  const fehlt = names.map((_, player) => scores[player][hole] === 0);
+  // „Weiter“ trotz Lücke: Der erste Druck zeigt, wo etwas fehlt, der zweite
+  // geht weiter. Gilt nur für die Bahn, auf der gewarnt wurde.
+  const [warnBahn, setWarnBahn] = useState<number | null>(null);
+  const warnung = warnBahn === hole && fehlt.some(Boolean);
+  // Auf der ersten Bahn erklärt eine Zeile, wofür Plus und Minus da sind. Sie
+  // bleibt stehen, bis es weitergeht – verschwände sie beim ersten Tipp,
+  // sprängen die Karten unter dem Finger nach oben.
+  const nochNichts =
+    pos === 0 && scores.every((row) => row.every((value, bahn) => value === 0 || bahn === hole));
+  // Bahnleiste: fertig ist eine Bahn, wenn alle Spieler etwas eingetragen haben.
+  const fertig = order.map((bahn) => scores.every((row) => row[bahn] > 0));
+
+  // Bahnwechsel sichtbar machen: Nummer und Spieler gleiten von der Seite
+  // herein, aus der man kommt. Ohne das sah „Weiter“ aus, als sei nichts
+  // passiert – dieselben Karten, wieder 0, nur die kleine Zahl oben anders.
+  const nummerRef = useRef<HTMLDivElement>(null);
+  const listeRef = useRef<HTMLUListElement>(null);
+  const vorherRef = useRef(pos);
+  useEffect(() => {
+    const vorher = vorherRef.current;
+    vorherRef.current = pos;
+    if (vorher === pos || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const richtung = pos > vorher ? 1 : -1;
+    const weich = "cubic-bezier(.2,.8,.2,1)";
+    nummerRef.current?.animate(
+      [
+        { opacity: 0, transform: `translateX(${richtung * 18}px) scale(.85)` },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 260, easing: weich },
+    );
+    listeRef.current?.animate(
+      [
+        { opacity: 0, transform: `translateX(${richtung * 32}px)` },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 260, easing: weich },
+    );
+  }, [pos]);
+
+  function weiter() {
+    if (fehlt.some(Boolean) && !warnung) {
+      setWarnBahn(hole);
+      return;
+    }
+    if (letzte) onFinish();
+    else onHole(order[pos + 1]);
+  }
 
   return (
     <>
       <TitleBar
-        title={`${einheit} ${hole + 1} / ${holes}`}
-        subtitle={[par ? `Par ${par}` : null, rule].filter(Boolean).join(" · ") || null}
+        center={
+          <div ref={nummerRef} aria-live="polite">
+            <p className="text-[11px] font-semibold uppercase leading-none tracking-[0.24em]" style={{ color: APP.muted }}>
+              {einheit}
+            </p>
+            <p className="mt-1 text-5xl font-bold leading-none tabular-nums" style={glowText(APP.title, APP.titleGlow, APP)}>
+              {hole + 1}
+            </p>
+          </div>
+        }
         onClose={onClose}
         closeLabel={copy.closeCounter}
         right={
@@ -760,16 +821,21 @@ function Scoring({
         }
       />
 
-      {/* Fortschritt wie in der App: ein dünner Streifen – im Abenteuer-Theme eine Route auf der Schatzkarte. */}
+      <p className="px-4 text-center text-xs" style={{ color: APP.muted }}>
+        {[copy.holesTotal(holes), par ? `Par ${par}` : null, rule].filter(Boolean).join(" · ")}
+      </p>
+
+      {/* Wo man steht: eine Leiste aller Bahnen – antippen springt hin. Im
+          Abenteuer-Theme als Route auf der Schatzkarte. */}
       {APP.progress === "map" ? (
-        <MapProgress done={pos + 1} total={order.length} />
+        <MapProgress
+          done={pos + 1}
+          total={order.length}
+          labels={order.map(bahnName)}
+          onPick={(index) => onHole(order[index])}
+        />
       ) : (
-        <div className="h-[3px] w-full" style={{ backgroundColor: APP.track }}>
-          <div
-            className="h-full transition-[width] duration-200"
-            style={{ width: `${((pos + 1) / order.length) * 100}%`, backgroundColor: APP.gold, boxShadow: APP.accentGlow }}
-          />
-        </div>
+        <HoleStrip order={order} pos={pos} done={fertig} label={bahnName} onPick={onHole} />
       )}
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
@@ -781,12 +847,21 @@ function Scoring({
             ⏱ {restMinuten > 0 ? copy.timeLeft(restMinuten) : copy.timeUp}
           </p>
         ) : null}
-        <ul className="mx-auto flex max-w-lg flex-col gap-2.5">
+        {nochNichts ? (
+          <p className="mx-auto mb-2.5 max-w-lg text-center text-sm leading-snug" style={{ color: APP.text }}>
+            {copy.plusHint}
+          </p>
+        ) : null}
+        <ul ref={listeRef} className="mx-auto flex max-w-lg flex-col gap-2.5">
           {names.map((name, player) => (
             <li
               key={player}
               className="flex items-center gap-3 rounded-2xl p-4"
-              style={spielerKarte(APP, platzVon(player) === 0 && names.length > 1)}
+              style={
+                warnung && fehlt[player]
+                  ? { backgroundColor: APP.card, boxShadow: `inset 0 0 0 2px ${APP.danger}` }
+                  : spielerKarte(APP, platzVon(player) === 0 && names.length > 1)
+              }
             >
               <span
                 className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
@@ -796,13 +871,20 @@ function Scoring({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{name}</p>
-                <p className="text-xs text-cream/50">{copy.total(gesamt[player])}</p>
+                {warnung && fehlt[player] ? (
+                  <p className="text-xs font-semibold" style={{ color: APP.danger }}>
+                    {copy.noStrokesYet}
+                  </p>
+                ) : (
+                  <p className="text-xs text-cream/50">{copy.total(gesamt[player])}</p>
+                )}
               </div>
               <Stepper
                 value={scores[player][hole]}
                 max={cap}
                 name={name}
                 copy={copy}
+                pulse={nochNichts}
                 onLess={() => onChange(player, -1)}
                 onMore={() => onChange(player, +1)}
               />
@@ -862,20 +944,24 @@ function Scoring({
       <nav className="flex gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
         <button
           type="button"
-          className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold disabled:opacity-30"
+          className="min-w-0 flex-[1_1_0] truncate rounded-xl px-2 py-3.5 text-center text-sm font-semibold disabled:opacity-30"
           style={cardStyle(APP)}
           disabled={pos === 0}
           onClick={() => onHole(order[pos - 1])}
         >
-          {copy.back}
+          {pos > 0 ? `‹ ${bahnName(order[pos - 1])}` : copy.back}
         </button>
         <button
           type="button"
-          className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold"
-          style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
-          onClick={() => (letzte ? onFinish() : onHole(order[pos + 1]))}
+          className="min-w-0 flex-[1.6_1_0] truncate rounded-xl px-2 py-3.5 text-center text-sm font-semibold"
+          style={
+            warnung
+              ? { backgroundColor: APP.card, color: APP.danger, boxShadow: `inset 0 0 0 2px ${APP.danger}` }
+              : { backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }
+          }
+          onClick={weiter}
         >
-          {letzte ? copy.result : copy.next}
+          {warnung ? copy.nextAnyway : letzte ? copy.result : copy.nextTo(bahnName(order[pos + 1]))}
         </button>
       </nav>
     </>
@@ -934,12 +1020,74 @@ function spielerKarte(look: ScorecardLook, vorne: boolean): React.CSSProperties 
 }
 
 /**
+ * Alle Bahnen als Punktleiste in Spielreihenfolge: die aktuelle groß in der
+ * Hauptfarbe, fertige (alle Spieler eingetragen) gefüllt, offene als Ring.
+ * Jeder Punkt springt zu seiner Bahn – so lässt sich auch eine frühere Bahn
+ * nachtragen. Die Trefferfläche ist die ganze Spalte, nicht nur der Punkt.
+ */
+function HoleStrip({
+  order,
+  pos,
+  done,
+  label,
+  onPick,
+}: {
+  order: number[];
+  pos: number;
+  done: boolean[];
+  label: (hole: number) => string;
+  onPick: (hole: number) => void;
+}) {
+  const APP = useLook();
+  return (
+    <div className="mx-auto mt-1 flex w-full max-w-lg px-3">
+      {order.map((bahn, index) => {
+        const aktuell = index === pos;
+        const groesse = aktuell ? 14 : 9;
+        return (
+          <button
+            key={bahn}
+            type="button"
+            aria-label={label(bahn)}
+            aria-current={aktuell ? "step" : undefined}
+            className="grid h-8 min-w-0 flex-1 place-items-center"
+            onClick={() => onPick(bahn)}
+          >
+            <span
+              className="block rounded-full transition-all duration-200"
+              style={{
+                width: groesse,
+                height: groesse,
+                backgroundColor: aktuell ? APP.gold : done[index] ? APP.link : "transparent",
+                opacity: !aktuell && done[index] ? 0.7 : 1,
+                border: aktuell || done[index] ? "none" : `1.5px solid ${APP.muted}`,
+                boxShadow: aktuell ? APP.accentGlow : "none",
+              }}
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * Fortschritt im Abenteuer-Theme: eine Route über die Bahnen wie auf einer
  * Schatzkarte – gespielte Bahnen als Tintenpunkte mit durchgezogener Linie,
  * kommende gestrichelt, die aktuelle als roter Marker und am Ende ein X.
- * Reine Zierde; die Bahnnummer steht ohnehin in der Kopfzeile.
+ * Mit `onPick` springt ein Tipp auf einen Punkt zu dieser Bahn.
  */
-function MapProgress({ done, total }: { done: number; total: number }) {
+function MapProgress({
+  done,
+  total,
+  labels,
+  onPick,
+}: {
+  done: number;
+  total: number;
+  labels?: string[];
+  onPick?: (index: number) => void;
+}) {
   const APP = useLook();
   const punkte = Array.from({ length: total }, (_, i) => ({
     x: total > 1 ? 3 + (i / (total - 1)) * 94 : 50,
@@ -948,7 +1096,7 @@ function MapProgress({ done, total }: { done: number; total: number }) {
   const linie = (bis: number) => punkte.slice(0, bis).map((p) => `${p.x},${p.y}`).join(" ");
   const aktuell = Math.min(Math.max(done - 1, 0), total - 1);
   return (
-    <div aria-hidden className="relative mx-4 h-10">
+    <div aria-hidden={onPick ? undefined : true} className="relative mx-4 h-10">
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 40" preserveAspectRatio="none" fill="none">
         <polyline
           points={linie(total)}
@@ -972,31 +1120,41 @@ function MapProgress({ done, total }: { done: number; total: number }) {
         const letzte = i === total - 1;
         const istAktuell = i === aktuell;
         const groesse = istAktuell ? 16 : i < aktuell ? 8 : 7;
-        if (letzte && !istAktuell) {
-          return (
-            <span
-              key={i}
-              className="absolute -translate-x-1/2 -translate-y-1/2 text-lg font-bold leading-none"
-              style={{ left: `${p.x}%`, top: `${(p.y / 40) * 100}%`, color: APP.ace }}
-            >
+        const marke =
+          letzte && !istAktuell ? (
+            <span className="text-lg font-bold leading-none" style={{ color: APP.ace }}>
               ✕
             </span>
+          ) : (
+            <span
+              className="block rounded-full"
+              style={{
+                width: groesse,
+                height: groesse,
+                backgroundColor: istAktuell ? APP.ace : i < aktuell ? APP.text : APP.cardAlt,
+                border: istAktuell ? `3px solid ${APP.card}` : i < aktuell ? "none" : `1.5px solid ${APP.muted}`,
+                boxShadow: istAktuell ? `0 0 0 2px ${APP.ace}` : "none",
+              }}
+            />
           );
-        }
-        return (
-          <span
+        const ort = { left: `${p.x}%`, top: `${(p.y / 40) * 100}%` };
+        // Antippbar: eine 28-px-Fläche um den Punkt, der Punkt selbst bleibt klein.
+        return onPick ? (
+          <button
             key={i}
-            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-              left: `${p.x}%`,
-              top: `${(p.y / 40) * 100}%`,
-              width: groesse,
-              height: groesse,
-              backgroundColor: istAktuell ? APP.ace : i < aktuell ? APP.text : APP.cardAlt,
-              border: istAktuell ? `3px solid ${APP.card}` : i < aktuell ? "none" : `1.5px solid ${APP.muted}`,
-              boxShadow: istAktuell ? `0 0 0 2px ${APP.ace}` : "none",
-            }}
-          />
+            type="button"
+            aria-label={labels?.[i]}
+            aria-current={istAktuell ? "step" : undefined}
+            className="absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center"
+            style={ort}
+            onClick={() => onPick(i)}
+          >
+            {marke}
+          </button>
+        ) : (
+          <span key={i} className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center" style={ort}>
+            {marke}
+          </span>
         );
       })}
     </div>
@@ -1008,6 +1166,7 @@ function Stepper({
   max,
   name,
   copy,
+  pulse = false,
   onLess,
   onMore,
 }: {
@@ -1015,22 +1174,31 @@ function Stepper({
   max: number;
   name: string;
   copy: PlayCopy;
+  /** Plus-Knopf pulsiert, solange in der Runde noch nichts gezählt ist. */
+  pulse?: boolean;
   onLess: () => void;
   onMore: () => void;
 }) {
   const APP = useLook();
+  // Unter der Zahl steht, was sie zählt – eine nackte 0 lasen viele als
+  // fertigen Wert und nicht als „hier tippen“. Solange 0, bleibt sie blass.
   return (
     <div className="flex shrink-0 items-center gap-1">
       <RoundButton label={copy.strokeLess(name)} disabled={value === 0} onClick={onLess} ring>
         −
       </RoundButton>
-      <output
-        className="w-10 text-center font-mono text-2xl font-bold tabular-nums"
-        style={glowText(APP.number, value > 0 ? APP.numberGlow : "none", APP)}
-      >
-        {value}
-      </output>
-      <RoundButton label={copy.strokeMore(name)} disabled={value >= max} onClick={onMore}>
+      <div className="flex w-12 flex-col items-center">
+        <output
+          className="font-mono text-2xl font-bold leading-none tabular-nums"
+          style={value > 0 ? glowText(APP.number, APP.numberGlow, APP) : glowText(APP.muted, "none", APP)}
+        >
+          {value}
+        </output>
+        <span className="mt-1 text-[10px] leading-none" style={{ color: APP.muted }}>
+          {copy.strokesWord(value)}
+        </span>
+      </div>
+      <RoundButton label={copy.strokeMore(name)} disabled={value >= max} onClick={onMore} pulse={pulse && value === 0}>
         +
       </RoundButton>
     </div>
@@ -1042,6 +1210,7 @@ function RoundButton({
   disabled,
   onClick,
   ring = false,
+  pulse = false,
   children,
 }: {
   label: string;
@@ -1049,9 +1218,20 @@ function RoundButton({
   onClick: () => void;
   /** Minus-Knopf: im Neon-Theme ein Leuchtring statt gefüllt. */
   ring?: boolean;
+  /** Sanft pulsieren, um den Blick auf den Knopf zu lenken. */
+  pulse?: boolean;
   children: React.ReactNode;
 }) {
   const APP = useLook();
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!pulse || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = ref.current?.animate(
+      [{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(1)" }],
+      { duration: 1100, iterations: Infinity, easing: "ease-in-out" },
+    );
+    return () => animation?.cancel();
+  }, [pulse]);
   const style: React.CSSProperties =
     ring && APP.lessRing
       ? {
@@ -1068,6 +1248,7 @@ function RoundButton({
         };
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={label}
       disabled={disabled}
@@ -1308,12 +1489,15 @@ function Result({
 function TitleBar({
   title,
   subtitle,
+  center,
   onClose,
   closeLabel,
   right,
 }: {
-  title: string;
+  title?: string;
   subtitle?: string | null;
+  /** Eigene Mitte statt Titel und Unterzeile – die große Bahnnummer. */
+  center?: React.ReactNode;
   onClose: () => void;
   closeLabel: string;
   right?: React.ReactNode;
@@ -1331,9 +1515,12 @@ function TitleBar({
         ‹
       </button>
       <div className="min-w-0 flex-1 text-center">
-        <p className="truncate font-semibold" style={glowText(APP.title, APP.titleGlow, APP)}>
-          {title}
-        </p>
+        {center}
+        {title ? (
+          <p className="truncate font-semibold" style={glowText(APP.title, APP.titleGlow, APP)}>
+            {title}
+          </p>
+        ) : null}
         {subtitle ? <p className="text-xs text-cream/50">{subtitle}</p> : null}
       </div>
       <div className="flex h-11 w-20 shrink-0 items-center justify-end pr-1">{right}</div>

@@ -264,7 +264,8 @@ struct HomeView: View {
             }
             .fullScreenCover(item: $resumeMinigolfConfig, onDismiss: loadMinigolfData) { config in
                 NavigationStack { MinigolfScoringView(config: config) }
-                    .preferredColorScheme(.dark)
+                    // Hell nur im Abenteuer-Theme der Anlage, sonst dunkel wie bisher.
+                    .preferredColorScheme(config.theme.style.colorScheme)
             }
             .sheet(item: $selectedMinigolfEntry) { entry in
                 MinigolfResultsView(

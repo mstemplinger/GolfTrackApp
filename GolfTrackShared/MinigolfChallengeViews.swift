@@ -56,7 +56,7 @@ struct MinigolfChallengeSelectionList: View {
 
             Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(isOn ? style.highlight : (style.isNeon ? style.disabled : Color.secondary.opacity(0.4)))
+                .foregroundStyle(isOn ? style.highlight : (style.isThemed ? style.disabled : Color.secondary.opacity(0.4)))
                 .neonGlow(style.highlight, radius: 5, isOn: style.isNeon && isOn)
         }
         .padding(.horizontal, 12)

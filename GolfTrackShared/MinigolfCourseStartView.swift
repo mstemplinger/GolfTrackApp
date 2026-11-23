@@ -63,6 +63,8 @@ struct MinigolfCourseStartView: View {
         }
         // Hinweise und Wettkampf-Karte lesen das Theme mit.
         .environment(\.courseTheme, course.theme)
+        // Das Abenteuer-Theme ist hell – schon ab der Begrüßung.
+        .themedColorScheme(style)
         .onAppear {
             rawNames = MinigolfGameStore.initialNames(fallback: rawNames)
             if challenges.isEmpty {
@@ -81,6 +83,9 @@ struct MinigolfCourseStartView: View {
         VStack(spacing: 18) {
             if style.isNeon {
                 neonSign
+            } else if style.isAdventure {
+                // Abenteuer: der Name auf einem Holzschild wie im Browser.
+                WoodenSign(text: course.name)
             } else {
                 Image(systemName: "flag.2.crossed.fill")
                     .font(.system(size: 46))
@@ -192,7 +197,8 @@ struct MinigolfCourseStartView: View {
                 } label: {
                     Label("Nein, direkt starten", systemImage: "figure.golf")
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        // Klassisch und Neon weiß (`style.text`), im Abenteuer Tinte.
+                        .foregroundStyle(style.text)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                         .themedCard(style, cornerRadius: 14)

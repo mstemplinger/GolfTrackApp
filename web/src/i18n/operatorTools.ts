@@ -406,6 +406,7 @@ const de: OperatorToolsCopy = {
     themes: {
       classic: { name: "Klassisch", text: "Grün und Gold wie GolfTrack. Passt zu jeder Anlage." },
       neon: { name: "Schwarzlicht", text: "Neon auf Schwarz für UV- und Schwarzlichthallen. Blendet im Dunkeln nicht." },
+      adventure: { name: "Abenteuer", text: "Pergament, Holzschild und Schatzkarte für Abenteuer-, Piraten- und Dschungelanlagen." },
     },
     active: "Aktiv bei deinen Gästen",
     preview: "Vorschau",
@@ -624,6 +625,7 @@ const en: OperatorToolsCopy = {
     themes: {
       classic: { name: "Classic", text: "Green and gold like GolfTrack. Suits any venue." },
       neon: { name: "Blacklight", text: "Neon on black for UV and blacklight halls. Doesn't dazzle in the dark." },
+      adventure: { name: "Adventure", text: "Parchment, a wooden sign and a treasure map for adventure, pirate and jungle courses." },
     },
     active: "Live for your guests",
     preview: "Preview",

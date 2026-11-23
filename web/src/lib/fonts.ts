@@ -1,4 +1,4 @@
-import { DM_Mono, Instrument_Sans, Manrope, Tilt_Neon } from "next/font/google";
+import { Alegreya_Sans, DM_Mono, Instrument_Sans, Manrope, Rye, Tilt_Neon } from "next/font/google";
 
 /**
  * Display: Manrope, geometrischer Grotesk mit kräftigem Fettschnitt.
@@ -41,4 +41,25 @@ export const tiltNeon = Tilt_Neon({
   preload: false,
 });
 
-export const fontVariables = `${manrope.variable} ${instrument.variable} ${dmMono.variable} ${tiltNeon.variable}`;
+/**
+ * Theme „Abenteuer“: Rye für Holzschild, Titel und Schlagzahlen, Alegreya Sans
+ * als Grundschrift – gut lesbar, mit etwas Buchcharakter. Ebenfalls ohne
+ * Vorabladen, nur Anlagen mit diesem Theme holen sie.
+ */
+export const rye = Rye({
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  variable: "--font-rye",
+  display: "swap",
+  preload: false,
+});
+
+export const alegreyaSans = Alegreya_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "700", "800"],
+  variable: "--font-alegreya-sans",
+  display: "swap",
+  preload: false,
+});
+
+export const fontVariables = `${manrope.variable} ${instrument.variable} ${dmMono.variable} ${tiltNeon.variable} ${rye.variable} ${alegreyaSans.variable}`;

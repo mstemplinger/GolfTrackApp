@@ -765,3 +765,109 @@
     animation: none;
   }
 }
+
+/*
+  Theme „Abenteuer“ (lib/courseThemes.ts): hell – Pergament, Tinte, Dschungel-
+  grün. Seite und Zählkarte nutzen an vielen Stellen Hilfsklassen für helle
+  Schrift auf dunklem Grund (`text-cream/50` …). Für dieses Theme färben die
+  Regeln hier sie in Tintentöne um; Klassisch und Neon bleiben unberührt.
+  Gilt auf der QR-Seite (`.theme-adventure main`) und im Vollbild-Zähler
+  (`[data-look="adventure"]`, liegt per Portal außerhalb der Seite).
+  Kopf- und Fußzeile werden zu dunklem Holz, damit ihre helle Schrift bleibt.
+*/
+.theme-adventure {
+  background-color: #e6d6af;
+  background-image: radial-gradient(60rem 40rem at 50% 16rem, #f2e7cb 0%, rgba(242, 231, 203, 0) 70%);
+  background-repeat: no-repeat;
+  color: #2e2114;
+}
+.theme-adventure main {
+  font-family: var(--font-alegreya-sans), var(--font-sans);
+}
+[data-look="adventure"] {
+  background-image: radial-gradient(48rem 36rem at 50% 30%, #f2e7cb 0%, rgba(242, 231, 203, 0) 70%);
+  background-repeat: no-repeat;
+}
+.theme-adventure > header,
+.theme-adventure > footer {
+  background-color: #4a2f17;
+  background-image: repeating-linear-gradient(0deg, transparent 0 7px, rgba(0, 0, 0, 0.09) 7px 8px);
+  border-color: #3e2612;
+  /* Helle Schrift wie im übrigen Auftritt – die Seite darunter ist dunkel beschriftet. */
+  color: var(--color-cream);
+}
+:is(.theme-adventure main, [data-look="adventure"])
+  :is(.text-cream\/40, .text-cream\/45, .text-cream\/50, .text-cream\/55, .text-cream\/60) {
+  color: #6b5535;
+}
+:is(.theme-adventure main, [data-look="adventure"]) :is(.text-cream\/65, .text-cream\/70, .text-cream\/75) {
+  color: #3b2b19;
+}
+:is(.theme-adventure main, [data-look="adventure"]) .placeholder\:text-cream\/35::placeholder {
+  color: #8a7350;
+}
+:is(.theme-adventure main, [data-look="adventure"]) .text-brass {
+  color: #2f5d3a;
+}
+.theme-adventure .marginal {
+  color: #6b5535;
+  font-weight: 700;
+}
+.theme-adventure main .btn-brass {
+  background: #2f5d3a;
+  color: #f6eeda;
+  border: 2px solid #1e3f27;
+  box-shadow: 0 5px 0 #1e3f27;
+}
+.theme-adventure main .btn-brass:hover {
+  background: #376b44;
+}
+.theme-adventure main .btn-ghost {
+  border: 1.5px solid #5a3e22;
+  color: #2e2114;
+  background: rgba(246, 238, 218, 0.6);
+}
+.theme-adventure main .btn-ghost:hover {
+  background: #f6eeda;
+  border-color: #3e2612;
+}
+.theme-adventure .course-hints {
+  border-color: #5a3e22;
+  background-color: rgba(90, 62, 34, 0.25);
+}
+.theme-adventure .course-hints > li {
+  background-color: #f6eeda;
+}
+/* Holzschild mit vier Nägeln statt Überschrift. */
+.theme-adventure .wood-sign {
+  position: relative;
+  border: 3px solid #3e2612;
+  border-radius: 10px;
+  background-color: #6b4423;
+  background-image: repeating-linear-gradient(0deg, #6b4423 0 7px, #633e1f 7px 8px, #704826 8px 15px, #66411f 15px 16px);
+  box-shadow: 0 10px 0 -4px rgba(62, 38, 18, 0.4), 0 18px 30px -12px rgba(62, 38, 18, 0.67);
+  transform: rotate(-1.2deg);
+}
+.theme-adventure .wood-sign::before,
+.theme-adventure .wood-sign::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 4px 4px, #c9b48a 3px, transparent 3.5px) top left / 8px 8px no-repeat,
+    radial-gradient(circle at 4px 4px, #c9b48a 3px, transparent 3.5px) top right / 8px 8px no-repeat,
+    radial-gradient(circle at 4px 4px, #c9b48a 3px, transparent 3.5px) bottom left / 8px 8px no-repeat,
+    radial-gradient(circle at 4px 4px, #c9b48a 3px, transparent 3.5px) bottom right / 8px 8px no-repeat;
+}
+.theme-adventure .wood-sign::after {
+  display: none;
+}
+.theme-adventure .wood-title {
+  margin: 0;
+  font-family: var(--font-rye), Georgia, serif;
+  font-weight: 400;
+  color: #f6e7c1;
+  text-shadow: 0 2px 0 #2e1a0a, 0 -1px 0 #8a6a3a;
+  overflow-wrap: anywhere;
+}

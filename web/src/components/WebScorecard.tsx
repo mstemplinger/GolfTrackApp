@@ -430,7 +430,8 @@ function FullScreen({ children }: { children: React.ReactNode }) {
   return createPortal(
     <div
       className="scorecard-layer fixed inset-0 z-50 flex flex-col text-left"
-      style={{ backgroundColor: APP.bg, color: APP.text }}
+      data-look={APP.id}
+      style={{ backgroundColor: APP.bg, color: APP.text, fontFamily: APP.bodyFont ?? undefined }}
     >
       {children}
     </div>,
@@ -605,7 +606,7 @@ function Setup({
             onChange={(event) => setStartLane(Number(event.target.value))}
           >
             {openLanes.map((lane) => (
-              <option key={lane} value={lane} className="bg-[#163421]">
+              <option key={lane} value={lane} style={{ backgroundColor: APP.card }}>
                 {copy.holeUnit(kind)} {lane + 1}
               </option>
             ))}
@@ -759,19 +760,23 @@ function Scoring({
         }
       />
 
-      {/* Fortschritt wie in der App: ein dünner goldener Streifen. */}
-      <div className="h-[3px] w-full bg-white/10">
-        <div
-          className="h-full transition-[width] duration-200"
-          style={{ width: `${((pos + 1) / order.length) * 100}%`, backgroundColor: APP.gold, boxShadow: APP.accentGlow }}
-        />
-      </div>
+      {/* Fortschritt wie in der App: ein dünner Streifen – im Abenteuer-Theme eine Route auf der Schatzkarte. */}
+      {APP.progress === "map" ? (
+        <MapProgress done={pos + 1} total={order.length} />
+      ) : (
+        <div className="h-[3px] w-full" style={{ backgroundColor: APP.track }}>
+          <div
+            className="h-full transition-[width] duration-200"
+            style={{ width: `${((pos + 1) / order.length) * 100}%`, backgroundColor: APP.gold, boxShadow: APP.accentGlow }}
+          />
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {restMinuten !== null ? (
           <p
             className="mx-auto mb-2.5 max-w-lg text-center text-xs font-semibold"
-            style={{ color: restMinuten > 0 ? APP.gold : "#f87171" }}
+            style={{ color: restMinuten > 0 ? APP.gold : APP.danger }}
           >
             ⏱ {restMinuten > 0 ? copy.timeLeft(restMinuten) : copy.timeUp}
           </p>
@@ -909,8 +914,16 @@ function useRemainingMinutes(playMinutes: number | null, startedAt: number | nul
  * Neon-Theme als leuchtender Ring in der Rangfarbe statt gefüllt.
  */
 function rangStil(rang: number, look: ScorecardLook): React.CSSProperties {
-  const farbe = look.ranks[Math.min(rang, 3)];
-  if (!look.rankRings) return { backgroundColor: farbe };
+  const stufe = Math.min(rang, 3);
+  const farbe = look.ranks[stufe];
+  if (!look.rankRings) {
+    // Abenteuer: Gold-, Silber-, Bronzemünze mit Rand; klassisch nur die Fläche.
+    return {
+      backgroundColor: farbe,
+      color: look.rankText?.[stufe],
+      border: look.rankEdge ? `2px solid ${look.rankEdge[stufe]}` : undefined,
+    };
+  }
   return { border: `2px solid ${farbe}`, color: farbe, boxShadow: `0 0 8px ${farbe}, inset 0 0 6px ${farbe}` };
 }
 
@@ -918,6 +931,76 @@ function rangStil(rang: number, look: ScorecardLook): React.CSSProperties {
 function spielerKarte(look: ScorecardLook, vorne: boolean): React.CSSProperties {
   if (!vorne || look.leaderGlow === "none") return cardStyle(look);
   return { backgroundColor: look.card, boxShadow: `inset 0 0 0 1px ${look.leaderBorder}, ${look.leaderGlow}` };
+}
+
+/**
+ * Fortschritt im Abenteuer-Theme: eine Route über die Bahnen wie auf einer
+ * Schatzkarte – gespielte Bahnen als Tintenpunkte mit durchgezogener Linie,
+ * kommende gestrichelt, die aktuelle als roter Marker und am Ende ein X.
+ * Reine Zierde; die Bahnnummer steht ohnehin in der Kopfzeile.
+ */
+function MapProgress({ done, total }: { done: number; total: number }) {
+  const APP = useLook();
+  const punkte = Array.from({ length: total }, (_, i) => ({
+    x: total > 1 ? 3 + (i / (total - 1)) * 94 : 50,
+    y: 20 + 8 * Math.sin(i * 0.95),
+  }));
+  const linie = (bis: number) => punkte.slice(0, bis).map((p) => `${p.x},${p.y}`).join(" ");
+  const aktuell = Math.min(Math.max(done - 1, 0), total - 1);
+  return (
+    <div aria-hidden className="relative mx-4 h-10">
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 40" preserveAspectRatio="none" fill="none">
+        <polyline
+          points={linie(total)}
+          stroke={APP.muted}
+          strokeOpacity={0.6}
+          strokeWidth={2}
+          strokeDasharray="2 5"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        <polyline
+          points={linie(aktuell + 1)}
+          stroke={APP.text}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      {punkte.map((p, i) => {
+        const letzte = i === total - 1;
+        const istAktuell = i === aktuell;
+        const groesse = istAktuell ? 16 : i < aktuell ? 8 : 7;
+        if (letzte && !istAktuell) {
+          return (
+            <span
+              key={i}
+              className="absolute -translate-x-1/2 -translate-y-1/2 text-lg font-bold leading-none"
+              style={{ left: `${p.x}%`, top: `${(p.y / 40) * 100}%`, color: APP.ace }}
+            >
+              ✕
+            </span>
+          );
+        }
+        return (
+          <span
+            key={i}
+            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{
+              left: `${p.x}%`,
+              top: `${(p.y / 40) * 100}%`,
+              width: groesse,
+              height: groesse,
+              backgroundColor: istAktuell ? APP.ace : i < aktuell ? APP.text : APP.cardAlt,
+              border: istAktuell ? `3px solid ${APP.card}` : i < aktuell ? "none" : `1.5px solid ${APP.muted}`,
+              boxShadow: istAktuell ? `0 0 0 2px ${APP.ace}` : "none",
+            }}
+          />
+        );
+      })}
+    </div>
+  );
 }
 
 function Stepper({
@@ -973,13 +1056,14 @@ function RoundButton({
     ring && APP.lessRing
       ? {
           backgroundColor: "transparent",
-          border: `2px solid ${disabled ? "#ffffff33" : APP.lessRing}`,
-          color: disabled ? "#ffffff4d" : APP.lessRing,
-          boxShadow: disabled ? "none" : `0 0 10px ${APP.lessRing}66, inset 0 0 6px ${APP.lessRing}44`,
+          border: `2px solid ${disabled ? APP.disabledLine : APP.lessRing}`,
+          color: disabled ? APP.disabledText : APP.lessRing,
+          boxShadow:
+            disabled || !APP.rankRings ? "none" : `0 0 10px ${APP.lessRing}66, inset 0 0 6px ${APP.lessRing}44`,
         }
       : {
-          backgroundColor: disabled ? "#ffffff1a" : APP.gold,
-          color: disabled ? "#ffffff80" : APP.ink,
+          backgroundColor: disabled ? APP.disabledBg : APP.gold,
+          color: disabled ? APP.disabledText : APP.ink,
           boxShadow: disabled ? "none" : APP.accentGlow,
         };
   return (
@@ -1353,7 +1437,7 @@ function ChallengePicker({
                     <span
                       aria-hidden
                       className="mt-0.5 text-sm"
-                      style={{ color: an ? APP.gold : "#ffffff40" }}
+                      style={{ color: an ? APP.gold : APP.disabledText }}
                     >
                       {an ? "✓" : "+"}
                     </span>

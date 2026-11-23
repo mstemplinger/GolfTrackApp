@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import GolfTrackApp
 
@@ -10,12 +11,24 @@ struct CourseThemeTests {
     @Test func bekannteWerte() {
         #expect(CourseTheme(feedValue: "neon") == .neon)
         #expect(CourseTheme(feedValue: "classic") == .classic)
+        #expect(CourseTheme(feedValue: "adventure") == .adventure)
     }
 
     @Test func fehlendOderUnbekanntIstKlassisch() {
         #expect(CourseTheme(feedValue: nil) == .classic)
-        #expect(CourseTheme(feedValue: "adventure") == .classic)
+        #expect(CourseTheme(feedValue: "pirates") == .classic)
+        #expect(CourseTheme(feedValue: "Adventure") == .classic)
         #expect(CourseTheme(feedValue: "") == .classic)
+    }
+
+    /// Nur das Abenteuer ist hell; klassisch und Neon bleiben dunkel wie bisher.
+    @Test func hellUndDunkel() {
+        #expect(CourseTheme.adventure.style.colorScheme == .light)
+        #expect(CourseTheme.neon.style.colorScheme == .dark)
+        #expect(CourseTheme.classic.style.colorScheme == .dark)
+        #expect(CourseTheme.adventure.style.progress == .map)
+        #expect(CourseTheme.adventure.style.coin(0) != nil)
+        #expect(CourseTheme.classic.style.coin(0) == nil)
     }
 
     @Test func alteGespeicherteRundeOhneTheme() throws {
@@ -44,10 +57,12 @@ struct CourseThemeTests {
             """#
         }
         let alt = try JSONDecoder().decode(RemoteCourse.self, from: Data(course(theme: nil).utf8))
-        let neu = try JSONDecoder().decode(RemoteCourse.self, from: Data(course(theme: "adventure").utf8))
+        let neu = try JSONDecoder().decode(RemoteCourse.self, from: Data(course(theme: "jungle-night").utf8))
         let neon = try JSONDecoder().decode(RemoteCourse.self, from: Data(course(theme: "neon").utf8))
+        let abenteuer = try JSONDecoder().decode(RemoteCourse.self, from: Data(course(theme: "adventure").utf8))
         #expect(alt.minigolfEntry().theme == (CourseTheme.debugOverride ?? .classic))
         #expect(neu.minigolfEntry().theme == (CourseTheme.debugOverride ?? .classic))
         #expect(neon.minigolfEntry().theme == (CourseTheme.debugOverride ?? .neon))
+        #expect(abenteuer.minigolfEntry().theme == (CourseTheme.debugOverride ?? .adventure))
     }
 }

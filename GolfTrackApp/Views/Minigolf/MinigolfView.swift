@@ -147,7 +147,8 @@ struct MinigolfView: View {
             }
             .fullScreenCover(item: $startingCourse, onDismiss: reloadStoredGames) { course in
                 MinigolfCourseStartView(course: course)
-                    .preferredColorScheme(.dark)
+                    // Hell nur im Abenteuer-Theme der Anlage, sonst dunkel wie bisher.
+                    .preferredColorScheme(course.theme.style.colorScheme)
             }
             .sheet(item: $selectedHistoryEntry) { entry in
                 MinigolfResultsView(

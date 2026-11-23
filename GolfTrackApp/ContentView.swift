@@ -106,7 +106,8 @@ struct ContentView: View {
         }
         .fullScreenCover(item: $scannedMinigolfCourse) { course in
             MinigolfCourseStartView(course: course)
-                .preferredColorScheme(.dark)
+                // Hell nur im Abenteuer-Theme der Anlage, sonst dunkel wie bisher.
+                .preferredColorScheme(course.theme.style.colorScheme)
         }
         .alert(
             "Einladung",

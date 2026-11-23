@@ -12,8 +12,10 @@ struct PuttTrainingCard: View {
 
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @State private var showLessons = false
-    /// Auf der Neon-Zählkarte dunkel statt grün (siehe `CourseTheme`).
+    /// Auf der Neon-Zählkarte dunkel statt grün, im Abenteuer Pergament mit
+    /// Tintenschrift (siehe `CourseTheme`).
     @Environment(\.courseTheme) private var courseTheme
+    private var style: CourseThemeStyle { courseTheme.style }
 
     var body: some View {
         if subscriptionManager.isPro && !PuttTraining.lessons.isEmpty {
@@ -44,10 +46,10 @@ struct PuttTrainingCard: View {
     private var icon: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 10)
-                .fill(AppTheme.gold.opacity(0.16))
+                .fill(style.brand.opacity(0.16))
             Image(systemName: "headphones")
                 .font(.title3)
-                .foregroundStyle(AppTheme.gold)
+                .foregroundStyle(style.brand)
         }
         .frame(width: 44, height: 44)
     }
@@ -59,24 +61,26 @@ struct PuttTrainingCard: View {
                 HStack(spacing: 6) {
                     Text("Putt-Training")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.text)
+                        .foregroundStyle(style.text)
                     badge
                 }
                 Text("\(PuttTraining.lessons.count) Audios zum Putten – zwischen zwei Bahnen anhören")
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSec)
+                    .foregroundStyle(style.textSec)
                     .lineLimit(2)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.caption.bold())
-                .foregroundStyle(AppTheme.textTer)
+                .foregroundStyle(style.textTer)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(courseTheme == .neon ? courseTheme.style.card : AppTheme.cardDark,
+        .background(courseTheme == .classic ? AppTheme.cardDark : style.card,
                     in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.gold.opacity(0.22), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 14)
+            .stroke(style.isAdventure ? style.cardBorder : AppTheme.gold.opacity(0.22),
+                    lineWidth: style.isAdventure ? style.cardBorderWidth : 1))
         .contentShape(Rectangle())
     }
 

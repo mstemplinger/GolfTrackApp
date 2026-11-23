@@ -219,6 +219,7 @@ export function EditForm({ course }: { course: CourseRecord }) {
             <select id="theme" name="theme" defaultValue={course.theme} className="field">
               <option value="classic">Klassisch</option>
               <option value="neon">Schwarzlicht (Neon)</option>
+              <option value="adventure">Abenteuer</option>
             </select>
           </div>
         )}

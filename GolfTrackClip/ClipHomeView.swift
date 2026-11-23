@@ -60,7 +60,8 @@ struct ClipHomeView: View {
             NavigationStack {
                 MinigolfScoringView(config: config)
             }
-            .preferredColorScheme(.dark)
+            // Hell nur im Abenteuer-Theme der Anlage, sonst dunkel wie bisher.
+            .preferredColorScheme(config.theme.style.colorScheme)
         }
     }
 

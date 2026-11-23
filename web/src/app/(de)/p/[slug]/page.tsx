@@ -66,13 +66,15 @@ export async function generateMetadata({
 
 /**
  * Safari tönt Statusleiste und Adressleiste in dieser Farbe. Im Neon-Theme
- * fast Schwarz – ein grüner Streifen über der Schwarzlicht-Seite fiele auf.
+ * fast Schwarz – ein grüner Streifen über der Schwarzlicht-Seite fiele auf –,
+ * im Abenteuer-Theme das Holz der Kopfzeile.
  */
 export async function generateViewport({ params }: PageProps<"/p/[slug]">): Promise<Viewport> {
   const { slug } = await params;
   const course = await getCourse(slug);
-  const neon = course?.status === "approved" && course.kind === "minigolf" && course.theme === "neon";
-  return { themeColor: neon ? "#07050F" : "#08180f", viewportFit: "cover" };
+  const theme = course?.status === "approved" && course.kind === "minigolf" ? course.theme : "classic";
+  const themeColor = theme === "neon" ? "#07050F" : theme === "adventure" ? "#4A2F17" : "#08180f";
+  return { themeColor, viewportFit: "cover" };
 }
 
 export default async function PlayPage({ params, searchParams }: PageProps<"/p/[slug]">) {
@@ -92,6 +94,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
   // Theme der Anlage aus dem Betreiber-Portal – nur Minigolf kennt welche.
   const theme = course.kind === "minigolf" ? course.theme : "classic";
   const neon = theme === "neon";
+  const adventure = theme === "adventure";
 
   const page = (
     <>
@@ -103,6 +106,11 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
           // Schwarzlicht: der Name als Leuchtröhre in einem Neonrahmen (globals.css, .theme-neon).
           <div className="neon-frame mx-auto mt-5 max-w-lg rounded-[1.6rem] px-4 py-6">
             <h1 className="neon-tube text-[clamp(2.1rem,8vw,3.2rem)] leading-[1.05]">{course.name}</h1>
+          </div>
+        ) : adventure ? (
+          // Abenteuer: der Name als Holzschild mit Nägeln (globals.css, .theme-adventure).
+          <div className="wood-sign mx-auto mt-6 max-w-lg px-5 py-6">
+            <h1 className="wood-title text-[clamp(1.9rem,7.5vw,2.9rem)] leading-[1.1]">{course.name}</h1>
           </div>
         ) : (
           <h1 className="mt-4 font-display text-[clamp(2rem,5.5vw,3.2rem)] leading-[1.05] tracking-[-0.02em]">
@@ -162,7 +170,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
         </p>
 
         <p className="mt-10 text-sm">
-          <Link href={detailPath} className={`${neon ? "text-[#2EF2FF]" : "text-brass"} underline underline-offset-4`}>
+          <Link href={detailPath} className={`${neon ? "text-[#2EF2FF]" : adventure ? "font-bold text-[#2F5D3A]" : "text-brass"} underline underline-offset-4`}>
             {copy.moreAbout(course.name)}
           </Link>
         </p>
@@ -172,5 +180,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
   );
 
   // Die Klasse färbt Fläche, Kopf, Knöpfe und Hinweise um; der Aufbau bleibt.
-  return neon ? <div className="theme-neon">{page}</div> : page;
+  if (neon) return <div className="theme-neon">{page}</div>;
+  if (adventure) return <div className="theme-adventure">{page}</div>;
+  return page;
 }

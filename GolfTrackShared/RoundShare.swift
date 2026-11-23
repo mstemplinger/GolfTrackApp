@@ -353,7 +353,8 @@ struct RoundShareButton: View {
 
     @State private var payload: SharePayload?
     /// Im Neon-Ergebnis wäre die goldene Fläche ein Fremdkörper – dort ein
-    /// türkis leuchtender Rahmen wie die Nebenknöpfe der Zählkarte.
+    /// türkis leuchtender Rahmen wie die Nebenknöpfe der Zählkarte, im
+    /// Abenteuer eine Pergamentkarte mit Tintenrand.
     @Environment(\.courseTheme) private var courseTheme
 
     var body: some View {
@@ -382,16 +383,20 @@ struct RoundShareButton: View {
                     .opacity(0.6)
             }
             .foregroundStyle(style.isNeon ? Color(red: 0.81, green: 0.98, blue: 1.0)
-                                          : Color(red: 0.06, green: 0.14, blue: 0.08))
+                             : style.isAdventure ? style.text
+                             : Color(red: 0.06, green: 0.14, blue: 0.08))
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
-            .background(style.isNeon ? style.card : AppTheme.gold, in: RoundedRectangle(cornerRadius: 16))
+            .background(style.isThemed ? style.card : AppTheme.gold, in: RoundedRectangle(cornerRadius: 16))
             .overlay {
                 if style.isNeon {
                     RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(style.tint, lineWidth: 1.5)
                         .neonGlow(style.tint, radius: 8)
+                } else if style.isAdventure {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(style.cardBorder, lineWidth: 2)
                 }
             }
         }

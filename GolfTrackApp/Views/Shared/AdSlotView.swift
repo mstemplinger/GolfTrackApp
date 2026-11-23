@@ -30,7 +30,8 @@ struct AdSlotView: View {
     /// Schaltet die Anzeige weiter; in der Zählkarte die Lochnummer.
     let rotation: Int
     /// Theme der Anlage – auf der Neon-Zählkarte wäre eine grüne Karte ein
-    /// Fremdkörper. Außerhalb der Zählkarte immer klassisch.
+    /// Fremdkörper, auf dem Pergament des Abenteuers weiße Schrift unlesbar.
+    /// Außerhalb der Zählkarte immer klassisch (dort die Werte aus `AppTheme`).
     @Environment(\.courseTheme) private var courseTheme
 
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
@@ -161,7 +162,7 @@ struct AdSlotView: View {
             Text("Werbung entfernen")
                 .font(.caption)
                 .underline()
-                .foregroundStyle(AppTheme.textSec)
+                .foregroundStyle(courseTheme.style.textSec)
                 .padding(.vertical, 4)
                 .contentShape(Rectangle())
         }
@@ -184,11 +185,11 @@ struct AdSlotView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     title
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.text)
+                        .foregroundStyle(courseTheme.style.text)
                         .lineLimit(1)
                     subtitle
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSec)
+                        .foregroundStyle(courseTheme.style.textSec)
                         .lineLimit(1)
                 }
 
@@ -197,14 +198,14 @@ struct AdSlotView: View {
                 if tappable {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textTer)
+                        .foregroundStyle(courseTheme.style.textTer)
                 }
             }
 
             if let footnote {
                 Text(footnote)
                     .font(.system(size: 10))
-                    .foregroundStyle(AppTheme.textTer)
+                    .foregroundStyle(courseTheme.style.textTer)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -218,7 +219,7 @@ struct AdSlotView: View {
                 .font(.system(size: 8, weight: .semibold))
                 .textCase(.uppercase)
                 .tracking(0.6)
-                .foregroundStyle(AppTheme.textTer)
+                .foregroundStyle(courseTheme.style.textTer)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
         }
@@ -246,7 +247,7 @@ struct AdSlotView: View {
             courseTheme.style.cardAlt
             Image(systemName: symbol)
                 .font(.system(size: 18))
-                .foregroundStyle(AppTheme.gold)
+                .foregroundStyle(courseTheme.style.brand)
         }
     }
 }

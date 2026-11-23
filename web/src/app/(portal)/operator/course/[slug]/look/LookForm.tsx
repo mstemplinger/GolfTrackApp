@@ -146,7 +146,7 @@ function Preview({ look, holes, lang }: { look: ScorecardLook; holes: number; la
     <div aria-hidden className="w-[17rem] rounded-[2.5rem] bg-[#1b1d1c] p-2.5 shadow-[0_0_0_1px_#ffffff1a,0_30px_60px_-30px_#000]">
       <div
         className="flex h-[32rem] flex-col overflow-hidden rounded-[2rem] px-3 pb-4 pt-9"
-        style={{ backgroundColor: look.bg, color: look.text }}
+        style={{ backgroundColor: look.bg, color: look.text, fontFamily: look.bodyFont ?? undefined }}
       >
         <p
           className="text-center text-lg font-semibold"
@@ -154,7 +154,7 @@ function Preview({ look, holes, lang }: { look: ScorecardLook; holes: number; la
         >
           {t.previewTitle(hole, holes)}
         </p>
-        <div className="mt-3 h-[3px] w-full rounded-full" style={{ backgroundColor: "#ffffff1a" }}>
+        <div className="mt-3 h-[3px] w-full rounded-full" style={{ backgroundColor: look.track }}>
           <div
             className="h-full rounded-full"
             style={{ width: `${(hole / holes) * 100}%`, backgroundColor: look.gold, boxShadow: look.accentGlow }}
@@ -176,7 +176,11 @@ function Preview({ look, holes, lang }: { look: ScorecardLook; holes: number; la
                 style={
                   look.rankRings
                     ? { border: `1.5px solid ${look.ranks[index]}`, color: look.ranks[index], boxShadow: `0 0 6px ${look.ranks[index]}` }
-                    : { backgroundColor: look.ranks[index], color: "#fff" }
+                    : {
+                        backgroundColor: look.ranks[index],
+                        color: look.rankText?.[index] ?? "#fff",
+                        border: look.rankEdge ? `1.5px solid ${look.rankEdge[index]}` : undefined,
+                      }
                 }
               >
                 {index + 1}
@@ -213,7 +217,10 @@ function Preview({ look, holes, lang }: { look: ScorecardLook; holes: number; la
           ))}
         </ul>
         <div className="mt-auto flex gap-2">
-          <span className="grid min-h-9 flex-1 place-items-center rounded-lg text-xs font-semibold" style={{ backgroundColor: look.card }}>
+          <span
+            className="grid min-h-9 flex-1 place-items-center rounded-lg text-xs font-semibold"
+            style={{ backgroundColor: look.card, boxShadow: `inset 0 0 0 1px ${look.cardBorder}` }}
+          >
             {t.previewBack}
           </span>
           <span

@@ -72,7 +72,9 @@ struct GolfTrackClipApp: App {
                     )
                 }
             }
-            .preferredColorScheme(.dark)
+            // Dunkel wie die App – außer an einer Anlage mit hellem Theme
+            // (Abenteuer): Sonst stünde die Statusleiste weiß auf Pergament.
+            .preferredColorScheme(minigolfCourse?.theme.style.colorScheme ?? .dark)
             // Gold statt System-Blau für „Zurück“, „Fertig“ & Co. – wie die
             // App es auf ihren Tabs setzt (ContentView).
             .tint(AppTheme.gold)

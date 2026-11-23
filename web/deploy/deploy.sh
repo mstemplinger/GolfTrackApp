@@ -20,7 +20,8 @@ echo "→ uebertrage nach $REMOTE:$TARGET"
 ssh "$REMOTE" "mkdir -p $TARGET"
 
 # Quellen, Konfiguration und Abhaengigkeitsliste. Alles Erzeugte bleibt hier:
-# node_modules und .next entstehen drueben neu.
+# node_modules und .next entstehen drueben neu. assets/ enthaelt Schriften, die
+# in Aushang-PDF und A4-Blatt eingebettet werden (nicht oeffentlich).
 rsync -az --delete \
   --exclude node_modules \
   --exclude .next \
@@ -28,7 +29,7 @@ rsync -az --delete \
   --exclude .env.local \
   --exclude .env.production \
   --exclude .git \
-  "$HERE/src" "$HERE/public" "$HERE/deploy" \
+  "$HERE/src" "$HERE/public" "$HERE/assets" "$HERE/deploy" \
   "$HERE/package.json" "$HERE/package-lock.json" \
   "$HERE/next.config.ts" "$HERE/tsconfig.json" "$HERE/postcss.config.mjs" \
   "$REMOTE:$TARGET/"

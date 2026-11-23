@@ -3,6 +3,8 @@ import path from "node:path";
 import QRCode from "qrcode";
 import { getCourse } from "@/lib/courses";
 import { PLAY_URL } from "@/i18n/routes";
+import type { CourseTheme } from "@/lib/courseThemes";
+import { PRINT_LOOKS, bodyStack, displayStack, printFontFaces, type PrintLook } from "@/lib/printThemes";
 
 /**
  * Der Aushang für den Abschlag – ein fertiges DIN-A4-Blatt zum Ausdrucken.
@@ -22,15 +24,18 @@ import { PLAY_URL } from "@/i18n/routes";
  * - `?format=code` nur das Muster als SVG, für eigene Gestaltung.
  * - `?format=png` nur das Muster als 1024er Rasterbild, für Programme ohne
  *   SVG-Unterstützung.
+ *
+ * Das A4-Blatt trägt das Theme der Anlage (`lib/printThemes.ts`); das nackte
+ * Muster bleibt neutral schwarz auf weiß, weil Betreiber es in eigene
+ * Gestaltungen setzen.
  */
 
 /** DIN A4 hochkant in Millimetern. */
 const A4 = { w: 210, h: 297 };
 
-/** Farben wie in der App. */
-const GRUEN = "#0E2718";
-const KARTE = "#163421";
-const GOLD = "#C9A035";
+/** Schrift des klassischen Blatts – wie bisher, damit es sich nicht verschiebt. */
+const KLASSISCH_SCHRIFT = "Helvetica, Arial, sans-serif";
+/** Das klassische Blatt schreibt cremefarben statt reinweiß. */
 const CREME = "#F2EDE3";
 
 export async function GET(request: Request, ctx: RouteContext<"/qr/[slug]">) {
@@ -74,8 +79,17 @@ export async function GET(request: Request, ctx: RouteContext<"/qr/[slug]">) {
     });
   }
 
+  // Fürs Blatt ein eigenes Muster in den Theme-Farben – dunkel auf hell
+  // bleibt es in jedem Theme.
+  const look = PRINT_LOOKS[course.theme];
+  const blattCode =
+    course.theme === "classic"
+      ? codeSvg
+      : await QRCode.toString(target, { ...options, type: "svg", color: { dark: look.qrDark, light: look.qrLight } });
+
   const blatt = await aushang({
-    codeSvg,
+    codeSvg: blattCode,
+    theme: course.theme,
     name: course.name,
     ort: course.location,
     art: course.kind === "golf" ? "Golfplatz" : "Minigolf",
@@ -108,11 +122,69 @@ const TEXTBREITE = A4.w - 60;
 
 /**
  * Zeichenbreiten als Anteil der Schriftgröße: Helvetica fett liegt bei etwa
- * 0,58, Menlo als Schreibmaschinenschrift bei 0,6. Das reicht, um zu
- * entscheiden, ob eine Zeile passt – gesetzt wird ohnehin vom Zeichenprogramm.
+ * 0,58 (die Titelschrift je Theme steht in `PrintLook.displayWidth`), Menlo
+ * als Schreibmaschinenschrift bei 0,6. Das reicht, um zu entscheiden, ob eine
+ * Zeile passt – gesetzt wird ohnehin vom Zeichenprogramm.
  */
-const FETT = 0.58;
 const SCHREIBMASCHINE = 0.6;
+
+/** Schriftliste für ein SVG-Attribut – doppelte Anführungszeichen würden es beenden. */
+function schriftAttr(stack: string): string {
+  return stack.replace(/"/g, "'");
+}
+
+/**
+ * Hintergrund und Zierde je Theme. Klassisch: grüne Fläche wie bisher.
+ * Schwarzlicht: fast schwarz mit violettem Schein oben links, ein Leuchtfilter
+ * für den Platznamen und ein Cyan-Rahmen ums Code-Feld. Abenteuer: Pergament
+ * mit dunklerem Rand, gestrichelter Tintenrahmen wie auf einer Karte und ein
+ * gestrichelter Pfad rechts am Code entlang hinunter zum roten X.
+ */
+function themeTeile(theme: CourseTheme, look: PrintLook, feld: { x: number; y: number; size: number }) {
+  if (theme === "neon") {
+    return {
+      defs: `<radialGradient id="seite" cx="0" cy="0" r="1.3" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#1C0B30"/><stop offset="0.48" stop-color="#0B0718"/><stop offset="1" stop-color="${look.pageFlat}"/>
+    </radialGradient>
+    <filter id="leuchten" x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="weich"/>
+      <feFlood flood-color="#FF3EC8"/><feComposite in2="weich" operator="in" result="schein"/>
+      <feMerge><feMergeNode in="schein"/><feMergeNode in="schein"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="rahmen" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="1.6" result="weich"/>
+      <feMerge><feMergeNode in="weich"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>`,
+      seite: `url(#seite)`,
+      nameFilter: ` filter="url(#leuchten)"`,
+      vorFeld: `<rect x="${feld.x}" y="${feld.y}" width="${feld.size}" height="${feld.size}" rx="6" fill="none"
+        stroke="#2EF2FF" stroke-width="1.1" filter="url(#rahmen)"/>`,
+      nachFeld: "",
+    };
+  }
+  if (theme === "adventure") {
+    const xMitte = { x: feld.x + feld.size + 10, y: feld.y + feld.size - 6 };
+    // Pfad von oben rechts neben dem Feld in Schlangenlinien hinunter zum X.
+    const px = feld.x + feld.size + 16;
+    const pfad = `M${px} ${feld.y + 2}C${px + 6} ${feld.y + 16} ${px - 6} ${feld.y + 30} ${px} ${feld.y + 42}S${px + 6} ${feld.y + 68} ${px} ${feld.y + 80}S${px - 8} ${feld.y + 104} ${xMitte.x} ${xMitte.y - 6}`;
+    return {
+      defs: `<radialGradient id="seite" cx="0.5" cy="0.45" r="0.85" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#F1E5C6"/><stop offset="0.6" stop-color="${look.pageFlat}"/><stop offset="1" stop-color="#D2BB86"/>
+    </radialGradient>`,
+      seite: `url(#seite)`,
+      nameFilter: "",
+      vorFeld: `<rect x="12" y="12" width="${A4.w - 24}" height="${A4.h - 24}" rx="4" fill="none"
+        stroke="#5A3E22" stroke-width="0.7" stroke-dasharray="3 2.2" stroke-opacity="0.75"/>`,
+      nachFeld: `<rect x="${feld.x}" y="${feld.y}" width="${feld.size}" height="${feld.size}" rx="6" fill="none"
+        stroke="#5A3E22" stroke-width="0.9"/>
+  <path d="${pfad}" fill="none" stroke="#5A3E22" stroke-width="0.8" stroke-dasharray="2.6 2" stroke-linecap="round"/>
+  <circle cx="${px}" cy="${feld.y + 2}" r="1.5" fill="${look.pageFlat}" stroke="#5A3E22" stroke-width="0.6"/>
+  <path d="M${xMitte.x - 4} ${xMitte.y - 4}L${xMitte.x + 4} ${xMitte.y + 4}M${xMitte.x + 4} ${xMitte.y - 4}L${xMitte.x - 4} ${xMitte.y + 4}"
+        stroke="#A8321E" stroke-width="2" stroke-linecap="round"/>`,
+    };
+  }
+  return { defs: "", seite: look.pageFlat, nameFilter: "", vorFeld: "", nachFeld: "" };
+}
 
 /**
  * Bricht eine Zeile an Wortgrenzen um. SVG kann das nicht selbst, und ein
@@ -154,12 +226,22 @@ function xmlEscape(text: string): string {
 
 async function aushang(daten: {
   codeSvg: string;
+  theme: CourseTheme;
   name: string;
   ort: string;
   art: string;
   adresse: string;
 }): Promise<string> {
   const logo = await logoDataUri();
+  const look = PRINT_LOOKS[daten.theme];
+  const klassisch = daten.theme === "classic";
+  const schrift = schriftAttr(klassisch ? KLASSISCH_SCHRIFT : bodyStack(look));
+  const titelSchrift = schriftAttr(klassisch ? KLASSISCH_SCHRIFT : displayStack(look));
+  // Rye und Tilt Neon gibt es nur in einem Schnitt – fett gesetzt verschmieren sie.
+  const titelGewicht = look.displayFont ? 400 : 700;
+  const text = klassisch ? CREME : look.text;
+  const name = klassisch ? CREME : look.courseName;
+  const schriften = await printFontFaces(look);
 
   // Das erzeugte Muster ist ein eigenständiges <svg> mit eigener viewBox.
   // Für das Blatt wird es als verschachteltes <svg> eingesetzt – so bleibt es
@@ -180,23 +262,33 @@ async function aushang(daten: {
     { groesse: 13, zeilen: 3 },
     { groesse: 11, zeilen: 3 },
   ];
+  // Senkrechte Aufteilung von oben: Die erste Namenszeile sitzt knapp unter
+  // der Platzart (Grundlinie 56), jede weitere eine Zeilenhöhe tiefer, der Ort
+  // folgt mit Platz für die Unterlängen. Alles muss über dem Musterfeld enden
+  // (bei 110 mm) – eine Stufe, die dort hineinliefe, wird übersprungen.
+  const satz = (groesse: number, zeilen: number) => {
+    const oben = 60 + groesse * 0.72;
+    const abstand = groesse * 1.12;
+    const letzte = oben + (zeilen - 1) * abstand;
+    const ort = letzte + groesse * 0.22 + 7.5;
+    const unten = daten.ort ? ort + 1.6 : letzte + groesse * 0.22;
+    return { oben, abstand, ort, unten };
+  };
+  const feldOben = 110;
+
   let nameGroesse = 11;
-  let nameZeilen = umbrechen(daten.name, 40, 3);
+  let nameZeilen = umbrechen(daten.name, Math.floor(TEXTBREITE / (11 * look.displayWidth)), 3);
   for (const stufe of stufen) {
-    const maxZeichen = Math.floor(TEXTBREITE / (stufe.groesse * FETT));
+    const maxZeichen = Math.floor(TEXTBREITE / (stufe.groesse * look.displayWidth));
     const versuch = umbrechen(daten.name, maxZeichen, stufe.zeilen);
-    if (!versuch.some((z) => z.endsWith("…"))) {
+    const passt = satz(stufe.groesse, versuch.length).unten <= feldOben - 4;
+    if (!versuch.some((z) => z.endsWith("…")) && passt) {
       nameGroesse = stufe.groesse;
       nameZeilen = versuch;
       break;
     }
   }
-
-  // Senkrechte Aufteilung der 297 mm, von oben nach unten. Die Werte sind so
-  // gewählt, dass auch ein zweizeiliger Name nicht in das Musterfeld läuft und
-  // unten acht Millimeter Rand bleiben.
-  const nameOben = 72;
-  const ortUnten = nameOben + nameZeilen.length * (nameGroesse + 2) + 2;
+  const { oben: nameOben, abstand: zeilenAbstand, ort: ortUnten } = satz(nameGroesse, nameZeilen.length);
 
   // Die Adresse schrumpft, bis sie in ihren Kasten passt. Bei einer langen
   // Kennung wird sie klein, steht aber vollständig da – abgeschnitten wäre sie
@@ -207,59 +299,65 @@ async function aushang(daten: {
   );
 
   // Weißes Feld für das Muster: Ein QR-Code muss dunkel auf hell stehen.
-  const feld = { size: 130, y: 110 };
+  const feld = { size: 130, y: feldOben };
   const feldX = (A4.w - feld.size) / 2;
   const feldUnten = feld.y + feld.size;
   const rand = 10;
+  const teile = themeTeile(daten.theme, look, { x: feldX, y: feld.y, size: feld.size });
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="${A4.w}mm" height="${A4.h}mm" viewBox="0 0 ${A4.w} ${A4.h}">
   <title>${xmlEscape(daten.name)} · Runde mitzählen mit GolfTrack</title>
-  <rect width="${A4.w}" height="${A4.h}" fill="${GRUEN}"/>
+  ${schriften || teile.defs ? `<defs>${schriften ? `<style><![CDATA[\n${schriften}\n]]></style>` : ""}${teile.defs}</defs>` : ""}
+  <rect width="${A4.w}" height="${A4.h}" fill="${teile.seite}"/>
+  ${teile.vorFeld}
 
   <!-- Kopf: Zeichen und Wortmarke -->
   ${logo ? `<image x="30" y="24" width="18" height="18" href="${logo}" xlink:href="${logo}"/>` : ""}
-  <text x="${logo ? 54 : 30}" y="37.5" font-family="Helvetica, Arial, sans-serif"
-        font-size="13" font-weight="700" fill="${CREME}">Golf<tspan fill="${GOLD}">Track</tspan></text>
+  <text x="${logo ? 54 : 30}" y="37.5" font-family="${schrift}"
+        font-size="13" font-weight="${klassisch ? 700 : 800}" fill="${text}">Golf<tspan fill="${look.accent}">Track</tspan></text>
 
   <!-- Platz -->
-  <text x="30" y="58" font-family="Helvetica, Arial, sans-serif" font-size="6"
-        letter-spacing="1.6" fill="${GOLD}">${xmlEscape(daten.art.toUpperCase())}</text>
+  <text x="30" y="56" font-family="${schrift}" font-size="6"
+        letter-spacing="1.6" fill="${look.label}">${xmlEscape(daten.art.toUpperCase())}</text>
   ${nameZeilen
     .map(
       (zeile, i) =>
-        `<text x="30" y="${nameOben + i * (nameGroesse + 2)}" font-family="Helvetica, Arial, sans-serif"
-        font-size="${nameGroesse}" font-weight="700" fill="${CREME}">${xmlEscape(zeile)}</text>`,
+        `<text x="30" y="${(nameOben + i * zeilenAbstand).toFixed(1)}" font-family="${titelSchrift}"
+        font-size="${nameGroesse}" font-weight="${titelGewicht}" fill="${name}"${teile.nameFilter}>${xmlEscape(zeile)}</text>`,
     )
     .join("\n  ")}
   ${
     daten.ort
-      ? `<text x="30" y="${ortUnten}"
-        font-family="Helvetica, Arial, sans-serif" font-size="7"
-        fill="${CREME}" fill-opacity="0.6">${xmlEscape(daten.ort)}</text>`
+      ? `<text x="30" y="${ortUnten.toFixed(1)}"
+        font-family="${schrift}" font-size="7"
+        fill="${klassisch ? CREME : look.muted}"${klassisch ? ` fill-opacity="0.6"` : ""}>${xmlEscape(daten.ort)}</text>`
       : ""
   }
 
   <!-- Das Muster auf hellem Grund -->
-  <rect x="${feldX}" y="${feld.y}" width="${feld.size}" height="${feld.size}" rx="6" fill="#FFFFFF"/>
+  <rect x="${feldX}" y="${feld.y}" width="${feld.size}" height="${feld.size}" rx="6" fill="${look.qrLight}"/>
   <svg x="${feldX + rand}" y="${feld.y + rand}" width="${feld.size - rand * 2}"
        height="${feld.size - rand * 2}" viewBox="0 0 ${raster} ${raster}"
        shape-rendering="crispEdges">${codeInhalt}</svg>
+  ${teile.nachFeld}
 
   <!-- Anleitung -->
   <text x="${A4.w / 2}" y="${feldUnten + 16}" text-anchor="middle"
-        font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700"
-        fill="${CREME}">Code scannen und Runde mitzählen</text>
+        font-family="${titelSchrift}" font-size="9" font-weight="${titelGewicht}"
+        fill="${text}">Code scannen und Runde mitzählen</text>
   <text x="${A4.w / 2}" y="${feldUnten + 25}" text-anchor="middle"
-        font-family="Helvetica, Arial, sans-serif" font-size="6"
-        fill="${CREME}" fill-opacity="0.6">Mit der App, ohne Installation oder direkt im Browser</text>
+        font-family="${schrift}" font-size="6"
+        fill="${klassisch ? CREME : look.muted}"${klassisch ? ` fill-opacity="0.6"` : ""}>Mit der App, ohne Installation oder direkt im Browser</text>
 
   <!-- Adresse zum Abtippen, falls die Kamera streikt -->
-  <rect x="30" y="${feldUnten + 34}" width="${A4.w - 60}" height="15" rx="4" fill="${KARTE}"/>
+  <rect x="30" y="${feldUnten + 34}" width="${A4.w - 60}" height="15" rx="4" fill="${look.card}"${
+    daten.theme === "adventure" ? ` stroke="${look.cardLine}" stroke-width="0.5"` : ""
+  }/>
   <text x="${A4.w / 2}" y="${feldUnten + 44}" text-anchor="middle"
         font-family="Menlo, Consolas, monospace" font-size="${adresseGroesse.toFixed(1)}"
-        fill="${CREME}" fill-opacity="0.85">${xmlEscape(daten.adresse)}</text>
+        fill="${text}" fill-opacity="0.85">${xmlEscape(daten.adresse)}</text>
 </svg>
 `;
 }

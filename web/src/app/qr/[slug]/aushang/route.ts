@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { getCourse } from "@/lib/courses";
 import { PLAY_URL } from "@/i18n/routes";
 import { aushangHtml, spracheAusListe, vorauswahl } from "@/lib/aushang";
+import { PRINT_LOOKS, printFontFaces } from "@/lib/printThemes";
 
 /**
  * Der mehrsprachige Gäste-Aushang als PDF.
@@ -13,6 +14,9 @@ import { aushangHtml, spracheAusListe, vorauswahl } from "@/lib/aushang";
  * Formular im Katalog. Ohne Angabe gilt die Landessprache plus Deutsch und
  * Englisch. Eine Sprache ergibt ein Hochformat, mehrere Querblätter (siehe
  * `lib/aushang.ts`).
+ *
+ * Farben, Schrift und Zierde folgen dem Theme der Anlage (Portal-Reiter
+ * „Erscheinungsbild“); der QR-Code steht immer dunkel auf hellem Feld.
  *
  * Gedruckt wird mit Headless-Chrome. Fehlt der auf dem Server, kommt dasselbe
  * Blatt als HTML mit Druckknopf – „Als PDF speichern“ im Druckdialog liefert
@@ -29,12 +33,13 @@ export async function GET(request: Request, ctx: RouteContext<"/qr/[slug]/aushan
   const gewaehlt = spracheAusListe(params.getAll("sprache"));
   const sprachen = gewaehlt.length ? gewaehlt : vorauswahl(course.country);
 
+  const look = PRINT_LOOKS[course.theme];
   const link = `${PLAY_URL}/p/${course.slug}`;
   const qrDataUrl = await QRCode.toDataURL(link, {
     errorCorrectionLevel: "M",
     margin: 1,
     width: 900,
-    color: { dark: "#10220D", light: "#FFFFFF" },
+    color: { dark: look.qrDark, light: look.qrLight },
   });
 
   const daten = {
@@ -46,6 +51,8 @@ export async function GET(request: Request, ctx: RouteContext<"/qr/[slug]/aushan
     qrDataUrl,
     logoDataUrl: await logoDataUrl(),
     sprachen,
+    theme: course.theme,
+    schriften: await printFontFaces(look),
   };
 
   const datei = `GolfTrack-Aushang-${course.slug}-${sprachen.join("-").toUpperCase()}`;
@@ -83,6 +90,11 @@ async function alsPdf(html: string): Promise<Uint8Array> {
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "load" });
+    // Eingebettete Schriften (Neon, Abenteuer) lädt Chrome erst bei Bedarf –
+    // ohne dieses Warten druckt er womöglich noch die Rückfallschrift.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
     // Seitenmaße kommen aus @page im Dokument.
     return await page.pdf({ printBackground: true, preferCSSPageSize: true });
   } finally {

@@ -1,5 +1,8 @@
 import "server-only";
 
+import type { CourseTheme } from "@/lib/courseThemes";
+import { PRINT_LOOKS, bodyStack, displayStack } from "@/lib/printThemes";
+
 /**
  * Der Aushang für Gäste: wie GolfTrack geht, in den Sprachen, die der
  * Betreiber auswählt, plus QR-Code. Ergebnis ist ein HTML-Dokument mit festen
@@ -11,6 +14,11 @@ import "server-only";
  * - mehr: so viele Querblätter wie nötig, gleichmäßig verteilt (4 → 2+2,
  *   5 → 3+2, 7 → 3+2+2). Jedes Blatt trägt den Code, damit jedes für sich
  *   aufgehängt werden kann.
+ *
+ * Das Blatt trägt das Theme der Anlage (`lib/printThemes.ts`): klassisch
+ * grün, Schwarzlicht mit Neonröhren oder Abenteuer mit Pergament und
+ * Holzschild. Aufbau und Text bleiben gleich, nur Farben, Schrift und Zierde
+ * wechseln.
  */
 
 export const SPRACHEN = ["de", "en", "it", "fr", "es", "pl", "cz"] as const;
@@ -208,7 +216,89 @@ function esc(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-const FARBE = { bg: "#0E2718", card: "#163421", cardAlt: "#1C4129", gold: "#C9A035", dunkel: "#10220D" };
+/** Farben als CSS-Variablen – die Grundregeln unten gelten für jedes Theme. */
+function farbVariablen(theme: CourseTheme): string {
+  const look = PRINT_LOOKS[theme];
+  return `:root {
+    --page: ${look.page}; --text: ${look.text}; --muted: ${look.muted}; --soft: ${look.soft};
+    --faint: ${look.faint}; --rule: ${look.rule}; --card: ${look.card}; --card-line: ${look.cardLine};
+    --panel: ${look.panel}; --panel-line: ${look.panelLine}; --accent: ${look.accent};
+    --accent-ink: ${look.accentInk}; --label: ${look.label}; --course: ${look.courseName};
+    --qr-light: ${look.qrLight}; --flag-line: ${look.flagLine};
+    --body-font: ${bodyStack(look)}; --display-font: ${displayStack(look)};
+  }`;
+}
+
+/**
+ * Was ein Theme über die Farben hinaus anders macht. Klassisch: nichts.
+ *
+ * Schwarzlicht: Platzname als Leuchtröhre, Nummern als leuchtende Ringe in
+ * drei Neonfarben, Code-Feld mit Cyan-Rahmen. Tilt Neon gibt es nur in einem
+ * Schnitt – fett gesetzt sähe sie verschmiert aus, daher überall Gewicht 400.
+ *
+ * Abenteuer: Platzname auf einem Holzschild mit Nägeln, Karten mit
+ * Tintenrand, gestrichelte Route als Trennlinie, Code-Feld wie ein
+ * Kartenausschnitt: unten führt ein gestrichelter Pfad zum roten X.
+ */
+const THEME_CSS: Record<CourseTheme, string> = {
+  classic: "",
+  neon: `
+  .course .c-name { font-family:var(--display-font); font-weight:400; letter-spacing:0;
+    text-shadow:0 0 .8mm #FF3EC8, 0 0 2.6mm #FF3EC8CC, 0 0 6mm #FF3EC866; }
+  .lang-title, .scan { font-family:var(--display-font); font-weight:400; letter-spacing:0; }
+  .rule { height:.45mm; box-shadow:0 0 1.6mm #FF3EC8AA; }
+  .lang { box-shadow:inset 0 0 0 .3mm var(--card-line); }
+  .num { background:transparent; border:.45mm solid currentColor; font-weight:700;
+    box-shadow:0 0 1.6mm currentColor, inset 0 0 1mm currentColor; }
+  .steps li:nth-child(1) .num { color:#2EF2FF; }
+  .steps li:nth-child(2) .num { color:#FF7BDA; }
+  .steps li:nth-child(3) .num { color:#FFE14D; }
+  .right { box-shadow:inset 0 0 0 .5mm var(--panel-line), inset 0 0 6mm #FF3EC833, 0 0 6mm #FF3EC855; }
+  .qr { box-shadow:0 0 0 .7mm #2EF2FF, 0 0 4.5mm #2EF2FF99; }
+  .free { box-shadow:0 0 3.5mm #FF3EC8AA; }`,
+  adventure: `
+  .wordmark .name { font-weight:800; }
+  /* Alegreya Sans hat kleinere Kleinbuchstaben als die Systemschrift – bei
+     einer oder zwei Sprachen etwas größer gesetzt. Bei drei Sprachen bleibt die
+     Grundgröße, sonst läuft Tschechisch aus der Karte. */
+  .zwei .txt { font-size:5.5mm; }
+  .hoch .txt { font-size:5.2mm; }
+  .course { position:relative; border:.6mm solid #3E2612; border-radius:2.4mm; padding:3.4mm 8mm 3.6mm;
+    background-color:#6B4423;
+    background-image:repeating-linear-gradient(0deg, #6B4423 0 1.9mm, #633E1F 1.9mm 2.1mm, #704826 2.1mm 4mm, #66411F 4mm 4.2mm);
+    box-shadow:0 1.2mm 0 #3E26124D; }
+  .course::before, .course::after { content:""; position:absolute; top:50%; width:2.2mm; height:2.2mm; margin-top:-1.1mm;
+    border-radius:50%; background:radial-gradient(circle at 35% 35%, #E4D3AA 0%, #C9B48A 45%, #7D6A45 100%); }
+  .course::before { left:2.6mm; }
+  .course::after { right:2.6mm; }
+  .course .c-name { font-family:var(--display-font); font-weight:400; letter-spacing:0; color:#F6E7C1;
+    text-shadow:0 .5mm 0 #2E1A0A; }
+  .course .c-meta { color:#EADCB9; }
+  .lang-title, .scan { font-family:var(--display-font); font-weight:400; letter-spacing:0; }
+  .rule { height:0; background:none; border-top:.5mm dashed var(--rule); }
+  .lang { border-radius:2.6mm; box-shadow:inset 0 0 0 .35mm var(--card-line), 0 .8mm 0 #5A3E2226; }
+  .num { box-shadow:0 .5mm 0 #1E3F27; }
+  .right { position:relative; border-radius:3mm; box-shadow:inset 0 0 0 .5mm var(--panel-line);
+    outline:.35mm dashed #5A3E22AA; outline-offset:-2.8mm; }
+  .right::after { content:""; position:absolute; right:6mm; bottom:3.8mm; width:6.6mm; height:6.6mm;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5' stroke='%23A8321E' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .qr { box-shadow:0 0 0 .45mm #5A3E22; }
+  .free { box-shadow:0 .7mm 0 #1E3F27; }
+  /* Pfad zum X: im unteren Streifen des Code-Felds, unter der Adresse. Die
+     Linie wird mit dem Feld breiter, Strich und Lücken bleiben gleich lang. */
+  .route { position:absolute; left:6.5mm; right:13.6mm; bottom:4.6mm; height:5mm; }
+  .route::before { content:""; position:absolute; left:-1.3mm; top:50%; width:2.6mm; height:2.6mm; margin-top:-1.3mm;
+    border-radius:50%; border:.45mm solid #5A3E22; background:var(--panel); }
+  .route svg { display:block; width:100%; height:100%; overflow:visible; }
+  .route path { fill:none; stroke:#5A3E22; stroke-width:1.7; stroke-dasharray:5 4; stroke-linecap:round;
+    vector-effect:non-scaling-stroke; }
+  /* Im Hochformat sitzt die Adresse sonst zu dicht über dem Pfad. */
+  .hoch .right { padding-bottom:14mm; }`,
+};
+
+/** Gestrichelter Pfad zum X – nur im Abenteuer-Theme, siehe `THEME_CSS`. */
+const PFAD = `<div class="route" aria-hidden="true"><svg viewBox="0 0 100 10" preserveAspectRatio="none">
+          <path d="M0 5C6 1 12 9 19 5S32 1 39 5S52 9 59 5S72 1 79 5S93 9 100 5"/></svg></div>`;
 
 export interface AushangDaten {
   name: string;
@@ -219,6 +309,10 @@ export interface AushangDaten {
   qrDataUrl: string;
   logoDataUrl: string | null;
   sprachen: Sprache[];
+  /** Erscheinungsbild der Anlage. */
+  theme: CourseTheme;
+  /** Eingebettete Schriften des Themes (`printFontFaces`). */
+  schriften: string;
   /** Druckknopf oben einblenden – nur für die HTML-Ausweichfassung. */
   druckknopf?: boolean;
 }
@@ -264,6 +358,7 @@ export function aushangHtml(daten: AushangDaten): string {
         <div class="qr"><img src="${daten.qrDataUrl}"></div>
         <div class="free">${[...new Set(texte.map((t) => t.gratis))].map(esc).join(" · ")}</div>
         <div class="link">${esc(linkKurz)}</div>
+        ${daten.theme === "adventure" ? PFAD : ""}
       </div>`;
 
   const seite = (sprachen: Sprache[]) => {
@@ -289,18 +384,20 @@ export function aushangHtml(daten: AushangDaten): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(daten.name)} · GolfTrack-Aushang</title>
 <style>
+  ${daten.schriften}
+  ${farbVariablen(daten.theme)}
   * { margin:0; padding:0; box-sizing:border-box; }
   @page { size: ${breite}mm ${hoehe}mm; margin: 0; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body {
-    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
-    color:#fff; -webkit-font-smoothing:antialiased; background:#555;
+    font-family: var(--body-font);
+    color:var(--text); -webkit-font-smoothing:antialiased; background:#555;
   }
   .page {
     position:relative; width:${breite}mm; height:${hoehe}mm; overflow:hidden;
     break-after: page; page-break-after: always;
     /* Deckender Verlauf ohne Transparenz-Layer – sonst Banding im PDF. */
-    background:linear-gradient(135deg, #1A3A26 0%, ${FARBE.bg} 50%, #0A1E12 100%);
+    background:var(--page);
   }
   .page:last-child { break-after: auto; page-break-after: auto; }
   .frame { position:absolute; inset:0; display:flex; flex-direction:column; padding:11mm 13mm 9mm; }
@@ -309,41 +406,41 @@ export function aushangHtml(daten: AushangDaten): string {
   .badge-icon { width:17mm; height:17mm; border-radius:4.2mm; overflow:hidden; flex:0 0 auto; }
   .badge-icon img { width:100%; height:100%; object-fit:cover; display:block; }
   .wordmark .name { font-size:10mm; font-weight:800; letter-spacing:-.35mm; line-height:1; }
-  .wordmark .sub { font-size:3.9mm; font-weight:600; color:rgba(255,255,255,.6); margin-top:1.2mm; }
+  .wordmark .sub { font-size:3.9mm; font-weight:600; color:var(--muted); margin-top:1.2mm; }
   .course { margin-left:auto; text-align:right; }
-  .course .c-name { font-size:8.4mm; font-weight:800; letter-spacing:-.3mm; line-height:1.05; color:${FARBE.gold}; }
-  .course .c-meta { font-size:3.8mm; font-weight:600; color:rgba(255,255,255,.66); margin-top:1.4mm; }
+  .course .c-name { font-size:8.4mm; font-weight:800; letter-spacing:-.3mm; line-height:1.05; color:var(--course); }
+  .course .c-meta { font-size:3.8mm; font-weight:600; color:var(--muted); margin-top:1.4mm; }
 
-  .rule { height:.35mm; background:rgba(255,255,255,.12); margin:5mm 0; }
+  .rule { height:.35mm; background:var(--rule); margin:5mm 0; }
 
   .main { flex:1 1 auto; display:flex; gap:9mm; min-height:0; }
   .left { flex:1 1 0; display:flex; flex-direction:column; gap:4mm; }
   .lang { flex:1 1 0; display:flex; flex-direction:column; justify-content:center;
-    background:${FARBE.card}; border-radius:4.6mm; padding:3.6mm 5mm 3.8mm;
-    box-shadow:inset 0 0 0 .3mm rgba(255,255,255,.08); }
+    background:var(--card); border-radius:4.6mm; padding:3.6mm 5mm 3.8mm;
+    box-shadow:inset 0 0 0 .3mm var(--card-line); }
   .lang-head { display:flex; align-items:center; gap:2.6mm; }
   .flag { width:7.2mm; height:4.8mm; border-radius:.8mm; flex:0 0 auto; display:block;
-    box-shadow:0 0 0 .25mm rgba(255,255,255,.35); }
-  .lang-code { font-size:3.3mm; font-weight:800; letter-spacing:.4mm; color:${FARBE.gold}; }
+    box-shadow:0 0 0 .25mm var(--flag-line); }
+  .lang-code { font-size:3.3mm; font-weight:800; letter-spacing:.4mm; color:var(--label); }
   .lang-title { font-size:6mm; font-weight:800; letter-spacing:-.15mm; }
   .steps { list-style:none; margin-top:3.2mm; display:flex; gap:3.6mm; }
   .steps li { flex:1 1 0; display:flex; gap:2.2mm; align-items:flex-start; }
-  .num { flex:0 0 auto; width:6.2mm; height:6.2mm; border-radius:50%; background:${FARBE.gold}; color:${FARBE.dunkel};
+  .num { flex:0 0 auto; width:6.2mm; height:6.2mm; border-radius:50%; background:var(--accent); color:var(--accent-ink);
     font-size:3.4mm; font-weight:800; display:flex; align-items:center; justify-content:center; margin-top:.2mm; }
-  .txt { font-size:4.15mm; font-weight:500; line-height:1.32; color:rgba(255,255,255,.9); }
+  .txt { font-size:4.15mm; font-weight:500; line-height:1.32; color:var(--soft); }
 
   .right { flex:0 0 98mm; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    background:${FARBE.cardAlt}; border-radius:6mm; padding:6mm 7mm;
-    box-shadow:inset 0 0 0 .5mm ${FARBE.gold}88; }
+    background:var(--panel); border-radius:6mm; padding:6mm 7mm;
+    box-shadow:inset 0 0 0 .5mm var(--panel-line); }
   .scan { font-size:6.4mm; font-weight:800; letter-spacing:-.2mm; text-align:center; line-height:1.15; }
-  .scan .sep { color:${FARBE.gold}; font-weight:700; padding:0 1.2mm; }
-  .qr { margin-top:4.6mm; width:76mm; height:76mm; background:#fff; border-radius:4mm; padding:3.2mm; }
+  .scan .sep { color:var(--accent); font-weight:700; padding:0 1.2mm; }
+  .qr { margin-top:4.6mm; width:76mm; height:76mm; background:var(--qr-light); border-radius:4mm; padding:3.2mm; }
   .qr img { width:100%; height:100%; display:block; image-rendering:pixelated; }
-  .free { margin-top:4.6mm; background:${FARBE.gold}; color:${FARBE.dunkel}; padding:1.8mm 4.4mm;
+  .free { margin-top:4.6mm; background:var(--accent); color:var(--accent-ink); padding:1.8mm 4.4mm;
     border-radius:100px; font-size:3.6mm; font-weight:800; letter-spacing:.25mm; text-align:center; }
-  .link { margin-top:3mm; font-size:3.4mm; font-weight:600; color:rgba(255,255,255,.62); }
+  .link { margin-top:3mm; font-size:3.4mm; font-weight:600; color:var(--muted); }
   .footer { margin-top:4.5mm; display:flex; justify-content:space-between; font-size:3.2mm; font-weight:500;
-    color:rgba(255,255,255,.5); }
+    color:var(--faint); }
 
   /* Zwei Sprachen auf einem Querblatt: mehr Platz, größere Schrift. */
   .zwei .lang { padding:5mm 6mm; }
@@ -367,9 +464,10 @@ export function aushangHtml(daten: AushangDaten): string {
   .hoch .qr { width:96mm; height:96mm; }
 
   .druck { position:fixed; top:12px; right:12px; z-index:9; font:600 15px/1 -apple-system, sans-serif;
-    background:${FARBE.gold}; color:${FARBE.dunkel}; border:0; border-radius:999px; padding:12px 20px; cursor:pointer; }
+    background:var(--accent); color:var(--accent-ink); border:0; border-radius:999px; padding:12px 20px; cursor:pointer; }
   @media screen { .page { margin:16px auto; box-shadow:0 4px 24px rgba(0,0,0,.4); } }
   @media print { .druck { display:none; } body { background:none; } }
+${THEME_CSS[daten.theme]}
 </style></head><body class="${hoch ? "hoch" : "quer"}">
 ${daten.druckknopf ? `<button class="druck" onclick="window.print()">Als PDF speichern</button>` : ""}
 ${seiten.map(seite).join("")}

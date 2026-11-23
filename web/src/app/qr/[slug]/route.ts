@@ -135,8 +135,12 @@ function schriftAttr(stack: string): string {
 
 /**
  * Hintergrund und Zierde je Theme. Klassisch: grüne Fläche wie bisher.
- * Schwarzlicht: fast schwarz mit violettem Schein oben links, ein Leuchtfilter
- * für den Platznamen und ein Cyan-Rahmen ums Code-Feld. Abenteuer: Pergament
+ * Schwarzlicht: fast schwarz mit violettem Schein oben links, der Platzname
+ * als Leuchtröhre und ein Cyan-Rahmen ums Code-Feld. Geleuchtet wird ohne
+ * Weichzeichner (`feGaussianBlur`): Wer das Blatt als PDF druckt, bekäme die
+ * weichen Scheine sonst als halbtransparente Bilder, die Mac-Vorschau und viele
+ * Drucker als volle Farbkästen zeigen. Stattdessen liegen scharfe Konturen in
+ * vorab gemischten, deckenden Farben untereinander. Abenteuer: Pergament
  * mit dunklerem Rand, gestrichelter Tintenrahmen wie auf einer Karte und ein
  * gestrichelter Pfad rechts am Code entlang hinunter zum roten X.
  */
@@ -146,19 +150,24 @@ function themeTeile(theme: CourseTheme, look: PrintLook, feld: { x: number; y: n
       defs: `<radialGradient id="seite" cx="0" cy="0" r="1.3" gradientUnits="objectBoundingBox">
       <stop offset="0" stop-color="#1C0B30"/><stop offset="0.48" stop-color="#0B0718"/><stop offset="1" stop-color="${look.pageFlat}"/>
     </radialGradient>
-    <filter id="leuchten" x="-20%" y="-60%" width="140%" height="220%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="weich"/>
-      <feFlood flood-color="#FF3EC8"/><feComposite in2="weich" operator="in" result="schein"/>
-      <feMerge><feMergeNode in="schein"/><feMergeNode in="schein"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <filter id="rahmen" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="1.6" result="weich"/>
-      <feMerge><feMergeNode in="weich"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>`,
+`,
       seite: `url(#seite)`,
-      nameFilter: ` filter="url(#leuchten)"`,
-      vorFeld: `<rect x="${feld.x}" y="${feld.y}" width="${feld.size}" height="${feld.size}" rx="6" fill="none"
-        stroke="#2EF2FF" stroke-width="1.1" filter="url(#rahmen)"/>`,
+      // Schein des Namens: zwei breite Konturen darunter, vorne pinke Röhre.
+      nameLagen: [
+        { farbe: "#42143F", breite: 3.2 },
+        { farbe: "#7A2068", breite: 1.6 },
+      ],
+      nameKontur: ` stroke="#FF3EC8" stroke-width="0.35" paint-order="stroke"`,
+      vorFeld: [
+        { abstand: 2.2, farbe: "#113141", breite: 1.2 },
+        { abstand: 1.2, farbe: "#175968", breite: 1 },
+        { abstand: 0, farbe: "#2EF2FF", breite: 1.1 },
+      ]
+        .map(
+          (ring) => `<rect x="${feld.x - ring.abstand}" y="${feld.y - ring.abstand}" width="${feld.size + ring.abstand * 2}"
+        height="${feld.size + ring.abstand * 2}" rx="${6 + ring.abstand}" fill="none" stroke="${ring.farbe}" stroke-width="${ring.breite}"/>`,
+        )
+        .join("\n  "),
       nachFeld: "",
     };
   }
@@ -172,7 +181,8 @@ function themeTeile(theme: CourseTheme, look: PrintLook, feld: { x: number; y: n
       <stop offset="0" stop-color="#F1E5C6"/><stop offset="0.6" stop-color="${look.pageFlat}"/><stop offset="1" stop-color="#D2BB86"/>
     </radialGradient>`,
       seite: `url(#seite)`,
-      nameFilter: "",
+      nameLagen: [],
+      nameKontur: "",
       vorFeld: `<rect x="12" y="12" width="${A4.w - 24}" height="${A4.h - 24}" rx="4" fill="none"
         stroke="#5A3E22" stroke-width="0.7" stroke-dasharray="3 2.2" stroke-opacity="0.75"/>`,
       nachFeld: `<rect x="${feld.x}" y="${feld.y}" width="${feld.size}" height="${feld.size}" rx="6" fill="none"
@@ -183,7 +193,7 @@ function themeTeile(theme: CourseTheme, look: PrintLook, feld: { x: number; y: n
         stroke="#A8321E" stroke-width="2" stroke-linecap="round"/>`,
     };
   }
-  return { defs: "", seite: look.pageFlat, nameFilter: "", vorFeld: "", nachFeld: "" };
+  return { defs: "", seite: look.pageFlat, nameLagen: [], nameKontur: "", vorFeld: "", nachFeld: "" };
 }
 
 /**
@@ -322,11 +332,17 @@ async function aushang(daten: {
   <text x="30" y="56" font-family="${schrift}" font-size="6"
         letter-spacing="1.6" fill="${look.label}">${xmlEscape(daten.art.toUpperCase())}</text>
   ${nameZeilen
-    .map(
-      (zeile, i) =>
-        `<text x="30" y="${(nameOben + i * zeilenAbstand).toFixed(1)}" font-family="${titelSchrift}"
-        font-size="${nameGroesse}" font-weight="${titelGewicht}" fill="${name}"${teile.nameFilter}>${xmlEscape(zeile)}</text>`,
-    )
+    .map((zeile, i) => {
+      const lage = `x="30" y="${(nameOben + i * zeilenAbstand).toFixed(1)}" font-family="${titelSchrift}"
+        font-size="${nameGroesse}" font-weight="${titelGewicht}"`;
+      return [
+        ...teile.nameLagen.map(
+          (l) =>
+            `<text ${lage} fill="${l.farbe}" stroke="${l.farbe}" stroke-width="${l.breite}" stroke-linejoin="round">${xmlEscape(zeile)}</text>`,
+        ),
+        `<text ${lage} fill="${name}"${teile.nameKontur}>${xmlEscape(zeile)}</text>`,
+      ].join("\n  ");
+    })
     .join("\n  ")}
   ${
     daten.ort

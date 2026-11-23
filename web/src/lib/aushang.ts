@@ -230,11 +230,32 @@ function farbVariablen(theme: CourseTheme): string {
 }
 
 /**
+ * Leuchten ohne Weichzeichner. Weiche Schatten (`blur`) legt Chrome im PDF als
+ * halbtransparente Bilder ab, und die Vorschau auf dem Mac – wie viele Drucker –
+ * zeigt sie als volle Farbkästen. Deshalb leuchtet hier nichts weich: Ein Schein
+ * besteht aus scharfen Kopien in vorab gemischten, deckenden Farben, rundherum
+ * versetzt. Das sieht in jedem Programm und auf jedem Drucker gleich aus.
+ */
+function schein(ringe: { radius: number; farbe: string }[]): string {
+  const richtungen = 16;
+  return ringe
+    .flatMap(({ radius, farbe }) =>
+      Array.from({ length: richtungen }, (_, i) => {
+        const winkel = (i / richtungen) * 2 * Math.PI;
+        return `${(Math.cos(winkel) * radius).toFixed(2)}mm ${(Math.sin(winkel) * radius).toFixed(2)}mm 0 ${farbe}`;
+      }),
+    )
+    .join(", ");
+}
+
+/**
  * Was ein Theme über die Farben hinaus anders macht. Klassisch: nichts.
  *
- * Schwarzlicht: Platzname als Leuchtröhre, Nummern als leuchtende Ringe in
- * drei Neonfarben, Code-Feld mit Cyan-Rahmen. Tilt Neon gibt es nur in einem
- * Schnitt – fett gesetzt sähe sie verschmiert aus, daher überall Gewicht 400.
+ * Schwarzlicht: Platzname als Leuchtröhre (pinke Kontur, gestufter Schein),
+ * Nummern als Ringe in drei Neonfarben, Code-Feld mit Cyan-Rahmen. Alle
+ * Scheine sind scharfe Ringe in Farben, die auf dem dunklen Grund vorgemischt
+ * sind (siehe `schein`). Tilt Neon gibt es nur in einem Schnitt – fett gesetzt
+ * sähe sie verschmiert aus, daher überall Gewicht 400.
  *
  * Abenteuer: Platzname auf einem Holzschild mit Nägeln, Karten mit
  * Tintenrand, gestrichelte Route als Trennlinie, Code-Feld wie ein
@@ -244,18 +265,22 @@ const THEME_CSS: Record<CourseTheme, string> = {
   classic: "",
   neon: `
   .course .c-name { font-family:var(--display-font); font-weight:400; letter-spacing:0;
-    text-shadow:0 0 .8mm #FF3EC8, 0 0 2.6mm #FF3EC8CC, 0 0 6mm #FF3EC866; }
+    -webkit-text-stroke:.3mm #FF3EC8; paint-order:stroke fill;
+    text-shadow:${schein([
+      { radius: 0.45, farbe: "#7A2068" },
+      { radius: 0.9, farbe: "#42143F" },
+    ])}; }
   .lang-title, .scan { font-family:var(--display-font); font-weight:400; letter-spacing:0; }
-  .rule { height:.45mm; box-shadow:0 0 1.6mm #FF3EC8AA; }
+  .rule { height:.5mm; }
   .lang { box-shadow:inset 0 0 0 .3mm var(--card-line); }
-  .num { background:transparent; border:.45mm solid currentColor; font-weight:700;
-    box-shadow:0 0 1.6mm currentColor, inset 0 0 1mm currentColor; }
-  .steps li:nth-child(1) .num { color:#2EF2FF; }
-  .steps li:nth-child(2) .num { color:#FF7BDA; }
-  .steps li:nth-child(3) .num { color:#FFE14D; }
-  .right { box-shadow:inset 0 0 0 .5mm var(--panel-line), inset 0 0 6mm #FF3EC833, 0 0 6mm #FF3EC855; }
-  .qr { box-shadow:0 0 0 .7mm #2EF2FF, 0 0 4.5mm #2EF2FF99; }
-  .free { box-shadow:0 0 3.5mm #FF3EC8AA; }`,
+  .num { background:transparent; border:.45mm solid currentColor; font-weight:700; }
+  .steps li:nth-child(1) .num { color:#2EF2FF; box-shadow:0 0 0 .35mm #1C5C6F, 0 0 0 .7mm #17354A; }
+  .steps li:nth-child(2) .num { color:#FF7BDA; box-shadow:0 0 0 .35mm #653362, 0 0 0 .7mm #3D2043; }
+  .steps li:nth-child(3) .num { color:#FFE14D; box-shadow:0 0 0 .35mm #655731, 0 0 0 .7mm #3D322A; }
+  .right { box-shadow:inset 0 0 0 .5mm var(--panel-line), inset 0 0 0 1.1mm #48184A,
+    0 0 0 .6mm #54184C, 0 0 0 1.3mm #2F0F32; }
+  .qr { box-shadow:0 0 0 .7mm #2EF2FF, 0 0 0 1.3mm #1D5D72, 0 0 0 2mm #19364D; }
+  .free { box-shadow:0 0 0 .5mm #661E5F, 0 0 0 1.1mm #3E1643; }`,
   adventure: `
   .wordmark .name { font-weight:800; }
   /* Alegreya Sans hat kleinere Kleinbuchstaben als die Systemschrift – bei

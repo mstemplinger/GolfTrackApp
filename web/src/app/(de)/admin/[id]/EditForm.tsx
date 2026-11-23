@@ -201,7 +201,18 @@ export function EditForm({ course }: { course: CourseRecord }) {
               mono
             />
           </>
-        ) : null}
+        ) : (
+          <div>
+            {/* Dasselbe wählt der Betreiber im Portal unter „Erscheinungsbild“. */}
+            <label className="label" htmlFor="theme">
+              Erscheinungsbild der Zählkarte
+            </label>
+            <select id="theme" name="theme" defaultValue={course.theme} className="field">
+              <option value="classic">Klassisch</option>
+              <option value="neon">Schwarzlicht (Neon)</option>
+            </select>
+          </div>
+        )}
       </div>
 
       {isGolf ? (

@@ -28,11 +28,15 @@ struct MinigolfCourseEntry: Identifiable, Hashable {
     /// vorschlagen.
     let firstTeeLat: Double?
     let firstTeeLon: Double?
+    /// Erscheinungsbild der Zählkarte, vom Betreiber im Portal gewählt.
+    /// Eingebaute Anlagen und ältere Server-Stände zählen klassisch.
+    let theme: CourseTheme
 
     init(id: String, name: String, location: String, holes: Int,
          lat: Double, lon: Double, welcome: String, notes: String = "",
          hints: [CourseHint] = [],
-         firstTeeLat: Double? = nil, firstTeeLon: Double? = nil) {
+         firstTeeLat: Double? = nil, firstTeeLon: Double? = nil,
+         theme: CourseTheme = .classic) {
         self.id = id
         self.name = name
         self.location = location
@@ -44,6 +48,11 @@ struct MinigolfCourseEntry: Identifiable, Hashable {
         self.hints = hints
         self.firstTeeLat = firstTeeLat
         self.firstTeeLon = firstTeeLon
+        #if DEBUG
+        self.theme = CourseTheme.debugOverride ?? theme
+        #else
+        self.theme = theme
+        #endif
     }
 
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }

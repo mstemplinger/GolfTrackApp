@@ -1,6 +1,7 @@
 import type { AdRecord } from "./ads";
 import type { CourseRecord } from "./courses";
 import type { CourseHint } from "./schema";
+import type { CourseTheme } from "./courseThemes";
 
 /**
  * Öffentliches JSON für die App. Die Feldnamen entsprechen bewusst
@@ -27,6 +28,11 @@ export interface FeedCourse {
   facilityNotes: string;
   /** Einzelne Hinweise mit Art – im App Clip stehen sie statt Werbung. */
   facilityHints: CourseHint[];
+  /**
+   * Erscheinungsbild der Zählkarte (lib/courseThemes.ts). Die App liest es als
+   * Text und nimmt bei Unbekanntem `classic` – neue Themes brechen alte Apps nicht.
+   */
+  theme: CourseTheme;
   welcome: string;
   website: string;
   phone: string;
@@ -130,6 +136,7 @@ export function toFeedCourse(record: CourseRecord): FeedCourse {
     slopeRating: record.slopeRating,
     facilityNotes: record.facilityNotes,
     facilityHints: record.facilityHints,
+    theme: record.theme,
     welcome: record.welcome,
     website: record.website,
     phone: record.phone,

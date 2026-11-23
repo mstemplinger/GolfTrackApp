@@ -78,23 +78,26 @@ extension Array where Element == CourseHint {
 /// alles zu lesen.
 struct CourseHintsCard: View {
     let hints: [CourseHint]
+    @Environment(\.courseTheme) private var courseTheme
 
     var body: some View {
         if !hints.isEmpty {
+            let style = courseTheme.style
             VStack(alignment: .leading, spacing: 12) {
                 Text("Gut zu wissen")
                     .font(.subheadline.bold())
-                    .foregroundStyle(AppTheme.gold)
+                    .foregroundStyle(style.hint)
 
                 ForEach(hints) { hint in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: hint.kind.symbol)
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.gold)
+                            .foregroundStyle(style.hint)
+                            .neonGlow(style.hint, radius: 4, isOn: style.isNeon)
                             .frame(width: 22)
                         Text(hint.text)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(style.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
@@ -102,7 +105,7 @@ struct CourseHintsCard: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            .themedCard(style, cornerRadius: 16)
         }
     }
 }
@@ -117,31 +120,36 @@ struct CourseHintRotatingCard: View {
     let hints: [CourseHint]
     /// Laufende Nummer des Lochs – der Hinweis wechselt mit ihr.
     let rotation: Int
+    @Environment(\.courseTheme) private var courseTheme
 
     private var hint: CourseHint? { hints.hint(forRotation: rotation) }
 
     var body: some View {
         if let hint {
+            let style = courseTheme.style
             HStack(spacing: 12) {
                 Image(systemName: hint.kind.symbol)
                     .font(.title3)
-                    .foregroundStyle(AppTheme.gold)
+                    .foregroundStyle(style.hint)
+                    .neonGlow(style.hint, radius: 5, isOn: style.isNeon)
                     .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Gut zu wissen")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(AppTheme.gold.opacity(0.8))
+                        .foregroundStyle(style.hint.opacity(0.8))
                     Text(hint.text)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(style.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            // Im Neon-Theme mit gelbem Rand – die Hinweise des Betreibers
+            // sollen im Dunkeln nicht untergehen.
+            .themedCard(style, cornerRadius: 16, glow: style.isNeon ? style.hint : nil)
             .animation(.easeInOut(duration: 0.2), value: hint)
         }
     }

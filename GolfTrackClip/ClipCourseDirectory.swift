@@ -119,6 +119,9 @@ enum ClipCourseDirectory {
         /// Leer, wenn im Verzeichnis nicht für jedes Loch ein Par steht – die
         /// API liefert bewusst lieber nichts als eine halbe Reihe.
         let parValues: [Int]
+        /// Erscheinungsbild der Zählkarte. Als Text, nicht als `CourseTheme`:
+        /// Ein unbekannter Wert darf die Antwort nicht unlesbar machen.
+        let theme: String?
 
         var minigolfEntry: MinigolfCourseEntry {
             MinigolfCourseEntry(
@@ -132,7 +135,8 @@ enum ClipCourseDirectory {
                     ? String(localized: "Willkommen! Ab jetzt zählen wir für dich mit – Bahn für Bahn.")
                     : welcome,
                 notes: facilityNotes,
-                hints: facilityHints ?? []
+                hints: facilityHints ?? [],
+                theme: CourseTheme(feedValue: theme)
             )
         }
 

@@ -2,7 +2,8 @@
 
 import { createOperatorAdRequest, openOperatorAdRequests } from "@/lib/ads";
 import { quoteAd } from "@/lib/adPricing";
-import { coursesWithin, getCourse } from "@/lib/courses";
+import { coursesWithin, getCourse, updateCourse } from "@/lib/courses";
+import { courseThemeSchema } from "@/lib/courseThemes";
 import { currentOperator } from "@/lib/operatorAuth";
 import { printRequestSchema, submitPrintRequest } from "@/lib/printRequests";
 import { operatorAdRequestSchema, type AdPlacement } from "@/lib/schema";
@@ -74,6 +75,22 @@ export async function requestOperatorAd(slug: string, payload: unknown): Promise
   if (reach.golf > 0) placements.push("golf_scoring");
   const quote = quoteAd(reach.golf, reach.minigolf, input.requestedMonths, { operator: true });
   await createOperatorAdRequest(op.id, input, { courseSlug: "", placeName: course.name, centre }, placements, quote);
+  return { ok: true };
+}
+
+/**
+ * Erscheinungsbild der Zählkarte speichern – nur Minigolf, nur der eigene
+ * Platz. Wie die Spielregeln ohne Freigabe: Es ändert nur das Aussehen.
+ */
+export async function saveCourseTheme(slug: string, payload: unknown): Promise<ToolResult> {
+  const owned = await ownCourse(slug);
+  if (!owned) return { ok: false, error: "auth" };
+  const { course } = owned;
+  if (course.kind !== "minigolf") return { ok: false, error: "invalid" };
+
+  const parsed = courseThemeSchema.safeParse(payload);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  await updateCourse(course.id, { theme: parsed.data });
   return { ok: true };
 }
 

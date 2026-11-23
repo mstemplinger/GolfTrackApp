@@ -29,6 +29,9 @@ struct AdSlotView: View {
     var coordinate: CLLocationCoordinate2D? = nil
     /// Schaltet die Anzeige weiter; in der Zählkarte die Lochnummer.
     let rotation: Int
+    /// Theme der Anlage – auf der Neon-Zählkarte wäre eine grüne Karte ein
+    /// Fremdkörper. Außerhalb der Zählkarte immer klassisch.
+    @Environment(\.courseTheme) private var courseTheme
 
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @Environment(\.openURL) private var openURL
@@ -209,7 +212,7 @@ struct AdSlotView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, footnote == nil ? 12 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 14))
+        .themedCard(courseTheme.style, cornerRadius: 14)
         .overlay(alignment: .topTrailing) {
             Text(badge)
                 .font(.system(size: 8, weight: .semibold))
@@ -240,7 +243,7 @@ struct AdSlotView: View {
 
     private func symbolTile(_ symbol: String) -> some View {
         ZStack {
-            AppTheme.cardAlt
+            courseTheme.style.cardAlt
             Image(systemName: symbol)
                 .font(.system(size: 18))
                 .foregroundStyle(AppTheme.gold)

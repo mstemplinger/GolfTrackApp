@@ -20,6 +20,10 @@ struct MinigolfCourseStartView: View {
     /// Wurde die Runde schon gestartet? Dann schließt der Flow sich mit ihr.
     @State private var didStart = false
 
+    /// Schon die Begrüßung trägt das Theme der Anlage – wer im Schwarzlicht
+    /// scannt, soll nicht erst von einem grünen Bildschirm geblendet werden.
+    private var style: CourseThemeStyle { course.theme.style }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -34,9 +38,10 @@ struct MinigolfCourseStartView: View {
                 .padding()
                 .animation(.easeInOut(duration: 0.25), value: step)
             }
-            .appBackground()
+            .background(style.bg.ignoresSafeArea())
             .navigationTitle(course.name)
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationBar(style)
             .toolbar {
                 // Im App Clip gibt es nichts, wohin man abbrechen könnte: Die
                 // Begrüßung ist dort der erste Bildschirm, `dismiss()` läuft
@@ -48,7 +53,7 @@ struct MinigolfCourseStartView: View {
                         Haptics.tap()
                         dismiss()
                     }
-                        .foregroundStyle(AppTheme.gold)
+                        .foregroundStyle(style.tint)
                 }
                 #endif
             }
@@ -56,6 +61,8 @@ struct MinigolfCourseStartView: View {
                 MinigolfScoringView(config: config)
             }
         }
+        // Hinweise und Wettkampf-Karte lesen das Theme mit.
+        .environment(\.courseTheme, course.theme)
         .onAppear {
             rawNames = MinigolfGameStore.initialNames(fallback: rawNames)
             if challenges.isEmpty {
@@ -72,17 +79,22 @@ struct MinigolfCourseStartView: View {
 
     private var welcomeStep: some View {
         VStack(spacing: 18) {
-            Image(systemName: "flag.2.crossed.fill")
-                .font(.system(size: 46))
-                .foregroundStyle(AppTheme.gold)
-                .padding(.top, 12)
+            if style.isNeon {
+                neonSign
+            } else {
+                Image(systemName: "flag.2.crossed.fill")
+                    .font(.system(size: 46))
+                    .foregroundStyle(AppTheme.gold)
+                    .padding(.top, 12)
+            }
 
             VStack(spacing: 6) {
                 Text("Willkommen!")
                     .font(.title.bold())
+                    .foregroundStyle(style.primaryText)
                 Text(course.welcome)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(style.secondaryText)
                     .multilineTextAlignment(.center)
             }
 
@@ -95,7 +107,7 @@ struct MinigolfCourseStartView: View {
             }
             .padding()
             .frame(maxWidth: .infinity)
-            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            .themedCard(style, cornerRadius: 16)
 
             CourseHintsCard(hints: course.hints)
 
@@ -103,21 +115,42 @@ struct MinigolfCourseStartView: View {
                 Haptics.medium()
                 step = .tutorialQuestion
             } label: {
-                Text("Los geht's").goldButton()
+                Text("Los geht's").themedPrimaryButton(style)
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// Neon: der Name der Anlage als leuchtendes Röhrenschild statt des
+    /// Fahnen-Symbols – so wie auf der Startseite im Browser.
+    private var neonSign: some View {
+        Text(verbatim: course.name)
+            .font(.system(size: 34, weight: .medium, design: .rounded))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(style.title)
+            .neonGlow(style.titleGlow, radius: 14)
+            .minimumScaleFactor(0.6)
+            .lineLimit(3)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity)
+            .overlay(
+                RoundedRectangle(cornerRadius: 24)
+                    .strokeBorder(Color(red: 0.78, green: 0.66, blue: 1.0), lineWidth: 2)
+                    .neonGlow(Color(red: 0.61, green: 0.42, blue: 1.0), radius: 10)
+            )
+            .padding(.top, 12)
     }
 
     private func infoRow(icon: String, _ label: Text) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.gold)
+                .foregroundStyle(style.tint)
                 .frame(width: 22)
             label
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style.secondaryText)
             Spacer(minLength: 0)
         }
     }
@@ -128,15 +161,17 @@ struct MinigolfCourseStartView: View {
         VStack(spacing: 18) {
             Image(systemName: "questionmark.circle.fill")
                 .font(.system(size: 46))
-                .foregroundStyle(AppTheme.gold)
+                .foregroundStyle(style.accent)
+                .neonGlow(style.accent, radius: 10, isOn: style.isNeon)
                 .padding(.top, 12)
 
             VStack(spacing: 6) {
                 Text("Kurz erklärt?")
                     .font(.title2.bold())
+                    .foregroundStyle(style.primaryText)
                 Text("Drei Sätze, wie das Zählen in der App funktioniert – oder direkt loslegen.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(style.secondaryText)
                     .multilineTextAlignment(.center)
             }
 
@@ -147,7 +182,7 @@ struct MinigolfCourseStartView: View {
                     step = .tutorial
                 } label: {
                     Label("Ja, kurz zeigen", systemImage: "sparkles")
-                        .goldButton()
+                        .themedPrimaryButton(style)
                 }
                 .buttonStyle(.plain)
 
@@ -160,7 +195,7 @@ struct MinigolfCourseStartView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 14))
+                        .themedCard(style, cornerRadius: 14)
                 }
                 .buttonStyle(.plain)
             }
@@ -196,12 +231,14 @@ struct MinigolfCourseStartView: View {
                     VStack(spacing: 14) {
                         Image(systemName: slide.icon)
                             .font(.system(size: 46))
-                            .foregroundStyle(AppTheme.gold)
+                            .foregroundStyle(style.accent)
+                            .neonGlow(style.accent, radius: 10, isOn: style.isNeon)
                         Text(slide.title)
                             .font(.title3.bold())
+                            .foregroundStyle(style.primaryText)
                         Text(slide.text)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(style.secondaryText)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
                         Spacer(minLength: 0)
@@ -228,7 +265,7 @@ struct MinigolfCourseStartView: View {
                         Text("Verstanden")
                     }
                 }
-                .goldButton()
+                .themedPrimaryButton(style)
             }
             .buttonStyle(.plain)
 
@@ -237,7 +274,7 @@ struct MinigolfCourseStartView: View {
                 step = .players
             }
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style.secondaryText)
         }
     }
 
@@ -248,9 +285,10 @@ struct MinigolfCourseStartView: View {
             VStack(spacing: 6) {
                 Text("Wer spielt mit?")
                     .font(.title2.bold())
+                    .foregroundStyle(style.primaryText)
                 Text("Namen sind optional – leer lassen geht auch.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(style.secondaryText)
             }
             .padding(.top, 8)
 
@@ -262,7 +300,7 @@ struct MinigolfCourseStartView: View {
                 Haptics.medium()
                 startRound()
             } label: {
-                Text("Runde starten · \(course.holes) Bahnen").goldButton()
+                Text("Runde starten · \(course.holes) Bahnen").themedPrimaryButton(style)
             }
             .buttonStyle(.plain)
         }
@@ -276,7 +314,7 @@ struct MinigolfCourseStartView: View {
             playerCountButtons
         }
         .padding()
-        .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .themedCard(style, cornerRadius: 16)
     }
 
     private func playerRow(_ index: Int) -> some View {
@@ -285,13 +323,13 @@ struct MinigolfCourseStartView: View {
                 .font(.caption.bold())
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
-                .background(AppTheme.gold.opacity(0.75), in: Circle())
+                .background(style.accent.opacity(0.75), in: Circle())
             TextField("Spieler \(index + 1)", text: $rawNames[index])
                 .font(.body)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(AppTheme.cardAlt, in: RoundedRectangle(cornerRadius: 10))
+        .background(style.cardAlt, in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var playerCountButtons: some View {
@@ -305,8 +343,8 @@ struct MinigolfCourseStartView: View {
                         .font(.subheadline.bold())
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(AppTheme.gold.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(AppTheme.gold)
+                        .background(style.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                        .foregroundStyle(style.tint)
                 }
                 .buttonStyle(.plain)
             }
@@ -349,7 +387,8 @@ struct MinigolfCourseStartView: View {
                                 courseName: course.name,
                                 courseID: course.id,
                                 challenges: challenges,
-                                hints: course.hints)
+                                hints: course.hints,
+                                theme: course.theme)
     }
 }
 

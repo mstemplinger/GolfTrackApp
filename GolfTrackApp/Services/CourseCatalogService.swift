@@ -329,6 +329,10 @@ struct RemoteCourse: Decodable {
     /// älteren Ständen der Website.
     let teePositions: [[Double]?]?
     let flagPositions: [[Double]?]?
+    /// Erscheinungsbild der Zählkarte („classic“, „neon“ …) als Text: Fehlt
+    /// bei älteren Ständen der Website, und ein Wert, den diese Version noch
+    /// nicht kennt, darf nicht den ganzen Feed unlesbar machen.
+    let theme: String?
 
     /// Als Golfplatz für die Platzauswahl.
     ///
@@ -405,7 +409,8 @@ struct RemoteCourse: Decodable {
             notes: facilityNotes.isEmpty ? (fallback?.notes ?? "") : facilityNotes,
             hints: facilityHints ?? fallback?.hints ?? [],
             firstTeeLat: firstTeeLat ?? fallback?.firstTeeLat,
-            firstTeeLon: firstTeeLon ?? fallback?.firstTeeLon
+            firstTeeLon: firstTeeLon ?? fallback?.firstTeeLon,
+            theme: CourseTheme(feedValue: theme)
         )
     }
 }

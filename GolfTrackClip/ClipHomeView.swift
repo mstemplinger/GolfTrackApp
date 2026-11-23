@@ -105,7 +105,8 @@ struct ClipHomeView: View {
                 courseName: game.courseName,
                 courseID: game.courseID,
                 challenges: game.challenges ?? [],
-                hints: game.courseID.flatMap(MinigolfCourses.course(id:))?.hints ?? []
+                hints: game.courseID.flatMap(MinigolfCourses.course(id:))?.hints ?? [],
+                theme: game.courseTheme
             )
         }
     }

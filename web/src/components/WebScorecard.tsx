@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { CourseKind } from "@/lib/schema";
 import { CHALLENGES, results as challengeResults, type ChallengeResult } from "@/lib/minigolfChallenges";
 import { playCopy, siteLang, type PlayCopy, type PlayLang } from "@/i18n/play";
+import { SCORECARD_LOOKS, type CourseTheme, type ScorecardLook } from "@/lib/courseThemes";
 
 /**
  * Mitzählen im Browser – für alle, die weder App noch App Clip bekommen:
@@ -26,14 +27,27 @@ import { playCopy, siteLang, type PlayCopy, type PlayLang } from "@/i18n/play";
 const MAX_PLAYERS = 8;
 const MAX_STROKES = 20;
 
-/** Die Farben aus `GolfTrackShared/AppTheme.swift`, damit es wirkt wie die App. */
-const APP = {
-  bg: "#0E2718",
-  card: "#163421",
-  cardAlt: "#1C4129",
-  gold: "#C9A035",
-  ink: "#17251c",
-};
+/**
+ * Farben der Zählkarte je nach Theme der Anlage (lib/courseThemes.ts).
+ * `classic` sind die Werte aus `GolfTrackShared/AppTheme.swift`, damit es wirkt
+ * wie die App; `neon` entspricht `CourseTheme.swift`. Jede Teilansicht holt sie
+ * sich mit `useLook()` – auch durch das Portal des Vollbilds hindurch.
+ */
+const LookContext = createContext<ScorecardLook>(SCORECARD_LOOKS.classic);
+
+function useLook(): ScorecardLook {
+  return useContext(LookContext);
+}
+
+/** Karte in Theme-Farbe. Der Rand ist ein Innenschatten, damit `classic` keinen Pixel verrutscht. */
+function cardStyle(look: ScorecardLook): React.CSSProperties {
+  return { backgroundColor: look.card, boxShadow: `inset 0 0 0 1px ${look.cardBorder}` };
+}
+
+/** Titel und Schlagzahlen: im Neon-Theme in Leuchtröhrenschrift mit Schein. */
+function glowText(color: string, glow: string, look: ScorecardLook): React.CSSProperties {
+  return { color, textShadow: glow, fontFamily: look.displayFont ?? undefined };
+}
 
 interface SavedRound {
   players: string[];
@@ -101,6 +115,20 @@ function useHydrated(): boolean {
 }
 
 export function WebScorecard({
+  theme = "classic",
+  ...props
+}: React.ComponentProps<typeof ScorecardBody> & {
+  /** Erscheinungsbild der Anlage aus dem Betreiber-Portal. */
+  theme?: CourseTheme;
+}) {
+  return (
+    <LookContext value={SCORECARD_LOOKS[theme]}>
+      <ScorecardBody {...props} />
+    </LookContext>
+  );
+}
+
+function ScorecardBody({
   slug,
   kind,
   holes,
@@ -115,6 +143,7 @@ export function WebScorecard({
   lang: PlayLang;
 }) {
   const copy = playCopy(lang);
+  const look = useLook();
   const storageKey = `golftrack.play.${slug}`;
   const hasPar = kind === "golf" && pars.length === holes;
   const hydrated = useHydrated();
@@ -173,11 +202,14 @@ export function WebScorecard({
     if (!running) return;
     const root = document.documentElement;
     root.classList.add("scorecard-open");
+    // Hintergrund hinter den Safari-Leisten in der Farbe des Themes.
+    root.style.setProperty("--scorecard-bg", look.bg);
     window.scrollTo(0, 0);
     return () => {
       root.classList.remove("scorecard-open");
+      root.style.removeProperty("--scorecard-bg");
     };
-  }, [running]);
+  }, [running, look.bg]);
 
   function start() {
     const gefuellt = names.map((name, index) => name.trim() || copy.player(index + 1));
@@ -332,10 +364,11 @@ export function WebScorecard({
  * gibt es dann also.
  */
 function FullScreen({ children }: { children: React.ReactNode }) {
+  const APP = useLook();
   return createPortal(
     <div
       className="scorecard-layer fixed inset-0 z-50 flex flex-col text-left"
-      style={{ backgroundColor: APP.bg, color: "#fff" }}
+      style={{ backgroundColor: APP.bg, color: APP.text }}
     >
       {children}
     </div>,
@@ -357,6 +390,7 @@ function ConsentAsk({
   lang: PlayLang;
   onAnswer: (answer: Consent) => void;
 }) {
+  const APP = useLook();
   const privacy = siteLang(lang) === "de" ? "/datenschutz" : "/en/privacy";
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-10 pt-16">
@@ -374,7 +408,7 @@ function ConsentAsk({
         <button
           type="button"
           className="rounded-xl py-3.5 text-base font-semibold"
-          style={{ backgroundColor: APP.gold, color: APP.ink }}
+          style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
           onClick={() => onAnswer("yes")}
         >
           {copy.consentYes}
@@ -413,11 +447,12 @@ function Setup({
   setChallenges: (next: string[]) => void;
   copy: PlayCopy;
 }) {
+  const APP = useLook();
 
   return (
     <section
       className="mx-auto mt-12 max-w-lg rounded-2xl p-6 text-left sm:p-7"
-      style={{ backgroundColor: APP.card }}
+      style={cardStyle(APP)}
     >
       <h2 className="font-display text-xl">{copy.setupTitle}</h2>
       <p className="mt-2 text-sm leading-relaxed text-cream/55">{copy.setupText}</p>
@@ -481,7 +516,7 @@ function Setup({
       <button
         type="button"
         className="mt-6 w-full rounded-2xl py-4 text-center font-display font-semibold"
-        style={{ backgroundColor: APP.gold, color: APP.ink }}
+        style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
         onClick={onStart}
       >
         {copy.startRound(holes, copy.holesUnit(kind))}
@@ -506,10 +541,11 @@ function Resume({
   onDiscard: () => void;
   copy: PlayCopy;
 }) {
+  const APP = useLook();
   return (
     <section
       className="mx-auto mt-12 max-w-lg rounded-2xl p-6 text-left"
-      style={{ backgroundColor: APP.card }}
+      style={cardStyle(APP)}
     >
       <h2 className="font-display text-xl">{copy.resumeTitle}</h2>
       <p className="mt-1.5 text-sm text-cream/55">{copy.holeOf(copy.holeUnit(kind), hole + 1, holes)}</p>
@@ -517,7 +553,7 @@ function Resume({
         <button
           type="button"
           className="flex-1 rounded-xl py-3 text-center font-semibold"
-          style={{ backgroundColor: APP.gold, color: APP.ink }}
+          style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
           onClick={onResume}
         >
           {copy.keepCounting}
@@ -565,6 +601,7 @@ function Scoring({
   onClose: () => void;
   copy: PlayCopy;
 }) {
+  const APP = useLook();
   const [zeigeAuswahl, setZeigeAuswahl] = useState(false);
   const einheit = copy.holeUnit(kind);
   const letzte = hole === holes - 1;
@@ -597,7 +634,7 @@ function Scoring({
       <div className="h-[3px] w-full bg-white/10">
         <div
           className="h-full transition-[width] duration-200"
-          style={{ width: `${((hole + 1) / holes) * 100}%`, backgroundColor: APP.gold }}
+          style={{ width: `${((hole + 1) / holes) * 100}%`, backgroundColor: APP.gold, boxShadow: APP.accentGlow }}
         />
       </div>
 
@@ -607,11 +644,11 @@ function Scoring({
             <li
               key={player}
               className="flex items-center gap-3 rounded-2xl p-4"
-              style={{ backgroundColor: APP.card }}
+              style={spielerKarte(APP, platzVon(player) === 0 && names.length > 1)}
             >
               <span
                 className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-                style={{ backgroundColor: rangFarbe(platzVon(player)) }}
+                style={rangStil(platzVon(player), APP)}
               >
                 {platzVon(player) + 1}
               </span>
@@ -634,7 +671,7 @@ function Scoring({
         {kind === "minigolf" ? (
           <div className="mx-auto mt-2.5 max-w-lg">
             {zeigeAuswahl ? (
-              <div className="rounded-2xl p-4" style={{ backgroundColor: APP.card }}>
+              <div className="rounded-2xl p-4" style={cardStyle(APP)}>
                 <ChallengePicker
                   copy={copy}
                   challenges={challenges}
@@ -665,7 +702,7 @@ function Scoring({
         <button
           type="button"
           className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold disabled:opacity-30"
-          style={{ backgroundColor: APP.card }}
+          style={cardStyle(APP)}
           disabled={hole === 0}
           onClick={() => onHole(hole - 1)}
         >
@@ -674,7 +711,7 @@ function Scoring({
         <button
           type="button"
           className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold"
-          style={{ backgroundColor: APP.gold, color: APP.ink }}
+          style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
           onClick={() => (letzte ? onFinish() : onHole(hole + 1))}
         >
           {letzte ? copy.result : copy.next}
@@ -684,12 +721,20 @@ function Scoring({
   );
 }
 
-/** Gold, Silber, Bronze – wie die Ränge in der App. */
-function rangFarbe(rang: number): string {
-  if (rang === 0) return "#D9A61A";
-  if (rang === 1) return "#9CA3AF";
-  if (rang === 2) return "#B87333";
-  return "#4B5563";
+/**
+ * Rangabzeichen: Gold, Silber, Bronze – wie die Ränge in der App. Im
+ * Neon-Theme als leuchtender Ring in der Rangfarbe statt gefüllt.
+ */
+function rangStil(rang: number, look: ScorecardLook): React.CSSProperties {
+  const farbe = look.ranks[Math.min(rang, 3)];
+  if (!look.rankRings) return { backgroundColor: farbe };
+  return { border: `2px solid ${farbe}`, color: farbe, boxShadow: `0 0 8px ${farbe}, inset 0 0 6px ${farbe}` };
+}
+
+/** Karte eines Spielers; wer vorne liegt, leuchtet im Neon-Theme leicht gelb. */
+function spielerKarte(look: ScorecardLook, vorne: boolean): React.CSSProperties {
+  if (!vorne || look.leaderGlow === "none") return cardStyle(look);
+  return { backgroundColor: look.card, boxShadow: `inset 0 0 0 1px ${look.leaderBorder}, ${look.leaderGlow}` };
 }
 
 function Stepper({
@@ -705,12 +750,18 @@ function Stepper({
   onLess: () => void;
   onMore: () => void;
 }) {
+  const APP = useLook();
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <RoundButton label={copy.strokeLess(name)} disabled={value === 0} onClick={onLess}>
+      <RoundButton label={copy.strokeLess(name)} disabled={value === 0} onClick={onLess} ring>
         −
       </RoundButton>
-      <output className="w-10 text-center font-mono text-2xl font-bold tabular-nums">{value}</output>
+      <output
+        className="w-10 text-center font-mono text-2xl font-bold tabular-nums"
+        style={glowText(APP.number, value > 0 ? APP.numberGlow : "none", APP)}
+      >
+        {value}
+      </output>
       <RoundButton label={copy.strokeMore(name)} disabled={value >= MAX_STROKES} onClick={onMore}>
         +
       </RoundButton>
@@ -722,13 +773,30 @@ function RoundButton({
   label,
   disabled,
   onClick,
+  ring = false,
   children,
 }: {
   label: string;
   disabled: boolean;
   onClick: () => void;
+  /** Minus-Knopf: im Neon-Theme ein Leuchtring statt gefüllt. */
+  ring?: boolean;
   children: React.ReactNode;
 }) {
+  const APP = useLook();
+  const style: React.CSSProperties =
+    ring && APP.lessRing
+      ? {
+          backgroundColor: "transparent",
+          border: `2px solid ${disabled ? "#ffffff33" : APP.lessRing}`,
+          color: disabled ? "#ffffff4d" : APP.lessRing,
+          boxShadow: disabled ? "none" : `0 0 10px ${APP.lessRing}66, inset 0 0 6px ${APP.lessRing}44`,
+        }
+      : {
+          backgroundColor: disabled ? "#ffffff1a" : APP.gold,
+          color: disabled ? "#ffffff80" : APP.ink,
+          boxShadow: disabled ? "none" : APP.accentGlow,
+        };
   return (
     <button
       type="button"
@@ -736,10 +804,7 @@ function RoundButton({
       disabled={disabled}
       onClick={onClick}
       className="grid h-11 w-11 place-items-center rounded-full text-2xl leading-none"
-      style={{
-        backgroundColor: disabled ? "#ffffff1a" : APP.gold,
-        color: disabled ? "#ffffff80" : APP.ink,
-      }}
+      style={style}
     >
       {children}
     </button>
@@ -824,6 +889,7 @@ function Result({
   onClose: () => void;
   copy: PlayCopy;
 }) {
+  const APP = useLook();
   const parGesamt = pars.reduce((sum, par) => sum + par, 0);
   const gesamt = scores.map((row) => row.reduce((sum, value) => sum + value, 0));
   // Gleichstand teilt den Platz – zweimal Gold, dann Bronze.
@@ -846,11 +912,11 @@ function Result({
             <li
               key={row.player}
               className="flex items-center gap-3 rounded-2xl p-4"
-              style={{ backgroundColor: APP.card }}
+              style={cardStyle(APP)}
             >
               <span
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-                style={{ backgroundColor: rangFarbe(platz) }}
+                style={rangStil(platz, APP)}
               >
                 {platz + 1}
               </span>
@@ -873,7 +939,7 @@ function Result({
                 <li
                   key={result.challenge.id}
                   className="flex items-center gap-3 rounded-2xl p-4"
-                  style={{ backgroundColor: APP.card }}
+                  style={cardStyle(APP)}
                 >
                   <span aria-hidden className="text-xl">
                     {result.challenge.trophy}
@@ -897,7 +963,7 @@ function Result({
           </section>
         ) : null}
 
-        <section className="mx-auto mt-8 max-w-lg rounded-2xl p-4" style={{ backgroundColor: APP.card }}>
+        <section className="mx-auto mt-8 max-w-lg rounded-2xl p-4" style={cardStyle(APP)}>
           {report === "done" || (consent === "yes" && report === "sending") ? (
             <p className="text-sm font-semibold" style={{ color: APP.gold }}>
               ✓ {copy.reportRoundDone}
@@ -906,7 +972,7 @@ function Result({
             <button
               type="button"
               className="w-full rounded-xl py-3 text-sm font-semibold disabled:opacity-60"
-              style={{ backgroundColor: APP.gold, color: APP.ink }}
+              style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
               disabled={report === "sending"}
               onClick={onReport}
             >
@@ -924,7 +990,7 @@ function Result({
         <button
           type="button"
           className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold"
-          style={{ backgroundColor: APP.card }}
+          style={cardStyle(APP)}
           onClick={onBack}
         >
           {copy.keepCounting}
@@ -932,7 +998,7 @@ function Result({
         <button
           type="button"
           className="flex-1 rounded-xl py-3.5 text-center text-sm font-semibold"
-          style={{ backgroundColor: APP.gold, color: APP.ink }}
+          style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
           onClick={onReset}
         >
           {copy.newRound}
@@ -956,19 +1022,22 @@ function TitleBar({
   closeLabel: string;
   right?: React.ReactNode;
 }) {
+  const APP = useLook();
   return (
     <header className="flex items-center gap-3 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <button
         type="button"
         aria-label={closeLabel}
         className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl leading-none"
-        style={{ color: APP.gold }}
+        style={{ color: APP.link }}
         onClick={onClose}
       >
         ‹
       </button>
       <div className="min-w-0 flex-1 text-center">
-        <p className="truncate font-semibold">{title}</p>
+        <p className="truncate font-semibold" style={glowText(APP.title, APP.titleGlow, APP)}>
+          {title}
+        </p>
         {subtitle ? <p className="text-xs text-cream/50">{subtitle}</p> : null}
       </div>
       <div className="flex h-11 w-20 shrink-0 items-center justify-end pr-1">{right}</div>
@@ -1002,6 +1071,7 @@ function ChallengePicker({
   /** In der laufenden Runde ist die Liste schon ausgeklappt. */
   offen?: boolean;
 }) {
+  const APP = useLook();
   const [ausgeklappt, setAusgeklappt] = useState(offen);
 
   function umschalten(id: string) {
@@ -1096,8 +1166,9 @@ function ChallengeLiveCard({
   results: ChallengeResult[];
   onEdit: () => void;
 }) {
+  const APP = useLook();
   return (
-    <div className="rounded-2xl p-4" style={{ backgroundColor: APP.card }}>
+    <div className="rounded-2xl p-4" style={cardStyle(APP)}>
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-semibold">{copy.contests}</span>
         <button

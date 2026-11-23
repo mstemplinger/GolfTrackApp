@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Footer, Header } from "@/components/Chrome";
@@ -64,6 +64,17 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * Safari tönt Statusleiste und Adressleiste in dieser Farbe. Im Neon-Theme
+ * fast Schwarz – ein grüner Streifen über der Schwarzlicht-Seite fiele auf.
+ */
+export async function generateViewport({ params }: PageProps<"/p/[slug]">): Promise<Viewport> {
+  const { slug } = await params;
+  const course = await getCourse(slug);
+  const neon = course?.status === "approved" && course.kind === "minigolf" && course.theme === "neon";
+  return { themeColor: neon ? "#07050F" : "#08180f", viewportFit: "cover" };
+}
+
 export default async function PlayPage({ params, searchParams }: PageProps<"/p/[slug]">) {
   const { slug } = await params;
   const lang = await playLang((await searchParams).lang);
@@ -78,16 +89,26 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
   const pars = course.holeData
     .map((hole) => hole.par)
     .filter((par): par is number => par !== null);
+  // Theme der Anlage aus dem Betreiber-Portal – nur Minigolf kennt welche.
+  const theme = course.kind === "minigolf" ? course.theme : "classic";
+  const neon = theme === "neon";
 
-  return (
+  const page = (
     <>
       <Header lang={site} langSwitch={false} />
       <main lang={lang} className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8 sm:py-20">
         <PlayLangPicker lang={lang} label={copy.langLabel} />
         <p className="marginal mt-8">{isGolf ? copy.kindGolf : copy.kindMinigolf}</p>
-        <h1 className="mt-4 font-display text-[clamp(2rem,5.5vw,3.2rem)] leading-[1.05] tracking-[-0.02em]">
-          {course.name}
-        </h1>
+        {neon ? (
+          // Schwarzlicht: der Name als Leuchtröhre in einem Neonrahmen (globals.css, .theme-neon).
+          <div className="neon-frame mx-auto mt-5 max-w-lg rounded-[1.6rem] px-4 py-6">
+            <h1 className="neon-tube text-[clamp(2.1rem,8vw,3.2rem)] leading-[1.05]">{course.name}</h1>
+          </div>
+        ) : (
+          <h1 className="mt-4 font-display text-[clamp(2rem,5.5vw,3.2rem)] leading-[1.05] tracking-[-0.02em]">
+            {course.name}
+          </h1>
+        )}
         {course.location ? <p className="mt-3 text-cream/55">{course.location}</p> : null}
 
         <p className="mx-auto mt-7 max-w-lg text-lg leading-relaxed text-cream/75">
@@ -129,6 +150,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
             kind={course.kind}
             holes={course.holes}
             pars={pars}
+            theme={theme}
             lang={lang}
           />
         </div>
@@ -138,7 +160,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
         </p>
 
         <p className="mt-10 text-sm">
-          <Link href={detailPath} className="text-brass underline underline-offset-4">
+          <Link href={detailPath} className={`${neon ? "text-[#2EF2FF]" : "text-brass"} underline underline-offset-4`}>
             {copy.moreAbout(course.name)}
           </Link>
         </p>
@@ -146,4 +168,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
       <Footer lang={site} />
     </>
   );
+
+  // Die Klasse färbt Fläche, Kopf, Knöpfe und Hinweise um; der Aufbau bleibt.
+  return neon ? <div className="theme-neon">{page}</div> : page;
 }

@@ -23,6 +23,8 @@ struct MinigolfConfig: Identifiable, Hashable {
     /// Hinweise der Anlage. Im App Clip laufen sie während der Runde an der
     /// Stelle, an der die volle App Werbung zeigt.
     var hints: [CourseHint] = []
+    /// Erscheinungsbild der Anlage. Freie Runden ohne Anlage bleiben klassisch.
+    var theme: CourseTheme = .classic
 }
 
 // MARK: - Persistence
@@ -37,6 +39,12 @@ struct SavedMinigolfGame: Codable {
     var courseID: String? = nil
     /// Optional, damit ältere gespeicherte Spiele weiter geladen werden können.
     var challenges: [MinigolfChallenge]? = nil
+    /// Theme der Anlage als Rohwert – eine fortgesetzte Runde soll aussehen
+    /// wie beim Start. Als Text gesichert, damit ein später unbekannter Wert
+    /// das Laden nicht scheitern lässt.
+    var theme: String? = nil
+
+    var courseTheme: CourseTheme { CourseTheme(feedValue: theme) }
 }
 
 struct MinigolfHistoryEntry: Codable, Identifiable {

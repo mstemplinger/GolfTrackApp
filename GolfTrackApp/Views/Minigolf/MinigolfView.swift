@@ -354,7 +354,8 @@ struct MinigolfView: View {
                             initialHole: game.currentHole,
                             courseName: game.courseName,
                             courseID: game.courseID,
-                            challenges: game.challenges ?? []
+                            challenges: game.challenges ?? [],
+                            theme: game.courseTheme
                         )
                     } label: {
                         Label("Fortsetzen", systemImage: "play.fill")

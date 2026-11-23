@@ -45,6 +45,8 @@ const STATEMENTS = [
   // Abschläge nach Farbe (nur Golf). Längen und Positionen je Loch stehen
   // in `hole_data`, hier nur Farbe und Wertung.
   `ALTER TABLE courses ADD COLUMN IF NOT EXISTS tees jsonb NOT NULL DEFAULT '[]'::jsonb`,
+  // Erscheinungsbild der Zählkarte (lib/courseThemes.ts), vom Betreiber gewählt.
+  `ALTER TABLE courses ADD COLUMN IF NOT EXISTS theme text NOT NULL DEFAULT 'classic'`,
   `ALTER TABLE courses ADD COLUMN IF NOT EXISTS first_tee_lat  double precision`,
   `ALTER TABLE courses ADD COLUMN IF NOT EXISTS first_tee_lon  double precision`,
   // Wo die Lochdaten den Abschlag von Loch 1 schon kennen, ihn übernehmen –

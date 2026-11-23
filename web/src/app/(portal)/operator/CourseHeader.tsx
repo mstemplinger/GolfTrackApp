@@ -8,7 +8,12 @@ const TABS: { id: CourseTab; path: string }[] = [
   { id: "sign", path: "/sign" },
   { id: "ads", path: "/ads" },
   { id: "print", path: "/print" },
+  // Nur bei Minigolf: Themes wie Schwarzlicht gibt es auf Golfplätzen nicht.
+  { id: "look", path: "/look" },
 ];
+
+/** Reiter, die es nur bei Minigolfanlagen gibt. */
+const MINIGOLF_ONLY: CourseTab[] = ["look"];
 
 /**
  * Kopf jeder Platzseite im Portal: Zurück-Link (nur bei mehreren Plätzen),
@@ -58,7 +63,7 @@ export function CourseHeader({
       {/* Am Handy seitlich wischbar statt umgebrochen – vier Reiter passen nicht immer in eine Zeile. */}
       <nav aria-label={tools.tabsLabel} className="-mx-5 mt-8 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
         <ul className="flex min-w-max gap-1 border-b border-white/10">
-          {TABS.map((tab) => {
+          {TABS.filter((tab) => !MINIGOLF_ONLY.includes(tab.id) || course.kind === "minigolf").map((tab) => {
             const current = tab.id === active;
             return (
               <li key={tab.id}>

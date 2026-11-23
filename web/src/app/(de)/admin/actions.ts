@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { attemptLogin, createSession, destroySession, isAuthenticated } from "@/lib/auth";
 import { deleteCourse, setStatus, updateCourse } from "@/lib/courses";
+import type { CourseTheme } from "@/lib/courseThemes";
 import { adminUpdateSchema, holeSchema } from "@/lib/schema";
 import { z } from "zod";
 
@@ -150,6 +151,8 @@ export async function save(_state: string | null, formData: FormData): Promise<s
     tees,
     facilityNotes: String(formData.get("facilityNotes") ?? ""),
     facilityHints,
+    // Nur Minigolf zeigt das Feld; bei Golf bleibt der gespeicherte Wert unberührt.
+    theme: formData.has("theme") ? (String(formData.get("theme")) as CourseTheme) : undefined,
     welcome: String(formData.get("welcome") ?? ""),
     website: String(formData.get("website") ?? ""),
     phone: String(formData.get("phone") ?? ""),

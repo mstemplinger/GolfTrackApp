@@ -1,6 +1,7 @@
 import "server-only";
 import { query, queryOne } from "./db";
 import { ensureSchema } from "./migrations";
+import { parseCourseTheme, type CourseTheme } from "./courseThemes";
 import type {
   AdminUpdate,
   CourseHint,
@@ -32,6 +33,8 @@ export interface CourseRecord {
   tees: CourseTee[];
   facilityNotes: string;
   facilityHints: CourseHint[];
+  /** Erscheinungsbild der Zählkarte in App, App Clip und Browser. */
+  theme: CourseTheme;
   welcome: string;
   website: string;
   phone: string;
@@ -88,6 +91,7 @@ function mapRow(row: DbRow): CourseRecord {
     tees: (tees as CourseTee[]) ?? [],
     facilityNotes: asString(row.facility_notes),
     facilityHints: (hints as CourseHint[]) ?? [],
+    theme: parseCourseTheme(row.theme),
     welcome: asString(row.welcome),
     website: asString(row.website),
     phone: asString(row.phone),
@@ -328,6 +332,7 @@ const COLUMN_FOR: Record<keyof AdminUpdate, string> = {
   tees: "tees",
   facilityNotes: "facility_notes",
   facilityHints: "facility_hints",
+  theme: "theme",
   welcome: "welcome",
   website: "website",
   phone: "phone",

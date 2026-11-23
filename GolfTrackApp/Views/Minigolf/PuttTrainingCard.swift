@@ -12,6 +12,8 @@ struct PuttTrainingCard: View {
 
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @State private var showLessons = false
+    /// Auf der Neon-Zählkarte dunkel statt grün (siehe `CourseTheme`).
+    @Environment(\.courseTheme) private var courseTheme
 
     var body: some View {
         if subscriptionManager.isPro && !PuttTraining.lessons.isEmpty {
@@ -72,7 +74,8 @@ struct PuttTrainingCard: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: 14))
+        .background(courseTheme == .neon ? courseTheme.style.card : AppTheme.cardDark,
+                    in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.gold.opacity(0.22), lineWidth: 1))
         .contentShape(Rectangle())
     }

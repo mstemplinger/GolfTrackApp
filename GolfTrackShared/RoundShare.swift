@@ -352,8 +352,12 @@ struct RoundShareButton: View {
     var image: (@MainActor () -> UIImage?)? = nil
 
     @State private var payload: SharePayload?
+    /// Im Neon-Ergebnis wäre die goldene Fläche ein Fremdkörper – dort ein
+    /// türkis leuchtender Rahmen wie die Nebenknöpfe der Zählkarte.
+    @Environment(\.courseTheme) private var courseTheme
 
     var body: some View {
+        let style = courseTheme.style
         Button {
             Haptics.tap()
             share()
@@ -377,11 +381,19 @@ struct RoundShareButton: View {
                     .font(.caption.bold())
                     .opacity(0.6)
             }
-            .foregroundStyle(Color(red: 0.06, green: 0.14, blue: 0.08))
+            .foregroundStyle(style.isNeon ? Color(red: 0.81, green: 0.98, blue: 1.0)
+                                          : Color(red: 0.06, green: 0.14, blue: 0.08))
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
-            .background(AppTheme.gold, in: RoundedRectangle(cornerRadius: 16))
+            .background(style.isNeon ? style.card : AppTheme.gold, in: RoundedRectangle(cornerRadius: 16))
+            .overlay {
+                if style.isNeon {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(style.tint, lineWidth: 1.5)
+                        .neonGlow(style.tint, radius: 8)
+                }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("roundShareButton")

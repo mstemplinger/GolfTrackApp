@@ -54,7 +54,8 @@
     height: 100%;
     overflow: hidden;
     overscroll-behavior: none;
-    background-color: #0e2718;
+    /* Theme der Anlage setzt die Farbe (WebScorecard, lib/courseThemes.ts). */
+    background-color: var(--scorecard-bg, #0e2718);
   }
 
   html.scorecard-open body > :not(.scorecard-layer) {
@@ -686,4 +687,81 @@
   .hazard * { animation: none !important; }
   .hazard-golfer { transform: translate(209px, 202px); }
   .hazard-ballpos { transform: translate(220px, 200px); }
+}
+
+/*
+  Theme „Schwarzlicht“ einer Minigolfanlage (lib/courseThemes.ts) auf der
+  QR-Seite /p/<kennung>. Aufbau und Texte bleiben; Fläche, Kopfzeile, Knöpfe
+  und Hinweise wechseln in Neon auf fast Schwarz. Bewusst außerhalb jeder
+  @layer-Ebene: Nur so schlagen die Regeln Tailwinds Hilfsklassen wie
+  `bg-[#0a1d12]` an der Kopfzeile.
+*/
+.theme-neon {
+  background-color: #07050f;
+  background-image:
+    radial-gradient(40rem 26rem at 10% -6rem, rgba(255, 62, 200, 0.16), transparent 70%),
+    radial-gradient(36rem 24rem at 95% 28rem, rgba(46, 242, 255, 0.1), transparent 70%);
+  background-repeat: no-repeat;
+  color: #f4f1ff;
+}
+.theme-neon > header {
+  background-color: #07050f;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.theme-neon > footer {
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.theme-neon .marginal {
+  color: #a79fc4;
+}
+.theme-neon main .btn-brass {
+  background: #ff3ec8;
+  color: #14001a;
+  box-shadow: 0 0 18px rgba(255, 62, 200, 0.67), 0 0 46px rgba(255, 62, 200, 0.33);
+}
+.theme-neon main .btn-brass:hover {
+  background: #ff6fd6;
+}
+.theme-neon main .btn-ghost {
+  border: 1.5px solid #2ef2ff;
+  color: #cffbff;
+  box-shadow: 0 0 10px rgba(46, 242, 255, 0.27), inset 0 0 8px rgba(46, 242, 255, 0.2);
+}
+.theme-neon main .btn-ghost:hover {
+  background: rgba(46, 242, 255, 0.08);
+  border-color: #9ff9ff;
+}
+.theme-neon .course-hints {
+  border-color: rgba(255, 255, 255, 0.09);
+  background-color: rgba(255, 255, 255, 0.09);
+}
+.theme-neon .course-hints > li {
+  background-color: #120c22;
+}
+.theme-neon .neon-frame {
+  border: 2px solid #c7a8ff;
+  box-shadow: 0 0 10px #9b6bff, 0 0 30px rgba(155, 107, 255, 0.4), inset 0 0 14px rgba(155, 107, 255, 0.33);
+  animation: neon-breath 4s ease-in-out infinite;
+}
+.theme-neon .neon-tube {
+  margin: 0;
+  font-family: var(--font-tilt-neon), var(--font-sans);
+  font-weight: 400;
+  color: #ffe3f6;
+  text-shadow: 0 0 4px #ff3ec8, 0 0 12px #ff3ec8, 0 0 30px #ff3ec8, 0 0 60px rgba(255, 62, 200, 0.53);
+  overflow-wrap: anywhere;
+}
+@keyframes neon-breath {
+  0%,
+  100% {
+    box-shadow: 0 0 10px #9b6bff, 0 0 30px rgba(155, 107, 255, 0.4), inset 0 0 14px rgba(155, 107, 255, 0.33);
+  }
+  50% {
+    box-shadow: 0 0 14px #b48cff, 0 0 42px rgba(155, 107, 255, 0.53), inset 0 0 18px rgba(155, 107, 255, 0.47);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-neon .neon-frame {
+    animation: none;
+  }
 }

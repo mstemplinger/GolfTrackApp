@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TEE_COLORS, type TeeColor } from "./tees";
+import { courseThemeSchema } from "./courseThemes";
 
 /** Abschlagfarben – Liste und Anzeige in `tees.ts`. */
 export const teeColor = z.enum(TEE_COLORS);
@@ -181,6 +182,8 @@ export const adminUpdateSchema = z
     tees: z.array(courseTeeSchema).max(8).optional(),
     facilityNotes: trimmed(2000).optional(),
     facilityHints: z.array(hintSchema).max(12).optional(),
+    /** Erscheinungsbild der Zählkarte (lib/courseThemes.ts). */
+    theme: courseThemeSchema.optional(),
     welcome: trimmed(400).optional(),
     website: optionalUrl.optional(),
     phone: trimmed(60).optional(),

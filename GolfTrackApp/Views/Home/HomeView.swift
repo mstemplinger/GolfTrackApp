@@ -296,7 +296,9 @@ struct HomeView: View {
     /// Screenshots ohne Tippen: `GOLFTRACK_OPEN=newRound` öffnet „Neue Runde“, `range` die Driving Range, `pro` die Kaufseite,
     /// `GOLFTRACK_OPEN=round` die erste offene Runde, `GOLFTRACK_OPEN=tipVisual`
     /// den ersten Tipp mit Grafik, `GOLFTRACK_OPEN=training` den Training-Tab,
-    /// `GOLFTRACK_OPEN=holeMap` die Schlagkarte von Loch 1 auf einem Platz mit Lochpositionen.
+    /// `GOLFTRACK_OPEN=holeMap` die Schlagkarte von Loch 1 auf einem Platz mit Lochpositionen,
+    /// `GOLFTRACK_OPEN=minigolf` eine laufende Minigolfrunde, `minigolfResults` deren Ergebnis –
+    /// im Theme aus `GOLFTRACK_THEME` (ohne Angabe: Neon).
     private func openDebugScreen() {
         guard let target = ProcessInfo.processInfo.environment["GOLFTRACK_OPEN"] else { return }
         Task { @MainActor in
@@ -313,9 +315,35 @@ struct HomeView: View {
             case "roundPartners": selectedIncompleteRound = makeDebugRound(partners: ["Zizi", "Max"])
             case "holeMap": selectedIncompleteRound = makeDebugRound(requireHolePositions: true)
             case "training": NotificationCenter.default.post(name: .openTraining, object: nil)
+            case "minigolf": resumeMinigolfConfig = makeDebugMinigolf(finished: false)
+            case "minigolfResults": resumeMinigolfConfig = makeDebugMinigolf(finished: true)
             default: break
             }
         }
+    }
+
+    /// Minigolfrunde an einer Anlage mit drei Spielern: sechs Bahnen gespielt
+    /// und die sechste offen (damit Schlagzahlen zu sehen sind), bei
+    /// `finished` alle. Ohne Anlagenkennung, damit die Frage nach der
+    /// Rundenstatistik den Screenshot nicht verdeckt.
+    private func makeDebugMinigolf(finished: Bool) -> MinigolfConfig {
+        let rows = [
+            [2, 3, 1, 2, 2, 3, 2, 2, 1, 3, 2, 2, 4, 2, 1, 2, 3, 2],
+            [3, 2, 2, 4, 1, 2, 3, 2, 2, 3, 2, 3, 2, 2, 2, 3, 2, 2],
+            [2, 4, 3, 2, 3, 2, 2, 2, 2, 2, 1, 2, 3, 2, 2, 2, 2, 3],
+        ]
+        let played = finished ? 18 : 6
+        let scores = rows.map { row in row.enumerated().map { $0.offset < played ? $0.element : 0 } }
+        return MinigolfConfig(
+            playerNames: ["Lena", "Tom", "Mia"],
+            numberOfHoles: 18,
+            initialScores: scores,
+            initialHole: finished ? 17 : 5,
+            courseName: "Schwarzlicht-Minigolf",
+            challenges: [.streak, .aces],
+            hints: [CourseHint(kind: .drinks, text: "Getränke und Snacks gibt’s an der Theke am Eingang.")],
+            theme: CourseTheme.debugOverride ?? .neon
+        )
     }
 
     /// Offene Runde auf dem ersten Platz mit Gelb, sechs Löcher gespielt.
@@ -568,7 +596,8 @@ struct HomeView: View {
                         initialScores: game.scores,
                         initialHole: game.currentHole,
                         courseName: game.courseName,
-                        courseID: game.courseID
+                        courseID: game.courseID,
+                        theme: game.courseTheme
                     )
                 } label: {
                     Label("Fortsetzen", systemImage: "play.fill")

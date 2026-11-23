@@ -1,4 +1,4 @@
-import { DM_Mono, Instrument_Sans, Manrope } from "next/font/google";
+import { DM_Mono, Instrument_Sans, Manrope, Tilt_Neon } from "next/font/google";
 
 /**
  * Display: Manrope, geometrischer Grotesk mit kräftigem Fettschnitt.
@@ -29,4 +29,16 @@ export const dmMono = DM_Mono({
   display: "swap",
 });
 
-export const fontVariables = `${manrope.variable} ${instrument.variable} ${dmMono.variable}`;
+/**
+ * Leuchtröhrenschrift für das Theme „Schwarzlicht“ (lib/courseThemes.ts).
+ * Ohne Vorabladen: Sie wird nur auf Seiten geholt, die sie wirklich zeigen –
+ * also bei Anlagen mit Neon-Theme. `latin-ext` für Polnisch und Tschechisch.
+ */
+export const tiltNeon = Tilt_Neon({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-tilt-neon",
+  display: "swap",
+  preload: false,
+});
+
+export const fontVariables = `${manrope.variable} ${instrument.variable} ${dmMono.variable} ${tiltNeon.variable}`;

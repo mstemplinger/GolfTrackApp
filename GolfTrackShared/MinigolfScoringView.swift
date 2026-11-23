@@ -43,6 +43,8 @@ struct MinigolfScoringView: View {
 
     private var playerCount: Int { config.playerNames.count }
     private var holeCount: Int { config.numberOfHoles }
+    /// Farben der Anlage – klassisch genau die bisherigen aus `AppTheme`.
+    private var style: CourseThemeStyle { config.theme.style }
 
     private func total(for player: Int) -> Int {
         scores[player].reduce(0, +)
@@ -93,19 +95,37 @@ struct MinigolfScoringView: View {
             }
             bottomNav
         }
-        .appBackground()
+        .background(style.bg.ignoresSafeArea())
+        // Karten in der Liste (Wettkämpfe, Hinweise, Werbung) lesen das Theme mit.
+        .environment(\.courseTheme, config.theme)
         // Einmalige Frage nach der anonymen Rundenstatistik – nur bei einer
         // frisch gestarteten Runde an einer Anlage aus dem Verzeichnis.
         .roundStatsStartPrompt(isEligible: config.courseID != nil && startedAt != nil)
         .navigationTitle("Loch \(currentHole + 1) / \(holeCount)")
         .navigationBarTitleDisplayMode(.inline)
+        .themedNavigationBar(style)
+        // Die Zählkarte ist immer dunkel; im Neon-Theme gäbe es ohne das
+        // Leuchten auf hellem Grund gar nichts zu sehen.
+        .preferredColorScheme(.dark)
         .toolbar {
+            // Im Neon-Theme leuchtet der Titel wie ein Röhrenschild. Derselbe
+            // Text wie in `navigationTitle` – der bleibt für den Zurück-Knopf
+            // und VoiceOver stehen.
+            if style.isNeon {
+                ToolbarItem(placement: .principal) {
+                    Text("Loch \(currentHole + 1) / \(holeCount)")
+                        .font(.system(.headline, design: .rounded).weight(.semibold))
+                        .foregroundStyle(style.title)
+                        .neonGlow(style.titleGlow, radius: 8)
+                        .monospacedDigit()
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Ergebnis") {
                     Haptics.tap()
                     showResults = true
                 }
-                    .foregroundStyle(AppTheme.gold)
+                    .foregroundStyle(style.resultAction)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -113,8 +133,9 @@ struct MinigolfScoringView: View {
                     showChallenges = true
                 } label: {
                     Image(systemName: challenges.isEmpty ? "trophy" : "trophy.fill")
+                        .neonGlow(style.ace, radius: 5, isOn: style.isNeon)
                 }
-                .foregroundStyle(AppTheme.gold)
+                .foregroundStyle(style.isNeon ? style.ace : AppTheme.gold)
             }
         }
         .sheet(isPresented: $showResults) {
@@ -128,11 +149,23 @@ struct MinigolfScoringView: View {
                 date: Date(),
                 offersRoundStats: config.courseID != nil
             )
+            // Sheets bekommen die Umgebung nicht in jedem Fall mit – lieber
+            // ausdrücklich weiterreichen.
+            .environment(\.courseTheme, config.theme)
         }
         .sheet(isPresented: $showChallenges) {
             MinigolfChallengeSheet(selection: $challenges)
+                .environment(\.courseTheme, config.theme)
         }
         .onAppear { persist(); pushToWatch() }
+        #if DEBUG
+        // Screenshot des Ergebnisses ohne Tippen (siehe `HomeView.openDebugScreen`).
+        .task {
+            guard ProcessInfo.processInfo.environment["GOLFTRACK_OPEN"] == "minigolfResults" else { return }
+            try? await Task.sleep(for: .milliseconds(700))
+            showResults = true
+        }
+        #endif
         .onChange(of: scores) { persist(); pushToWatch() }
         .onChange(of: currentHole) { persist(); pushToWatch() }
         .onChange(of: challenges) { persist(); MinigolfGameStore.saveChallenges(challenges) }
@@ -196,7 +229,8 @@ struct MinigolfScoringView: View {
             savedAt: Date(),
             courseName: config.courseName,
             courseID: config.courseID,
-            challenges: challenges
+            challenges: challenges,
+            theme: config.theme.rawValue
         ))
     }
 
@@ -238,33 +272,56 @@ struct MinigolfScoringView: View {
         RoundStatsService.shared.contribute(slug: slug, payload: payload)
     }
 
+    @ViewBuilder
     private var progressBar: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Rectangle().fill(.secondary.opacity(0.15))
-                Rectangle()
-                    .fill(AppTheme.gold)
-                    .frame(width: geo.size.width * CGFloat(currentHole + 1) / CGFloat(holeCount))
-                    .animation(.easeInOut(duration: 0.25), value: currentHole)
+        if style.isNeon {
+            neonProgressBar
+        } else {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(.secondary.opacity(0.15))
+                    Rectangle()
+                        .fill(AppTheme.gold)
+                        .frame(width: geo.size.width * CGFloat(currentHole + 1) / CGFloat(holeCount))
+                        .animation(.easeInOut(duration: 0.25), value: currentHole)
+                }
+            }
+            .frame(height: 3)
+        }
+    }
+
+    /// Neon: eine Röhre je Bahn. Gespielte leuchten pink, die laufende hell,
+    /// der Rest ist dunkel – im Halbdunkel sieht man so auf einen Blick, wie
+    /// weit die Runde ist.
+    private var neonProgressBar: some View {
+        HStack(spacing: holeCount > 24 ? 2 : 3) {
+            ForEach(0..<holeCount, id: \.self) { hole in
+                Capsule()
+                    .fill(hole < currentHole ? style.accent
+                          : hole == currentHole ? style.title : Color.white.opacity(0.12))
+                    .neonGlow(style.accent, radius: hole == currentHole ? 6 : 3, isOn: hole <= currentHole)
             }
         }
-        .frame(height: 3)
+        .frame(height: 4)
+        .padding(.horizontal)
+        .padding(.top, 6)
+        .padding(.bottom, 2)
+        .animation(.easeInOut(duration: 0.25), value: currentHole)
+        .accessibilityHidden(true)
     }
 
     private func playerCard(for i: Int) -> some View {
         let rank = place(of: i)
+        let value = scores[i][currentHole]
         return HStack(spacing: 12) {
-            Text("\(rank + 1)")
-                .font(.caption.bold())
-                .foregroundStyle(.white)
-                .frame(width: 26, height: 26)
-                .background(rankColor(rank), in: Circle())
+            rankBadge(rank)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(config.playerNames[i]).font(.headline)
+                    .foregroundStyle(style.primaryText)
                 Text("Gesamt: \(total(for: i))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(style.secondaryText)
                     .monospacedDigit()
             }
 
@@ -276,15 +333,15 @@ struct MinigolfScoringView: View {
                     Haptics.decrement()
                     scores[i][currentHole] -= 1
                 } label: {
-                    Image(systemName: "minus.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(scores[i][currentHole] > 0 ? AppTheme.gold : Color.secondary.opacity(0.35))
+                    minusSymbol(enabled: value > 0)
                 }
                 .buttonStyle(.plain)
 
-                Text("\(scores[i][currentHole])")
-                    .font(.title.bold())
+                Text("\(value)")
+                    .font(style.isNeon ? .system(.title, design: .rounded).bold() : .title.bold())
                     .monospacedDigit()
+                    .foregroundStyle(style.isNeon && value == 0 ? AnyShapeStyle(style.disabled) : style.scoreNumber)
+                    .neonGlow(style.scoreGlow, radius: 8, isOn: style.isNeon && value > 0)
                     .frame(width: 40, alignment: .center)
 
                 Button {
@@ -292,15 +349,74 @@ struct MinigolfScoringView: View {
                     Haptics.stroke()
                     scores[i][currentHole] += 1
                 } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(AppTheme.gold)
+                    plusSymbol
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding()
-        .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 14))
+        .themedCard(style, cornerRadius: 14, glow: leads(i) ? style.ace : nil)
+    }
+
+    /// Wer im Neon-Theme vorn liegt, bekommt einen gelben Schein – aber erst,
+    /// wenn wirklich jemand vorn liegt, nicht bei 0 : 0 am Anfang.
+    private func leads(_ player: Int) -> Bool {
+        style.isNeon && total(for: player) > 0 && place(of: player) == 0
+            && (0..<playerCount).contains { place(of: $0) > 0 }
+    }
+
+    /// Platzziffer: klassisch eine gefüllte Medaille, im Neon-Theme ein
+    /// leuchtender Ring in der Farbe des Platzes.
+    @ViewBuilder
+    private func rankBadge(_ rank: Int) -> some View {
+        let color = style.rankColor(rank)
+        if style.isNeon {
+            Text("\(rank + 1)")
+                .font(.caption.bold())
+                .foregroundStyle(color)
+                .frame(width: 26, height: 26)
+                .overlay(Circle().strokeBorder(color, lineWidth: 2))
+                .neonGlow(color, radius: 5)
+        } else {
+            Text("\(rank + 1)")
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(color, in: Circle())
+        }
+    }
+
+    @ViewBuilder
+    private func minusSymbol(enabled: Bool) -> some View {
+        if style.isNeon {
+            Image(systemName: "minus")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(enabled ? style.minus : style.disabled)
+                .frame(width: 38, height: 38)
+                .overlay(Circle().strokeBorder(enabled ? style.minus : style.disabled, lineWidth: 2))
+                .neonGlow(style.accent, radius: 5, isOn: enabled)
+                .contentShape(Circle())
+        } else {
+            Image(systemName: "minus.circle.fill")
+                .font(.title)
+                .foregroundStyle(enabled ? AppTheme.gold : Color.secondary.opacity(0.35))
+        }
+    }
+
+    @ViewBuilder
+    private var plusSymbol: some View {
+        if style.isNeon {
+            Image(systemName: "plus")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(style.onAccent(classic: .white))
+                .frame(width: 38, height: 38)
+                .background(style.accent, in: Circle())
+                .neonGlow(style.accent, radius: 7)
+        } else {
+            Image(systemName: "plus.circle.fill")
+                .font(.title)
+                .foregroundStyle(AppTheme.gold)
+        }
     }
 
     /// Hinweis, solange keine Nebenwertung läuft – man kann sie mitten in der
@@ -312,33 +428,26 @@ struct MinigolfScoringView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "trophy.fill")
-                    .foregroundStyle(AppTheme.gold)
+                    .foregroundStyle(style.isNeon ? style.highlight : AppTheme.gold)
+                    .neonGlow(style.highlight, radius: 5, isOn: style.isNeon)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Wettkampf dazunehmen")
                         .font(.subheadline.bold())
+                        .foregroundStyle(style.primaryText)
                     Text("Serie, Asse, Bahnenduell – zählt rückwirkend ab Bahn 1.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(style.secondaryText)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption.bold())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(style.secondaryText)
             }
             .padding(12)
-            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 14))
+            .themedCard(style, cornerRadius: 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private func rankColor(_ rank: Int) -> Color {
-        switch rank {
-        case 0: return Color(red: 0.85, green: 0.65, blue: 0.1)
-        case 1: return .gray
-        case 2: return Color(red: 0.72, green: 0.45, blue: 0.2)
-        default: return .secondary
-        }
     }
 
     private var bottomNav: some View {
@@ -349,9 +458,10 @@ struct MinigolfScoringView: View {
             } label: {
                 Label("Zurück", systemImage: "chevron.left")
                     .font(.subheadline.bold())
+                    .foregroundStyle(style.primaryText)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 12))
+                    .themedCard(style, cornerRadius: 12)
             }
             .disabled(currentHole == 0)
             .opacity(currentHole == 0 ? 0.3 : 1)
@@ -370,8 +480,9 @@ struct MinigolfScoringView: View {
                     .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(AppTheme.gold, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.white)
+                    .background(style.accent, in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(style.onAccent(classic: .white))
+                    .neonGlow(style.accent, radius: 10, isOn: style.isNeon)
                 }
                 .buttonStyle(.plain)
             } else {
@@ -383,14 +494,15 @@ struct MinigolfScoringView: View {
                         .font(.subheadline.bold())
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(AppTheme.gold, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.white)
+                        .background(style.accent, in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(style.onAccent(classic: .white))
+                        .neonGlow(style.accent, radius: 10, isOn: style.isNeon)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding()
-        .background(AppTheme.bg)
+        .background(style.bg)
     }
 }
 
@@ -409,6 +521,9 @@ struct MinigolfResultsView: View {
     /// einer Anlage aus dem Verzeichnis gespielt wird.
     var offersRoundStats = false
     @Environment(\.dismiss) private var dismiss
+    /// Theme der Anlage; aus dem Verlauf heraus geöffnet immer klassisch.
+    @Environment(\.courseTheme) private var courseTheme
+    private var style: CourseThemeStyle { courseTheme.style }
 
     private func total(for player: Int) -> Int {
         scores[player].reduce(0, +)
@@ -456,23 +571,28 @@ struct MinigolfResultsView: View {
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 16)
-                                .background(AppTheme.gold, in: RoundedRectangle(cornerRadius: 14))
-                                .foregroundStyle(.white)
+                                .background(style.accent, in: RoundedRectangle(cornerRadius: 14))
+                                .foregroundStyle(style.onAccent(classic: .white))
+                                .neonGlow(style.accent, radius: 12, isOn: style.isNeon)
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding()
             }
-            .appBackground()
+            .background(style.bg.ignoresSafeArea())
             .navigationTitle("Ergebnis")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationBar(style)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Fertig") {
                         Haptics.tap()
                         dismiss()
                     }
+                    // Klassisch dasselbe Gold wie die Leiste; `.tint` allein
+                    // erreicht den Knopf in der Leiste nicht.
+                    .foregroundStyle(style.tint)
                 }
             }
         }
@@ -483,25 +603,46 @@ struct MinigolfResultsView: View {
             ForEach(Array(ranked.enumerated()), id: \.offset) { row, entry in
                 let place = entry.place
                 HStack(spacing: 12) {
-                    Text(medal(for: place))
-                        .font(place < 3 ? .title2 : .body)
+                    placeMark(place)
                         .frame(width: 36)
                     Text(entry.name).font(.headline)
+                        .foregroundStyle(style.primaryText)
                     Spacer()
                     Text("\(entry.total)")
-                        .font(.headline.bold())
+                        .font(style.isNeon ? .system(.title3, design: .rounded).bold() : .headline.bold())
                         .monospacedDigit()
-                        .foregroundStyle(place == 0 ? Color(red: 0.85, green: 0.65, blue: 0.1) : .primary)
-                    Text("Schl.").font(.caption).foregroundStyle(.secondary)
+                        .foregroundStyle(place == 0 ? AnyShapeStyle(style.winner) : style.primaryText)
+                        .neonGlow(style.winner, radius: 6, isOn: style.isNeon && place == 0)
+                    Text("Schl.").font(.caption).foregroundStyle(style.secondaryText)
                 }
                 .padding(.vertical, 10)
                 .padding(.horizontal, 12)
                 if row < ranked.count - 1 {
-                    Divider().padding(.leading, 60)
+                    Divider()
+                        .overlay(style.isNeon ? style.cardBorder : nil)
+                        .padding(.leading, 60)
                 }
             }
         }
-        .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 14))
+        .themedCard(style, cornerRadius: 14)
+    }
+
+    /// Klassisch Medaillen, im Neon-Theme leuchtende Ringe wie auf der
+    /// Zählkarte – Emojis leuchten nicht.
+    @ViewBuilder
+    private func placeMark(_ place: Int) -> some View {
+        if style.isNeon {
+            let color = style.rankColor(place)
+            Text("\(place + 1)")
+                .font(.subheadline.bold())
+                .foregroundStyle(color)
+                .frame(width: 30, height: 30)
+                .overlay(Circle().strokeBorder(color, lineWidth: 2))
+                .neonGlow(color, radius: 6)
+        } else {
+            Text(medal(for: place))
+                .font(place < 3 ? .title2 : .body)
+        }
     }
 
     private func medal(for place: Int) -> String {
@@ -516,6 +657,7 @@ struct MinigolfResultsView: View {
     private var scorecardTable: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Scorecard").font(.headline)
+                .foregroundStyle(style.primaryText)
             ScrollView(.horizontal, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
@@ -546,8 +688,10 @@ struct MinigolfResultsView: View {
                                 let s = scores[entry.index][h]
                                 Text(s == 0 ? "–" : "\(s)")
                                     .frame(width: 28)
-                                    .font(.caption)
-                                    .foregroundStyle(s == 1 ? AppTheme.gold : (s == 0 ? .secondary : .primary))
+                                    .font(s == 1 && style.isNeon ? .caption.bold() : .caption)
+                                    .foregroundStyle(s == 1 ? AnyShapeStyle(style.ace)
+                                                     : (s == 0 ? style.secondaryText : style.primaryText))
+                                    .neonGlow(style.ace, radius: 4, isOn: style.isNeon && s == 1)
                             }
                             Text("\(entry.total)")
                                 .frame(width: 36, alignment: .trailing)
@@ -558,7 +702,7 @@ struct MinigolfResultsView: View {
                 }
                 .padding(12)
             }
-            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 14))
+            .themedCard(style, cornerRadius: 14)
         }
     }
 }

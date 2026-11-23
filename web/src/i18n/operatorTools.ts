@@ -5,8 +5,9 @@
  */
 import type { PrintItem } from "@/lib/printItems";
 import type { OperatorLang } from "./operator";
+import type { CourseTheme } from "@/lib/courseThemes";
 
-export type CourseTab = "stats" | "sign" | "ads" | "print";
+export type CourseTab = "stats" | "sign" | "ads" | "print" | "look";
 
 export interface FormCopy {
   contact: string;
@@ -126,6 +127,26 @@ export interface PrintCopy {
   writeDirectly: (email: string) => string;
 }
 
+/** Reiter „Erscheinungsbild“: Theme der Zählkarte (lib/courseThemes.ts). */
+export interface LookCopy {
+  title: string;
+  intro: string;
+  choose: string;
+  themes: Record<CourseTheme, { name: string; text: string }>;
+  active: string;
+  preview: string;
+  previewTitle: (hole: number, holes: number) => string;
+  previewTotal: (n: number) => string;
+  previewBack: string;
+  previewNext: string;
+  note: string;
+  save: string;
+  saving: string;
+  saved: string;
+  failed: string;
+  tryIt: string;
+}
+
 export interface OperatorToolsCopy {
   tabs: Record<CourseTab, string>;
   tabsLabel: string;
@@ -133,14 +154,16 @@ export interface OperatorToolsCopy {
   sign: SignCopy;
   ads: AdsCopy;
   print: PrintCopy;
+  look: LookCopy;
   titleSign: string;
   titleAds: string;
   titlePrint: string;
+  titleLook: string;
   toSign: string;
 }
 
 const de: OperatorToolsCopy = {
-  tabs: { stats: "Statistik", sign: "Aushang", ads: "Werbung", print: "Werbemittel" },
+  tabs: { stats: "Statistik", sign: "Aushang", ads: "Werbung", print: "Werbemittel", look: "Erscheinungsbild" },
   tabsLabel: "Bereiche dieses Platzes",
   form: {
     contact: "Kontakt",
@@ -289,14 +312,36 @@ const de: OperatorToolsCopy = {
     another: "Noch etwas anfragen",
     writeDirectly: (email) => `Bitte schreib uns direkt an ${email}.`,
   },
+  look: {
+    title: "Erscheinungsbild der Zählkarte",
+    intro: "So sehen deine Gäste die Zählkarte – im Browser unter play.golftrack.app, in der App und im App Clip. Regeln, Hinweise und Statistik bleiben, wie sie sind.",
+    choose: "Theme wählen",
+    themes: {
+      classic: { name: "Klassisch", text: "Grün und Gold wie GolfTrack. Passt zu jeder Anlage." },
+      neon: { name: "Schwarzlicht", text: "Neon auf Schwarz für UV- und Schwarzlichthallen. Blendet im Dunkeln nicht." },
+    },
+    active: "Aktiv bei deinen Gästen",
+    preview: "Vorschau",
+    previewTitle: (hole, holes) => `Bahn ${hole} / ${holes}`,
+    previewTotal: (n) => `Gesamt: ${n}`,
+    previewBack: "‹ Zurück",
+    previewNext: "Weiter ›",
+    note: "Im Browser gilt das Theme sofort. App und App Clip zeigen es ab ihrem nächsten Update.",
+    save: "Speichern",
+    saving: "Speichert …",
+    saved: "Gespeichert.",
+    failed: "Speichern hat nicht geklappt. Bitte versuch es noch einmal.",
+    tryIt: "Zählkarte ansehen",
+  },
   titleSign: "Aushang · GolfTrack für Betreiber",
   titleAds: "Werbung · GolfTrack für Betreiber",
   titlePrint: "Werbemittel · GolfTrack für Betreiber",
+  titleLook: "Erscheinungsbild · GolfTrack für Betreiber",
   toSign: "Aushang herunterladen",
 };
 
 const en: OperatorToolsCopy = {
-  tabs: { stats: "Statistics", sign: "Sign", ads: "Advertising", print: "Print" },
+  tabs: { stats: "Statistics", sign: "Sign", ads: "Advertising", print: "Print", look: "Appearance" },
   tabsLabel: "Sections for this course",
   form: {
     contact: "Contact",
@@ -442,9 +487,31 @@ const en: OperatorToolsCopy = {
     another: "Request something else",
     writeDirectly: (email) => `Please write to us directly at ${email}.`,
   },
+  look: {
+    title: "Scorecard appearance",
+    intro: "How your guests see the scorecard – in the browser at play.golftrack.app, in the app and in the App Clip. Rules, notes and statistics stay as they are.",
+    choose: "Choose a theme",
+    themes: {
+      classic: { name: "Classic", text: "Green and gold like GolfTrack. Suits any venue." },
+      neon: { name: "Blacklight", text: "Neon on black for UV and blacklight halls. Doesn't dazzle in the dark." },
+    },
+    active: "Live for your guests",
+    preview: "Preview",
+    previewTitle: (hole, holes) => `Hole ${hole} / ${holes}`,
+    previewTotal: (n) => `Total: ${n}`,
+    previewBack: "‹ Back",
+    previewNext: "Next ›",
+    note: "The theme applies in the browser right away. The app and App Clip show it from their next update.",
+    save: "Save",
+    saving: "Saving …",
+    saved: "Saved.",
+    failed: "Saving didn't work. Please try again.",
+    tryIt: "Open the scorecard",
+  },
   titleSign: "Sign · GolfTrack for operators",
   titleAds: "Advertising · GolfTrack for operators",
   titlePrint: "Print materials · GolfTrack for operators",
+  titleLook: "Appearance · GolfTrack for operators",
   toSign: "Download the sign",
 };
 

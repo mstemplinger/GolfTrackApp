@@ -466,80 +466,91 @@ struct HoleScoringView: View {
     // MARK: - Hole Header
 
     private var holeHeader: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(round.course?.name ?? String(localized: "Runde"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSec)
-                    .lineLimit(1)
-                Text("AKTUELLES LOCH")
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(2.0)
-                    .foregroundStyle(AppTheme.textTer)
+        VStack(alignment: .leading, spacing: 6) {
+            // Platzname über die volle Breite, damit die großen
+            // Pfeil-Knöpfe ihn nicht abschneiden.
+            Text(round.course?.name ?? String(localized: "Runde"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSec)
+                .lineLimit(1)
+
+            HStack(alignment: .holeNumberCenter, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("AKTUELLES LOCH")
+                        .font(.system(size: 9, weight: .semibold))
+                        .tracking(2.0)
+                        .foregroundStyle(AppTheme.textTer)
+                    Text(String(format: "%02d", score.holeNumber))
+                        .font(.system(size: 72, weight: .heavy))
+                        .italic()
+                        .foregroundStyle(AppTheme.gold)
+                        .contentTransition(.numericText())
+                        .animation(.snappy, value: score.holeNumber)
+                        .alignmentGuide(.holeNumberCenter) { $0[VerticalAlignment.center] }
+                        .padding(.top, -6)
+                    HStack(spacing: 6) {
+                        if let hcp = holeHCP {
+                            headerPill { Label("HCP \(hcp)", systemImage: "arrow.up.arrow.down") }
+                        }
+                        if let len = holeLength {
+                            headerPill {
+                                HStack(spacing: 5) {
+                                    if let tee = round.teeColor { TeeDot(tee: tee, size: 8) }
+                                    else { Image(systemName: "ruler") }
+                                    Text(distanceUnit.format(Double(len)))
+                                }
+                            }
+                        } else if let tee = round.teeColor {
+                            headerPill {
+                                HStack(spacing: 5) {
+                                    TeeDot(tee: tee, size: 8)
+                                    Text(tee.displayName)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                // Rechte Spalte: PAR oben, die Pfeile mittig neben der
+                // Lochnummer (gleiche Höhe wie die Ziffern), darunter das
+                // Ergebnis. Das Ergebnis steht in einer Zeile neben den Punkten,
+                // damit der Kopf beim ersten Schlag nicht höher wird.
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("PAR \(par)")
+                        .font(.system(size: 15, weight: .semibold))
+                        .tracking(1.0)
+                        .foregroundStyle(AppTheme.textSec)
+
+                    HStack(spacing: 10) {
+                        navButton("chevron.left", enabled: score.holeNumber > 1, action: onPrevious)
+                            .accessibilityLabel("Vorheriges Loch")
+                        navButton("chevron.right", enabled: score.holeNumber < holeCount, action: onNext)
+                            .accessibilityLabel("Nächstes Loch")
+                    }
                     .padding(.top, 6)
-                Text(String(format: "%02d", score.holeNumber))
-                    .font(.system(size: 72, weight: .heavy))
-                    .italic()
-                    .foregroundStyle(AppTheme.gold)
-                    .contentTransition(.numericText())
-                    .animation(.snappy, value: score.holeNumber)
-                    .padding(.top, -6)
-                HStack(spacing: 6) {
-                    if let hcp = holeHCP {
-                        headerPill { Label("HCP \(hcp)", systemImage: "arrow.up.arrow.down") }
-                    }
-                    if let len = holeLength {
-                        headerPill {
-                            HStack(spacing: 5) {
-                                if let tee = round.teeColor { TeeDot(tee: tee, size: 8) }
-                                else { Image(systemName: "ruler") }
-                                Text(distanceUnit.format(Double(len)))
+                    .alignmentGuide(.holeNumberCenter) { $0[VerticalAlignment.center] }
+
+                    // Badge und Punkte erst, wenn ein Schlag eingetragen ist —
+                    // sonst stünde dort eine Bewertung für ein ungespieltes Loch.
+                    if hasScore {
+                        HStack(spacing: 8) {
+                            if gameMode == .stableford {
+                                let pts = GameMode.stablefordPoints(strokes: score.strokes, par: par)
+                                Text("\(pts) Pkt")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(pts >= 3 ? AppTheme.gold : pts == 0 ? AppTheme.textTer : .primary)
                             }
+                            Text(scoreName)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(scoreColor)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .background(scoreColor.opacity(0.15), in: Capsule())
+                                .animation(.easeInOut(duration: 0.2), value: diff)
                         }
-                    } else if let tee = round.teeColor {
-                        headerPill {
-                            HStack(spacing: 5) {
-                                TeeDot(tee: tee, size: 8)
-                                Text(tee.displayName)
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            VStack(alignment: .trailing, spacing: 10) {
-                HStack(spacing: 6) {
-                    navButton("chevron.left", enabled: score.holeNumber > 1, action: onPrevious)
-                        .accessibilityLabel("Vorheriges Loch")
-                    navButton("chevron.right", enabled: score.holeNumber < holeCount, action: onNext)
-                        .accessibilityLabel("Nächstes Loch")
-                }
-                .padding(.top, 2)
-
-                Text("PAR \(par)")
-                    .font(.system(size: 15, weight: .semibold))
-                    .tracking(1.0)
-                    .foregroundStyle(AppTheme.textSec)
-                    .padding(.top, 8)
-
-                // Badge und Punkte erst, wenn ein Schlag eingetragen ist —
-                // sonst stünde dort eine Bewertung für ein ungespieltes Loch.
-                if hasScore {
-                    Text(scoreName)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(scoreColor)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .background(scoreColor.opacity(0.15), in: Capsule())
-                        .animation(.easeInOut(duration: 0.2), value: diff)
-
-                    if gameMode == .stableford {
-                        let pts = GameMode.stablefordPoints(strokes: score.strokes, par: par)
-                        Text("\(pts) Pkt")
-                            .font(.caption.bold())
-                            .foregroundStyle(pts >= 3 ? AppTheme.gold : pts == 0 ? AppTheme.textTer : .primary)
+                        .padding(.top, 10)
                     }
                 }
             }
@@ -556,13 +567,16 @@ struct HoleScoringView: View {
             .background(AppTheme.cardAlt, in: Capsule())
     }
 
+    /// Pfeil-Knopf zum Lochwechsel — etwa so hoch wie die Ziffern der
+    /// Lochnummer (72 pt Schrift ≈ 51 pt Ziffernhöhe).
     private func navButton(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(enabled ? AppTheme.gold : AppTheme.textTer)
-                .frame(width: 34, height: 34)
+                .frame(width: 50, height: 50)
                 .background(AppTheme.card, in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -1508,4 +1522,15 @@ private struct ClubPickerSheet: View {
         holeScore.shots.append(shot)
         context.insert(shot)
     }
+}
+
+// MARK: - Ausrichtung Lochnummer
+
+private extension VerticalAlignment {
+    /// Vertikale Mitte der großen Lochnummer im Kopf — daran richten sich
+    /// die Pfeil-Knöpfe aus, damit sie auf einer Höhe mit den Ziffern sitzen.
+    enum HoleNumberCenter: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    static let holeNumberCenter = VerticalAlignment(HoleNumberCenter.self)
 }

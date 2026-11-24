@@ -43,6 +43,7 @@ export default async function OperatorDetailPage({ params }: PageProps<"/admin/b
             active: op.active,
             lang: op.lang,
             permissions: op.permissions,
+            features: op.features,
             courses: op.courses,
           }}
           courses={courses

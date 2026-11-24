@@ -154,6 +154,7 @@ struct ScorecardView: View {
                 Haptics.celebrate()
                 round.isComplete = true
                 lobby.roundFinished(round)
+                CoursePresenceService.shared.roundEnded(round)
                 wc.finishRound()
                 tracking.stop()
                 // Nur zur Bestenliste zählen wenn alle Löcher mit mindestens 1 Schlag belegt sind
@@ -364,12 +365,16 @@ struct ScorecardView: View {
             wc.updateStrokes(strokes: strokes, currentHoleIndex: newIndex)
             scheduleRoundInactivityReminder()
             tracking.setCurrentHole(newIndex + 1)
+            CoursePresenceService.shared.holeChanged(
+                round: round, hole: sortedScores[safe: newIndex]?.holeNumber ?? newIndex + 1)
         }
         .onChange(of: round.totalStrokes) { _, _ in
             let strokes = sortedScores.map(\.strokes)
             wc.updateStrokes(strokes: strokes, currentHoleIndex: currentIndex)
             scheduleRoundInactivityReminder()
         }
+        // „Auf dem Platz“: Frage je Platz, Nachrichten des Clubs, Lebenszeichen
+        .coursePresence(round: round, hole: currentScore?.holeNumber ?? currentIndex + 1)
     }
 
     // MARK: - Lobby

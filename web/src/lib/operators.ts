@@ -16,15 +16,26 @@ import { ensureSchema } from "./migrations";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
-import { isSection, type OperatorSection } from "./sections";
+import { isFeature, isSection, type OperatorFeature, type OperatorSection } from "./sections";
 
-export { ALL_SECTIONS, OPERATOR_SECTIONS, isSection, type OperatorSection } from "./sections";
+export {
+  ALL_FEATURES,
+  ALL_SECTIONS,
+  OPERATOR_FEATURES,
+  OPERATOR_SECTIONS,
+  isFeature,
+  isSection,
+  type OperatorFeature,
+  type OperatorSection,
+} from "./sections";
 
 export interface Operator {
   id: string;
   name: string;
   email: string;
   permissions: OperatorSection[];
+  /** Freigegebene Zusatzfunktionen (gleiche Spalte wie `permissions`). */
+  features: OperatorFeature[];
   active: boolean;
   notes: string;
   /** Sprache der Zugangsmails und Vorgabe fürs Portal. */
@@ -40,6 +51,10 @@ export const operatorInputSchema = z.object({
   email: z.string().trim().toLowerCase().email("email_invalid").max(200),
   notes: z.string().trim().max(2000).default(""),
   permissions: z.array(z.string()).transform((list) => list.filter(isSection)),
+  features: z
+    .array(z.string())
+    .default([])
+    .transform((list) => list.filter(isFeature)),
   courses: z.array(z.string().trim().min(1).max(200)).max(200),
   active: z.boolean().default(true),
   lang: z.enum(["de", "en"]).default("de"),
@@ -98,6 +113,7 @@ function mapRow(r: Row): Operator {
     name: r.name,
     email: r.email,
     permissions: (r.permissions ?? []).filter(isSection),
+    features: (r.permissions ?? []).filter(isFeature),
     active: Boolean(r.active),
     notes: r.notes ?? "",
     lang: r.lang === "en" ? "en" : "de",
@@ -162,7 +178,15 @@ export async function createOperator(input: OperatorInput, password: string): Pr
   const row = await queryOne<{ id: string }>(
     `INSERT INTO operators (name, email, password_hash, permissions, active, notes, lang)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [input.name, input.email, await hashPassword(password), input.permissions, input.active, input.notes, input.lang],
+    [
+      input.name,
+      input.email,
+      await hashPassword(password),
+      [...input.permissions, ...input.features],
+      input.active,
+      input.notes,
+      input.lang,
+    ],
   );
   const id = String(row!.id);
   await setCourses(id, input.courses);
@@ -175,7 +199,7 @@ export async function updateOperator(id: string, input: OperatorInput): Promise<
   if (taken) return { status: "email_taken" };
   await query(
     `UPDATE operators SET name = $2, email = $3, permissions = $4, active = $5, notes = $6, lang = $7 WHERE id = $1`,
-    [id, input.name, input.email, input.permissions, input.active, input.notes, input.lang],
+    [id, input.name, input.email, [...input.permissions, ...input.features], input.active, input.notes, input.lang],
   );
   await setCourses(id, input.courses);
   return { status: "ok", id };

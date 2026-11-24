@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { ALL_SECTIONS, OPERATOR_SECTIONS, type OperatorSection } from "@/lib/sections";
+import {
+  ALL_SECTIONS,
+  OPERATOR_FEATURES,
+  OPERATOR_SECTIONS,
+  type OperatorFeature,
+  type OperatorSection,
+} from "@/lib/sections";
 import { saveOperator, type SaveState } from "./actions";
 import { PasswordNotice } from "./PasswordNotice";
 
@@ -21,6 +27,8 @@ interface Initial {
   active: boolean;
   lang: "de" | "en";
   permissions: OperatorSection[];
+  /** Zusatzfunktionen – bei neuen Konten bewusst aus, sie werden einzeln freigegeben. */
+  features: OperatorFeature[];
   courses: string[];
 }
 
@@ -31,6 +39,7 @@ const EMPTY: Initial = {
   active: true,
   lang: "de",
   permissions: ALL_SECTIONS,
+  features: [],
   courses: [],
 };
 
@@ -231,6 +240,33 @@ export function OperatorForm({
               <span>
                 <span className="block text-sm">{s.label}</span>
                 <span className="block text-xs text-cream/45">{s.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-cream/55">Zusatzfunktionen</h2>
+        <p className="mt-1 text-sm text-cream/50">
+          Einzeln freigeben. Der Betreiber schaltet sie danach je Platz selbst ein.
+        </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {OPERATOR_FEATURES.map((f) => (
+            <label
+              key={f.id}
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-3.5 transition-colors hover:border-white/20"
+            >
+              <input
+                type="checkbox"
+                name="features"
+                value={f.id}
+                defaultChecked={initial.features.includes(f.id)}
+                className="mt-0.5 h-4 w-4 accent-[#c9a035]"
+              />
+              <span>
+                <span className="block text-sm">{f.label}</span>
+                <span className="block text-xs text-cream/45">{f.hint}</span>
               </span>
             </label>
           ))}

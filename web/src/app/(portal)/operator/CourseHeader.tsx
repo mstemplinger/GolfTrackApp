@@ -2,9 +2,12 @@ import Link from "next/link";
 import type { OperatorCopy } from "@/i18n/operator";
 import type { CourseTab, OperatorToolsCopy } from "@/i18n/operatorTools";
 import type { CourseRecord } from "@/lib/courses";
+import { currentOperator } from "@/lib/operatorAuth";
 
 const TABS: { id: CourseTab; path: string }[] = [
   { id: "stats", path: "" },
+  // Wer gerade spielt + Nachrichten – nur mit Freigabe im Adminpanel.
+  { id: "players", path: "/players" },
   { id: "sign", path: "/sign" },
   { id: "ads", path: "/ads" },
   { id: "print", path: "/print" },
@@ -16,6 +19,8 @@ const TABS: { id: CourseTab; path: string }[] = [
 
 /** Reiter, die es nur bei Minigolfanlagen gibt. */
 const MINIGOLF_ONLY: CourseTab[] = ["rules", "look"];
+/** Reiter, die das Adminpanel dem Konto erst freigeben muss. */
+const NEEDS_FEATURE: Partial<Record<CourseTab, "auf-dem-platz">> = { players: "auf-dem-platz" };
 
 /**
  * Kopf jeder Platzseite im Portal: Zurück-Link (nur bei mehreren Plätzen),
@@ -25,7 +30,7 @@ const MINIGOLF_ONLY: CourseTab[] = ["rules", "look"];
  * Subdomain schreibt der Proxy die Adresse um, und Server und Browser sähen
  * sonst verschiedene Pfade.
  */
-export function CourseHeader({
+export async function CourseHeader({
   course,
   active,
   showBack,
@@ -41,6 +46,13 @@ export function CourseHeader({
   /** Rechts neben dem Namen, z. B. die Zeitraumwahl der Statistik. */
   aside?: React.ReactNode;
 }) {
+  // Liest das Konto selbst, damit nicht jede Seite die Freigaben durchreichen muss.
+  const features = (await currentOperator())?.features ?? [];
+  const tabs = TABS.filter(
+    (tab) =>
+      (!MINIGOLF_ONLY.includes(tab.id) || course.kind === "minigolf") &&
+      (!NEEDS_FEATURE[tab.id] || features.includes(NEEDS_FEATURE[tab.id]!)),
+  );
   return (
     <>
       {showBack ? (
@@ -65,7 +77,7 @@ export function CourseHeader({
       {/* Am Handy seitlich wischbar statt umgebrochen – vier Reiter passen nicht immer in eine Zeile. */}
       <nav aria-label={tools.tabsLabel} className="-mx-5 mt-8 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
         <ul className="flex min-w-max gap-1 border-b border-white/10">
-          {TABS.filter((tab) => !MINIGOLF_ONLY.includes(tab.id) || course.kind === "minigolf").map((tab) => {
+          {tabs.map((tab) => {
             const current = tab.id === active;
             return (
               <li key={tab.id}>

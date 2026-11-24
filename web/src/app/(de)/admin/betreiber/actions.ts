@@ -51,6 +51,7 @@ function readInput(formData: FormData) {
     email: formData.get("email") ?? "",
     notes: formData.get("notes") ?? "",
     permissions: formData.getAll("permissions").map(String),
+    features: formData.getAll("features").map(String),
     courses: formData.getAll("courses").map(String),
     active: formData.get("active") === "on",
     lang: formData.get("lang") === "en" ? "en" : "de",

@@ -121,6 +121,46 @@
         }
       }
     },
+    "%@ möchte sehen, wer gerade auf dem Platz ist. Der Club sieht deinen Namen und dein aktuelles Loch, solange die Runde läuft, und kann dir Nachrichten zum Spielbetrieb schicken (z. B. Gewitterwarnung, Platzsperrung). Mitspieler erscheinen nur als Anzahl. Ändern kannst du das jederzeit in den Einstellungen." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ chce vidět, kdo je právě na hřišti. Klub vidí tvé jméno a aktuální jamku, dokud kolo probíhá, a může ti posílat zprávy o provozu hřiště (např. varování před bouřkou, uzavření hřiště). Spoluhráči se zobrazují jen jako počet. Změnit to můžeš kdykoli v Nastavení."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ would like to see who is out on the course right now. The club sees your name and your current hole while your round is in progress and can send you messages about course operations (e.g. thunderstorm warnings, course closures). Playing partners only appear as a number. You can change this at any time in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ quiere ver quién está ahora mismo en el campo. El club ve tu nombre y tu hoyo actual mientras dure la vuelta y puede enviarte mensajes sobre el funcionamiento del campo (p. ej., aviso de tormenta, cierre del campo). Los compañeros de juego solo aparecen como número. Puedes cambiarlo cuando quieras en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aimerait savoir qui est actuellement sur le parcours. Le club voit ton nom et ton trou actuel pendant la partie et peut t'envoyer des messages sur le fonctionnement du parcours (p. ex. alerte orage, fermeture du parcours). Tes partenaires de jeu n'apparaissent que sous forme de nombre. Tu peux modifier ce choix à tout moment dans les Réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vorrebbe sapere chi è in campo in questo momento. Il circolo vede il tuo nome e la tua buca attuale finché dura il giro e può inviarti messaggi sull'attività del campo (ad es. allerta temporale, chiusura del campo). I compagni di gioco compaiono solo come numero. Puoi cambiare questa scelta in qualsiasi momento nelle Impostazioni."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ chce widzieć, kto jest teraz na polu. Klub widzi twoje imię i aktualny dołek, dopóki trwa runda, i może wysyłać ci wiadomości dotyczące funkcjonowania pola (np. ostrzeżenie przed burzą, zamknięcie pola). Współgracze są widoczni tylko jako liczba. Możesz to zmienić w każdej chwili w Ustawieniach."
+          }
+        }
+      }
+    },
     "%lld von %lld Freunden" : {
       "localizations" : {
         "de" : {
@@ -1901,6 +1941,86 @@
         }
       }
     },
+    "Für den Golfclub sichtbar sein?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazovat se golfovému klubu?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be visible to the golf club?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ser visible para el club de golf?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Être visible pour le club de golf ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essere visibile al circolo di golf?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Być widocznym dla klubu golfowego?"
+          }
+        }
+      }
+    },
+    "Für Golfclubs sichtbar" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viditelnost pro golfové kluby"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible to golf clubs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible para clubes de golf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible pour les clubs de golf"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibile ai circoli di golf"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widoczność dla klubów golfowych"
+          }
+        }
+      }
+    },
     "Gemeinsam genauer" : {
       "localizations" : {
         "cs" : {
@@ -1983,6 +2103,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hotovo! Dárek je na cestě – podívej se sem o něco později."
+          }
+        }
+      }
+    },
+    "Gesendet um %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesláno: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent at %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviato: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłano: %@"
           }
         }
       }
@@ -2611,6 +2771,46 @@
         }
       }
     },
+    "Nachricht von %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zpráva od %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggio da %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiadomość od %@"
+          }
+        }
+      }
+    },
     "Nicht teilen" : {
       "localizations" : {
         "cs" : {
@@ -3017,6 +3217,46 @@
         }
       }
     },
+    "Sichtbar sein" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit mě"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be visible"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser visible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Être visible"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essere visibile"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż mnie"
+          }
+        }
+      }
+    },
     "Spielzeit vorbei" : {
       "localizations" : {
         "cs" : {
@@ -3305,6 +3545,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pozval tě kamarád?"
+          }
+        }
+      }
+    },
+    "Während deiner Runde sieht der Club deinen Namen und dein aktuelles Loch und kann dir Nachrichten zum Spielbetrieb schicken. Mitspieler erscheinen nur als Anzahl. Nach der Runde endet die Anzeige; ausgeschaltet bist du sofort nicht mehr sichtbar." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Během tvého kola klub vidí tvé jméno a aktuální jamku a může ti posílat zprávy o provozu hřiště. Spoluhráči se zobrazují jen jako počet. Zobrazení končí s koncem kola; po vypnutí přestaneš být viditelný okamžitě."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "During your round, the club sees your name and your current hole and can send you messages about course operations. Playing partners only appear as a number. The display ends after the round; once switched off, you are no longer visible right away."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durante tu vuelta, el club ve tu nombre y tu hoyo actual y puede enviarte mensajes sobre el funcionamiento del campo. Los compañeros de juego solo aparecen como número. La visualización termina al acabar la vuelta; si lo desactivas, dejas de ser visible al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant ta partie, le club voit ton nom et ton trou actuel et peut t'envoyer des messages sur le fonctionnement du parcours. Tes partenaires de jeu n'apparaissent que sous forme de nombre. L'affichage prend fin après la partie ; une fois désactivé, tu n'es plus visible immédiatement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durante il giro il circolo vede il tuo nome e la tua buca attuale e può inviarti messaggi sull'attività del campo. I compagni di gioco compaiono solo come numero. La visualizzazione termina con il giro; se la disattivi, non sei più visibile all'istante."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podczas twojej rundy klub widzi twoje imię i aktualny dołek i może wysyłać ci wiadomości dotyczące funkcjonowania pola. Współgracze są widoczni tylko jako liczba. Wyświetlanie kończy się po rundzie; po wyłączeniu od razu przestajesz być widoczny."
           }
         }
       }

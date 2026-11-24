@@ -7,7 +7,7 @@ import type { PrintItem } from "@/lib/printItems";
 import type { OperatorLang } from "./operator";
 import type { CourseTheme } from "@/lib/courseThemes";
 
-export type CourseTab = "stats" | "sign" | "ads" | "print" | "rules" | "look";
+export type CourseTab = "stats" | "players" | "sign" | "ads" | "print" | "rules" | "look";
 
 export interface FormCopy {
   contact: string;
@@ -208,7 +208,7 @@ export interface OperatorToolsCopy {
 }
 
 const de: OperatorToolsCopy = {
-  tabs: { stats: "Statistik", sign: "Aushang", ads: "Werbung", print: "Werbemittel", rules: "Spielregeln", look: "Erscheinungsbild" },
+  tabs: { stats: "Statistik", players: "Auf dem Platz", sign: "Aushang", ads: "Werbung", print: "Werbemittel", rules: "Spielregeln", look: "Erscheinungsbild" },
   tabsLabel: "Bereiche dieses Platzes",
   form: {
     contact: "Kontakt",
@@ -430,7 +430,7 @@ const de: OperatorToolsCopy = {
 };
 
 const en: OperatorToolsCopy = {
-  tabs: { stats: "Statistics", sign: "Sign", ads: "Advertising", print: "Print", rules: "Game rules", look: "Appearance" },
+  tabs: { stats: "Statistics", players: "On course", sign: "Sign", ads: "Advertising", print: "Print", rules: "Game rules", look: "Appearance" },
   tabsLabel: "Sections for this course",
   form: {
     contact: "Contact",

@@ -1099,6 +1099,7 @@ struct HomeView: View {
                 Haptics.warning()
                 if let r = roundToDelete {
                     GolfLiveActivityManager.endRound()
+                    CoursePresenceService.shared.roundEnded(r)
                     context.delete(r)
                     roundToDelete = nil
                 }
@@ -1114,7 +1115,10 @@ struct HomeView: View {
             Button("Alle löschen", role: .destructive) {
                 Haptics.warning()
                 GolfLiveActivityManager.endRound()
-                for r in incompleteRounds { context.delete(r) }
+                for r in incompleteRounds {
+                    CoursePresenceService.shared.roundEnded(r)
+                    context.delete(r)
+                }
             }
             Button("Abbrechen", role: .cancel) {
                 Haptics.tap()

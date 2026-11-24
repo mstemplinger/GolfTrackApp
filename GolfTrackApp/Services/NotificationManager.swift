@@ -208,6 +208,18 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        // Nachricht eines Golfclubs („Auf dem Platz“): Das Banner reicht – als
+        // gesehen merken, damit die Scorekarte sie nicht noch einmal zeigt.
+        // Lief sie dort schon als Alert, nur still in die Mitteilungszentrale.
+        if let messageID = CoursePresenceService.presenceMessageID(in: notification.request.content.userInfo) {
+            DispatchQueue.main.async {
+                let showBanner = MainActor.assumeIsolated {
+                    CoursePresenceService.shared.takeOverForegroundPush(messageID)
+                }
+                completionHandler(showBanner ? [.banner, .list, .sound] : [.list])
+            }
+            return
+        }
         completionHandler([.banner, .list, .sound])
     }
 
@@ -218,7 +230,11 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
     ) {
         let info = response.notification.request.content.userInfo
         let url = (info[NotificationPayload.deepLinkKey] as? String).flatMap(URL.init(string:))
+        let presenceMessageID = CoursePresenceService.presenceMessageID(in: info)
         DispatchQueue.main.async {
+            if let presenceMessageID {
+                MainActor.assumeIsolated { CoursePresenceService.shared.markMessageSeen(presenceMessageID) }
+            }
             if let url {
                 NotificationCenter.default.post(name: .openCourseFromNotification, object: url)
             }

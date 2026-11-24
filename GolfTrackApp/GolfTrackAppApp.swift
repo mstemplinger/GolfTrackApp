@@ -12,6 +12,7 @@ import GameKit
 @main
 struct GolfTrackAppApp: App {
 
+    @UIApplicationDelegateAdaptor(GolfTrackAppDelegate.self) private var appDelegate
     @StateObject private var subscriptionManager = SubscriptionManager()
 
     /// Ein Container für Oberfläche und Live-Activity-Knopf: Der Schlag, den
@@ -65,4 +66,26 @@ struct GolfTrackAppApp: App {
         }
         .modelContainer(Self.sharedContainer)
     }
+}
+
+/// Nur für den Push-Token („Auf dem Platz“, `CoursePresenceService`) – alles
+/// andere läuft über SwiftUI.
+final class GolfTrackAppDelegate: NSObject, UIApplicationDelegate {
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        CoursePresenceService.shared.registerForPushIfConsented()
+        return true
+    }
+
+    func application(_ application: UIApplication,
+                     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
+        CoursePresenceService.shared.updatePushToken(hex)
+    }
+
+    /// Kein Token (Simulator ohne Push, keine Verbindung) – dann eben ohne
+    /// Mitteilungen; Nachrichten kommen weiter beim Lebenszeichen an.
+    func application(_ application: UIApplication,
+                     didFailToRegisterForRemoteNotificationsWithError error: Error) {}
 }

@@ -351,6 +351,40 @@ const STATEMENTS = [
   // vorher stehen muss. Wird ein Konto gelöscht, bleibt die Anzeige stehen.
   `ALTER TABLE ads ADD COLUMN IF NOT EXISTS operator_id uuid REFERENCES operators(id) ON DELETE SET NULL`,
   `CREATE INDEX IF NOT EXISTS ads_operator_idx ON ads (operator_id)`,
+  // „Auf dem Platz“ (`lib/presence.ts`): Der Betreiber schaltet es je Platz
+  // ein (nur mit Freigabe im Adminpanel, Baustein `auf-dem-platz`).
+  `ALTER TABLE courses ADD COLUMN IF NOT EXISTS presence_enabled boolean NOT NULL DEFAULT false`,
+  // Spieler, die in der App ausdrücklich zugestimmt haben, auf diesem Platz
+  // sichtbar zu sein: Name, aktuelles Loch, Push-Token. Mitspieler nur als
+  // Anzahl. Die Zeile verschwindet beim Rundenende, beim Abschalten und
+  // spätestens 12 Stunden nach dem letzten Lebenszeichen.
+  `CREATE TABLE IF NOT EXISTS course_presence (
+     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     course_slug     text NOT NULL,
+     name            text NOT NULL,
+     holes           smallint NOT NULL,
+     hole            smallint NOT NULL DEFAULT 1,
+     companions      smallint NOT NULL DEFAULT 0,
+     push_token      text,
+     push_env        text CHECK (push_env IN ('sandbox', 'production')),
+     lang            text NOT NULL DEFAULT 'de',
+     started_at      timestamptz NOT NULL DEFAULT now(),
+     seen_at         timestamptz NOT NULL DEFAULT now(),
+     messages_until  timestamptz NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS course_presence_course_idx ON course_presence (course_slug, seen_at)`,
+  // Nachrichten des Betreibers an alle auf dem Platz – ohne Empfängerliste,
+  // nur die Zahlen. Nach 30 Tagen weg.
+  `CREATE TABLE IF NOT EXISTS course_messages (
+     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     course_slug  text NOT NULL,
+     operator_id  uuid REFERENCES operators(id) ON DELETE SET NULL,
+     body         text NOT NULL,
+     created_at   timestamptz NOT NULL DEFAULT now(),
+     recipients   integer NOT NULL DEFAULT 0,
+     pushed       integer NOT NULL DEFAULT 0
+   )`,
+  `CREATE INDEX IF NOT EXISTS course_messages_course_idx ON course_messages (course_slug, created_at)`,
 ];
 
 let ready: Promise<void> | null = null;

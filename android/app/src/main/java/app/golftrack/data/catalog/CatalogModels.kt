@@ -72,12 +72,22 @@ data class MinigolfCourseEntry(
     val hints: List<CourseHint> = emptyList(),
     val firstTeeLat: Double? = null,
     val firstTeeLon: Double? = null,
+    /** Hausregel: höchstens so viele Schläge je Bahn, danach zählt es einen mehr (6 → 7). */
+    val maxStrokes: Int? = null,
+    /** Par je Bahn – leer, wenn der Betreiber es nicht für alle Bahnen pflegt. */
+    val pars: List<Int> = emptyList(),
+    /** Spielregeln aus dem Betreiber-Portal. */
+    val rules: MinigolfGameRules = MinigolfGameRules.NONE,
 ) {
     val startCoordinate: LatLon?
         get() = if (firstTeeLat != null && firstTeeLon != null) LatLon(firstTeeLat, firstTeeLon)
         else if (lat != 0.0 || lon != 0.0) LatLon(lat, lon) else null
 
     fun distance(from: LatLon): Double = LatLon(lat, lon).distanceTo(from)
+
+    /** Nur eine vollständige Par-Reihe taugt – eine halbe wäre schlimmer als keine. */
+    val validPars: List<Int> get() = pars.takeIf { it.size == holes && it.all { p -> p > 0 } } ?: emptyList()
+    val validMaxStrokes: Int? get() = maxStrokes?.takeIf { it > 0 }
 }
 
 /** Entfernung als Text wie `formattedDistance` auf iOS. */

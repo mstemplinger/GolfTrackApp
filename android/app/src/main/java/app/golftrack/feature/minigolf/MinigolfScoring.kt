@@ -46,6 +46,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
+import app.golftrack.R
+import app.golftrack.data.catalog.MinigolfGameRules
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -88,16 +106,63 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
     var showChallenges by rememberSaveable { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
 
+    val rules = config.rules
+    val fresh = config.initialScores == null
+    /** Bahnen in Spielreihenfolge (0-basiert) – Startbahn und gesperrte Bahnen eingerechnet. */
+    val order = remember(rules, holeCount, config.startLane) { rules.laneOrder(holeCount, config.startLane) }
+    // Eine frische Runde beginnt an der ersten Bahn der Reihenfolge.
+    LaunchedEffect(Unit) { if (fresh && currentHole == 0 && order.isNotEmpty() && order[0] != 0) currentHole = order[0] }
+    val position = order.indexOf(currentHole).coerceAtLeast(0)
+    val isLastLane = position == order.size - 1
+    /** Höchster Wert des Zählers – mit Hausregel Höchstschläge + 1. */
+    val counterMax = MinigolfGameRules.counterMax(config.maxStrokes)
+
+    // Anonyme Meldung: Antwort vor der ersten Bahn, für jede Runde neu. Fortgesetzte
+    // Runden ohne Antwort gelten als „Nein" – am Ende steht dann der Knopf.
+    val resumed = config.resumedState
+    var consent by rememberSaveable { mutableStateOf(if (fresh) null else (resumed?.consent ?: false)) }
+    var report by rememberSaveable { mutableStateOf(if (resumed?.reported == true) ReportState.DONE else ReportState.IDLE) }
+    var prizeCode by rememberSaveable { mutableStateOf(resumed?.prize?.code) }
+    var prizeText by rememberSaveable { mutableStateOf(resumed?.prize?.text) }
+    val prize = prizeCode?.let { MinigolfPrize(prizeText.orEmpty(), it) }
+    /** Beginn dieser Sitzung – nur bei frischer Runde belastbar für die Dauer. */
+    val sessionStart = rememberSaveable { if (fresh) System.currentTimeMillis() else -1L }
+    /** Beginn der Runde auch über das Fortsetzen hinweg – für die Restspielzeit. */
+    val roundStart = rememberSaveable {
+        if (fresh) System.currentTimeMillis() else resumed?.startedAt?.let { referenceSecondsToMillis(it) } ?: -1L
+    }
+    val asksConsent = config.courseID != null && consent == null
+    val scope = rememberCoroutineScope()
+
     fun total(p: Int) = scores[p].sum()
-    /** Platz eines Spielers, 0 = vorn. Gleich viele Schläge, gleicher Platz. */
-    fun place(p: Int): Int { val own = total(p); return (0 until playerCount).count { total(it) < own } }
+    /** Platz eines Spielers, 0 = vorn. Gleich viele Schläge, gleicher Platz – außer die Anlage wertet Asse. */
+    val places = MinigolfGameRules.places(scores, rules.acesBreakTies)
+    fun place(p: Int): Int = places.getOrElse(p) { 0 }
+
+    /** Anonyme Zusammenfassung an die Anlage – nur mit „Ja" vor Bahn 1 oder per Knopf im Ergebnis. */
+    fun sendReport() {
+        val slug = config.courseID ?: return
+        if (report == ReportState.SENDING || report == ReportState.DONE) return
+        val payload = MinigolfRoundStats.payload(scores, sessionStart.takeIf { it > 0 }) ?: return
+        report = ReportState.SENDING
+        scope.launch {
+            when (val outcome = MinigolfRoundStats.submit(slug, payload)) {
+                is MinigolfRoundStats.Outcome.Accepted -> {
+                    report = ReportState.DONE
+                    outcome.prize?.let { prizeCode = it.code; prizeText = it.text; Haptics.celebrate() }
+                }
+                MinigolfRoundStats.Outcome.Rejected -> report = ReportState.DONE
+                MinigolfRoundStats.Outcome.RetryLater -> report = ReportState.FAILED
+            }
+        }
+    }
 
     fun setScore(p: Int, v: Int) {
         scores = scores.mapIndexed { i, row -> if (i == p) row.mapIndexed { h, s -> if (h == currentHole) v else s } else row }
     }
 
     // Stand bei jeder Änderung sichern – wie onChange(of:) auf iOS.
-    LaunchedEffect(scores, currentHole, challenges) {
+    LaunchedEffect(scores, currentHole, challenges, consent, report, prizeCode) {
         if (finished) return@LaunchedEffect
         MinigolfGameStore.save(
             SavedMinigolfGame(
@@ -105,6 +170,12 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
                 currentHole = currentHole, savedAt = nowReferenceSeconds(),
                 courseName = config.courseName, courseID = config.courseID,
                 challenges = challenges.map { it.raw },
+                maxStrokes = config.maxStrokes, pars = config.pars, rules = config.rules,
+                startLane = config.startLane,
+                roundState = MinigolfRoundState(
+                    consent = consent, reported = report == ReportState.DONE, prize = prize,
+                    startedAt = roundStart.takeIf { it > 0 }?.let { it / 1000.0 - 978_307_200.0 },
+                ),
             ),
         )
     }
@@ -124,6 +195,12 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
         nav.popBackStack()
     }
 
+    // Vollbild-Frage vor der ersten Bahn – ohne Leiste und Zurück-Pfeil.
+    if (asksConsent) {
+        RoundStatsConsentAsk(rules.rewardText) { consent = it }
+        return
+    }
+
     AppScaffold(
         title = "Loch ${currentHole + 1} / $holeCount",
         onBack = { nav.popBackStack() },
@@ -136,7 +213,7 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
         },
     ) { m ->
         Column(m) {
-            val progress by animateFloatAsState((currentHole + 1f) / holeCount.coerceAtLeast(1), label = "progress")
+            val progress by animateFloatAsState((position + 1f) / order.size.coerceAtLeast(1), label = "progress")
             Box(Modifier.fillMaxWidth().height(3.dp).background(AppTheme.textSec.copy(alpha = 0.15f))) {
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(AppTheme.gold))
             }
@@ -144,15 +221,21 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                LaneInfo(
+                    par = config.pars.getOrNull(currentHole)?.takeIf { config.pars.size == holeCount },
+                    maxStrokes = config.maxStrokes,
+                    playMinutes = rules.playMinutes,
+                    roundStart = roundStart.takeIf { it > 0 },
+                )
                 for (i in 0 until playerCount) {
                     PlayerScoreCard(
                         name = config.playerNames[i], total = total(i), rank = place(i),
-                        strokes = scores[i][currentHole],
+                        strokes = scores[i][currentHole], max = counterMax,
                         onMinus = {
                             if (scores[i][currentHole] > 0) { Haptics.light(); setScore(i, scores[i][currentHole] - 1) }
                         },
                         onPlus = {
-                            if (scores[i][currentHole] < 20) { Haptics.stroke(); setScore(i, scores[i][currentHole] + 1) }
+                            if (scores[i][currentHole] < counterMax) { Haptics.stroke(); setScore(i, scores[i][currentHole] + 1) }
                         },
                     )
                 }
@@ -161,18 +244,24 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
 
                 // Hinweise der Anlage stehen immer – sie sind keine Werbung.
                 CourseHintRotatingCard(config.hints, currentHole)
+                if (rules.houseRulesText.isNotEmpty()) HouseRulesCard(rules.houseRulesText)
                 AdSlot(AdPlacement.MINIGOLF_SCORING, courseId = config.courseID, rotation = currentHole, nav = nav)
                 PuttTrainingCard(nav, compact = true)
             }
             BottomNav(
-                currentHole = currentHole, holeCount = holeCount,
-                onBack = { Haptics.selection(); currentHole -= 1 },
+                canBack = position > 0, last = isLastLane,
+                onBack = { Haptics.selection(); currentHole = order[(position - 1).coerceAtLeast(0)] },
                 onNext = {
                     // Ein Ass auf dieser Bahn wird gefeiert, sonst reicht ein Klopfer.
                     if (scores.any { it[currentHole] == 1 }) Haptics.celebrate() else Haptics.holeFinished()
-                    currentHole += 1
+                    currentHole = order[position + 1]
                 },
-                onResult = { Haptics.celebrate(); showResults = true },
+                onResult = {
+                    Haptics.celebrate(); showResults = true
+                    // Mit „Ja" geht die Runde jetzt raus – aber nur an der letzten Bahn der
+                    // Reihenfolge, nicht beim Zwischenblick aufs Ergebnis.
+                    if (consent == true && isLastLane) sendReport()
+                },
             )
         }
     }
@@ -182,6 +271,8 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
             playerNames = config.playerNames, numberOfHoles = holeCount, scores = scores,
             challenges = challenges, onFinish = ::finishGame, onDismiss = { showResults = false },
             courseName = config.courseName, dateMillis = System.currentTimeMillis(),
+            acesBreakTies = rules.acesBreakTies, pars = config.pars,
+            report = if (config.courseID == null) null else RoundReport(report, consent, prize, rules.rewardText, ::sendReport),
         )
     }
     if (showChallenges) {
@@ -190,7 +281,7 @@ internal fun MinigolfScoringScreen(nav: NavController, config: MinigolfConfig) {
 }
 
 @Composable
-private fun PlayerScoreCard(name: String, total: Int, rank: Int, strokes: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun PlayerScoreCard(name: String, total: Int, rank: Int, strokes: Int, max: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(Modifier.mgCard(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(26.dp).background(rankColor(rank), CircleShape), contentAlignment = Alignment.Center) {
             MgText("${rank + 1}", MgFont.caption, Color.White, FontWeight.Bold)
@@ -206,7 +297,12 @@ private fun PlayerScoreCard(name: String, total: Int, rank: Int, strokes: Int, o
                 modifier = Modifier.size(34.dp).clickable(onClick = onMinus),
             )
             MgText("$strokes", MgFont.title, weight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(40.dp))
-            Icon(Icons.Filled.AddCircle, "Plus", tint = AppTheme.gold, modifier = Modifier.size(34.dp).clickable(onClick = onPlus))
+            // Am Höchstwert (mit Hausregel Höchstschläge + 1) ist Schluss.
+            Icon(
+                Icons.Filled.AddCircle, "Plus",
+                tint = if (strokes < max) AppTheme.gold else AppTheme.textSec.copy(alpha = 0.35f),
+                modifier = Modifier.size(34.dp).clickable(enabled = strokes < max, onClick = onPlus),
+            )
         }
     }
 }
@@ -237,12 +333,11 @@ private fun AddChallengesButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun BottomNav(currentHole: Int, holeCount: Int, onBack: () -> Unit, onNext: () -> Unit, onResult: () -> Unit) {
+private fun BottomNav(canBack: Boolean, last: Boolean, onBack: () -> Unit, onNext: () -> Unit, onResult: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(AppTheme.bg).navigationBarsPadding().padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val canBack = currentHole > 0
         Row(
             Modifier.weight(1f).alpha(if (canBack) 1f else 0.3f)
                 .background(AppTheme.card, RoundedCornerShape(12.dp))
@@ -253,7 +348,6 @@ private fun BottomNav(currentHole: Int, holeCount: Int, onBack: () -> Unit, onNe
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = AppTheme.gold, modifier = Modifier.size(20.dp))
             MgText("Zurück", MgFont.subheadline, weight = FontWeight.Bold)
         }
-        val last = currentHole >= holeCount - 1
         Row(
             Modifier.weight(1f).background(AppTheme.gold, RoundedCornerShape(12.dp))
                 .clickable(onClick = if (last) onResult else onNext)
@@ -299,6 +393,10 @@ internal fun MinigolfResultsSheet(
     /** Für den Teil-Text; fehlt beides, bleibt es dort einfach weg. */
     courseName: String? = null,
     dateMillis: Long? = null,
+    acesBreakTies: Boolean = false,
+    pars: List<Int> = emptyList(),
+    /** Meldung an die Anlage – nur bei einer laufenden Runde an einer Anlage aus dem Verzeichnis. */
+    report: RoundReport? = null,
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = AppTheme.bg) {
@@ -307,7 +405,11 @@ internal fun MinigolfResultsSheet(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            MinigolfResultsContent(playerNames, numberOfHoles, scores, challenges, courseName, dateMillis)
+            // Das Dankeschön ganz oben – den Code hält man an der Kasse hin.
+            if (onFinish != null) report?.prize?.let { PrizeCard(it) }
+            MinigolfResultsContent(playerNames, numberOfHoles, scores, challenges, courseName, dateMillis,
+                acesBreakTies = acesBreakTies, pars = pars)
+            if (onFinish != null && report != null) RoundReportSection(report)
             if (onFinish != null) {
                 MgPillButton(
                     "Spiel beenden & speichern", Icons.Filled.CheckCircle, AppTheme.gold, Color.White,
@@ -327,12 +429,21 @@ internal fun MinigolfResultsContent(
     challenges: List<MinigolfChallenge>,
     courseName: String? = null,
     dateMillis: Long? = null,
+    acesBreakTies: Boolean = false,
+    pars: List<Int> = emptyList(),
 ) {
-    // `place` zählt wie im Sport: Bei Gleichstand teilen sich alle den Platz.
+    // `place` zählt wie im Sport: Bei Gleichstand teilen sich alle den Platz –
+    // wertet die Anlage Asse, entscheiden die Einer.
     data class Entry(val index: Int, val name: String, val total: Int, val place: Int)
     val totals = playerNames.indices.map { scores.getOrNull(it)?.sum() ?: 0 }
-    val ranked = playerNames.indices.map { i -> Entry(i, playerNames[i], totals[i], totals.count { it < totals[i] }) }
-        .sortedBy { it.total }
+    val places = MinigolfGameRules.places(playerNames.indices.map { scores.getOrNull(it) ?: emptyList() }, acesBreakTies)
+    val ranked = playerNames.indices.map { i -> Entry(i, playerNames[i], totals[i], places[i]) }
+        .sortedWith(compareBy({ it.place }, { it.total }))
+    // Par der Runde – nur über die gespielten Bahnen, damit gesperrte nicht mitzählen.
+    val parTotal = if (pars.size == numberOfHoles && pars.isNotEmpty()) {
+        (0 until numberOfHoles).filter { h -> scores.any { (it.getOrNull(h) ?: 0) > 0 } }
+            .takeIf { it.isNotEmpty() }?.sumOf { pars[it] }
+    } else null
 
     // Rangliste
     Column(Modifier.fillMaxWidth().background(AppTheme.card, RoundedCornerShape(14.dp))) {
@@ -349,6 +460,7 @@ internal fun MinigolfResultsContent(
                     textAlign = TextAlign.Center, modifier = Modifier.width(36.dp),
                 )
                 MgText(e.name, MgFont.headline, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                if (parTotal != null) MgText(toPar(e.total - parTotal), MgFont.caption, AppTheme.textSec)
                 MgText("${e.total}", MgFont.headline, if (place == 0) MgMedalGold else AppTheme.text, FontWeight.Bold)
                 MgText("Schl.", MgFont.caption, AppTheme.textSec)
             }
@@ -393,4 +505,175 @@ internal fun MinigolfResultsContent(
         }
     }
     Spacer(Modifier.height(4.dp))
+}
+
+// MARK: - Spielregeln, Einwilligung, Dankeschön
+
+/** Stand der anonymen Meldung einer Runde. */
+internal enum class ReportState { IDLE, SENDING, DONE, FAILED }
+
+/** Was das Ergebnis für die Meldung an die Anlage braucht. */
+internal class RoundReport(
+    val state: ReportState,
+    /** Antwort vor der ersten Bahn; `null` bei Runden von vor der Frage. */
+    val consent: Boolean?,
+    val prize: MinigolfPrize?,
+    /** Angekündigtes Dankeschön der Anlage, damit der Knopf es nennen kann. */
+    val rewardText: String?,
+    val onReport: () -> Unit,
+)
+
+/** Golfnotation: ±0 heißt „Par", sonst mit Vorzeichen. */
+private fun toPar(delta: Int): String = when {
+    delta == 0 -> "Par"
+    delta > 0 -> "+$delta"
+    else -> "$delta"
+}
+
+/**
+ * Vollbild-Frage zwischen Aufstellung und erster Bahn – wie `ConsentAsk` im
+ * Browser und `RoundStatsConsentAsk` auf iOS. Für jede Runde neu, nichts
+ * vorausgewählt, „Ja" und „Nein" gleich groß (§ 25 TDDDG, EuGH Planet49). Ein
+ * Dankeschön der Anlage steht offen dabei.
+ */
+@Composable
+private fun RoundStatsConsentAsk(rewardText: String?, onAnswer: (Boolean) -> Unit) {
+    val uri = LocalUriHandler.current
+    val privacyUrl = stringResource(R.string.mg_privacy_url)
+    Box(
+        Modifier.fillMaxSize().background(AppTheme.bg).statusBarsPadding().navigationBarsPadding()
+            .verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.widthIn(max = 460.dp).padding(horizontal = 24.dp, vertical = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                if (rewardText != null) Icons.Filled.CardGiftcard else Icons.Filled.EmojiEvents, null,
+                tint = AppTheme.gold, modifier = Modifier.size(44.dp),
+            )
+            Spacer(Modifier.height(14.dp))
+            MgText(stringResource(R.string.mg_consent_title), MgFont.title2, weight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            MgText(stringResource(R.string.mg_consent_text), MgFont.subheadline, AppTheme.textSec, textAlign = TextAlign.Center)
+            if (rewardText != null) {
+                Spacer(Modifier.height(14.dp))
+                RewardOffer(rewardText, center = true)
+            }
+            Spacer(Modifier.height(30.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MgPillButton(stringResource(R.string.mg_consent_no), null, AppTheme.cardAlt, AppTheme.text,
+                    Modifier.weight(1f), radius = 14.dp, vertical = 15.dp, size = MgFont.headline) { onAnswer(false) }
+                MgPillButton(stringResource(R.string.mg_consent_yes), null, AppTheme.gold, AppTheme.onGold,
+                    Modifier.weight(1f), radius = 14.dp, vertical = 15.dp, size = MgFont.headline) { onAnswer(true) }
+            }
+            Spacer(Modifier.height(22.dp))
+            MgText(
+                stringResource(R.string.mg_consent_privacy), MgFont.caption, AppTheme.textSec,
+                modifier = Modifier.clickable { runCatching { uri.openUri(privacyUrl) } }.padding(6.dp),
+            )
+        }
+    }
+}
+
+/** „🎁 Als Dankeschön: …" – in der Frage und neben dem Knopf im Ergebnis. */
+@Composable
+private fun RewardOffer(text: String, center: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons.Filled.CardGiftcard, null, tint = AppTheme.gold, modifier = Modifier.size(18.dp))
+        MgText(stringResource(R.string.mg_reward_offer, text), MgFont.subheadline, AppTheme.gold, FontWeight.SemiBold,
+            textAlign = if (center) TextAlign.Center else null)
+    }
+}
+
+/** Par und Hausregel der laufenden Bahn, darunter die Restspielzeit – nur, wenn die Anlage etwas davon pflegt. */
+@Composable
+private fun LaneInfo(par: Int?, maxStrokes: Int?, playMinutes: Int?, roundStart: Long?) {
+    val parts = listOfNotNull(
+        par?.let { "Par $it" },
+        maxStrokes?.let { stringResource(R.string.mg_max_strokes_rule, it, it + 1) },
+    )
+    if (parts.isEmpty() && (playMinutes == null || roundStart == null)) return
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (parts.isNotEmpty()) {
+            MgText(parts.joinToString(" · "), MgFont.caption, AppTheme.textSec, FontWeight.SemiBold, textAlign = TextAlign.Center)
+        }
+        if (playMinutes != null && roundStart != null) {
+            var now by remember { mutableStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(roundStart) { while (true) { delay(20_000); now = System.currentTimeMillis() } }
+            val left = Math.ceil((roundStart + playMinutes * 60_000L - now) / 60_000.0).toInt().coerceAtLeast(0)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val color = if (left > 0) AppTheme.gold else Color(0xFFF87171)
+                Icon(Icons.Filled.Timer, null, tint = color, modifier = Modifier.size(16.dp))
+                MgText(
+                    if (left > 0) stringResource(R.string.mg_time_left, left) else stringResource(R.string.mg_time_up),
+                    MgFont.caption, color, FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+/** Hausregeln der Anlage – jederzeit nachzulesen, ohne Platz zu kosten. */
+@Composable
+private fun HouseRulesCard(text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.mgCard(14.dp, padding = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable { Haptics.tap(); open = !open },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.AutoMirrored.Filled.List, null, tint = AppTheme.gold, modifier = Modifier.size(20.dp))
+            MgText(stringResource(R.string.mg_house_rules), MgFont.subheadline, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = AppTheme.gold)
+        }
+        if (open) MgText(text, MgFont.subheadline, AppTheme.textSec)
+    }
+}
+
+/** Das Dankeschön: Tagescode groß, damit man das Handy an der Kasse einfach hinhält. */
+@Composable
+private fun PrizeCard(prize: MinigolfPrize) {
+    Column(
+        Modifier.fillMaxWidth().background(AppTheme.gold, RoundedCornerShape(18.dp)).padding(vertical = 20.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MgText(stringResource(R.string.mg_reward_title).uppercase(), MgFont.caption, AppTheme.onGold, FontWeight.SemiBold)
+        androidx.compose.material3.Text(
+            prize.code, color = AppTheme.onGold, fontSize = 52.sp, fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace, letterSpacing = 10.sp, maxLines = 1,
+        )
+        MgText(prize.text, MgFont.subheadline, AppTheme.onGold, FontWeight.SemiBold, textAlign = TextAlign.Center)
+        MgText(stringResource(R.string.mg_reward_show), MgFont.caption, AppTheme.onGold)
+    }
+}
+
+/** Stand bzw. Knopf der anonymen Meldung im Ergebnis – wer „Nein" gesagt hat, kann es hier noch tun. */
+@Composable
+private fun RoundReportSection(r: RoundReport) {
+    Column(Modifier.mgCard(14.dp, padding = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (r.rewardText != null && r.state != ReportState.DONE && r.consent != true) RewardOffer(r.rewardText)
+        if (r.state == ReportState.DONE || (r.consent == true && r.state == ReportState.SENDING)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.CheckCircle, null, tint = AppTheme.gold, modifier = Modifier.size(18.dp))
+                MgText(stringResource(R.string.mg_report_done), MgFont.subheadline, AppTheme.gold, FontWeight.SemiBold)
+            }
+        } else if (r.state == ReportState.SENDING) {
+            Box(Modifier.fillMaxWidth().background(AppTheme.gold, RoundedCornerShape(12.dp)).padding(vertical = 11.dp),
+                contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = AppTheme.onGold, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+            }
+        } else {
+            MgPillButton(
+                stringResource(if (r.state == ReportState.FAILED) R.string.mg_report_failed else R.string.mg_report_round),
+                null, AppTheme.gold, AppTheme.onGold, Modifier.fillMaxWidth(), radius = 12.dp, vertical = 13.dp,
+                onClick = r.onReport,
+            )
+        }
+        // Wer schon zugestimmt hat, braucht die Erklärung nicht noch einmal.
+        if (!(r.consent == true && r.state != ReportState.FAILED)) {
+            MgText(stringResource(R.string.mg_report_info), MgFont.caption, AppTheme.textSec)
+        }
+    }
 }

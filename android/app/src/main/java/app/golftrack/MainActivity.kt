@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AppTheme.cardDark.toArgb()),
         )
         pendingLink.value = intent?.data
+        if (BuildConfig.DEBUG) app.golftrack.feature.minigolf.MinigolfDebug.apply(intent)
         setContent {
             GolfTrackTheme {
                 AppRoot(pendingLink = pendingLink.value, onLinkHandled = { pendingLink.value = null })

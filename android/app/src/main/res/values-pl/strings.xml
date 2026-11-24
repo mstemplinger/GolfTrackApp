@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bisher nur die Minigolf-Texte zu Spielregeln, Einwilligung und Dankeschön; der Rest der App ist deutsch. -->
+<resources>
+    <string name="mg_consent_title">Wysłać rundę anonimowo do obiektu?</string>
+    <string name="mg_consent_text">Tylko uderzenia, czas gry i liczba graczy. Bez imion.</string>
+    <string name="mg_consent_yes">Tak</string>
+    <string name="mg_consent_no">Nie</string>
+    <string name="mg_consent_privacy">Prywatność</string>
+    <string name="mg_privacy_url">https://golftrack.app/en/privacy</string>
+    <string name="mg_reward_offer">W podziękowaniu: %1$s</string>
+    <string name="mg_report_round">Zgłoś anonimowo do obiektu</string>
+    <string name="mg_report_done">Zgłoszono do obiektu – dziękujemy!</string>
+    <string name="mg_report_failed">Wysyłanie nie powiodło się – spróbuj ponownie</string>
+    <string name="mg_report_info">Pomaga operatorowi zobaczyć, które tory są trudne i kiedy jest tłoczno. Wysyłane są tylko dzień, pora dnia (w przybliżeniu), czas gry, liczba graczy i uderzenia na tor – bez imion i lokalizacji. Obiekt widzi tylko sumy od dziesięciu rund.</string>
+    <string name="mg_reward_title">Twoje podziękowanie</string>
+    <string name="mg_reward_show">Pokaż ten kod przy kasie.</string>
+    <string name="mg_max_strokes_rule">Maks. %1$d uderzeń, potem %2$d</string>
+    <string name="mg_time_left">Zostało %1$d min gry</string>
+    <string name="mg_time_up">Czas gry minął</string>
+    <string name="mg_house_rules">Zasady obiektu</string>
+    <string name="mg_start_lane">Tor startowy</string>
+    <string name="mg_lane_n">Tor %1$d</string>
+</resources>

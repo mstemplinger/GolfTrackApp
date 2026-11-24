@@ -2,6 +2,7 @@ package app.golftrack.feature.minigolf
 
 import app.golftrack.data.Prefs
 import app.golftrack.data.catalog.CourseHint
+import app.golftrack.data.catalog.MinigolfGameRules
 import app.golftrack.data.catalog.MinigolfCourseEntry
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -26,7 +27,39 @@ data class MinigolfConfig(
     val challenges: List<MinigolfChallenge> = emptyList(),
     /** Hinweise der Anlage – laufen während der Runde mit. */
     val hints: List<CourseHint> = emptyList(),
+    /** Hausregel der Anlage: höchstens so viele Schläge je Bahn (`null` = keine). */
+    val maxStrokes: Int? = null,
+    /** Par je Bahn – leer ohne vollständige Werte. */
+    val pars: List<Int> = emptyList(),
+    /** Spielregeln der Anlage. Freie Runden haben keine. */
+    val rules: MinigolfGameRules = MinigolfGameRules.NONE,
+    /** Gewählte Startbahn (0-basiert), wenn die Anlage freien Start erlaubt. */
+    val startLane: Int = 0,
+    /**
+     * Stand einer fortgesetzten Runde (Einwilligung, gemeldet, Dankeschön).
+     * `null` = frisch gestartet – dann kommt vor der ersten Bahn die Frage.
+     */
+    val resumedState: MinigolfRoundState? = null,
 )
+
+/**
+ * Was eine Runde über die anonyme Meldung weiß – wie `SavedMinigolfGame.RoundState`
+ * auf iOS. Fehlt die Antwort, stammt die Runde von vor der Frage: dann gibt es
+ * am Ende den Knopf, statt mitten im Spiel zu fragen.
+ */
+@Serializable
+data class MinigolfRoundState(
+    /** `true`/`false` = beantwortet, `null` = nie gefragt. */
+    val consent: Boolean? = null,
+    val reported: Boolean = false,
+    val prize: MinigolfPrize? = null,
+    /** Beginn der Runde (Sekunden seit 2001) – für die Restspielzeit. */
+    val startedAt: Double? = null,
+)
+
+/** Dankeschön nach dem Teilen: was es gibt und der Tagescode für die Kasse. */
+@Serializable
+data class MinigolfPrize(val text: String, val code: String)
 
 // MARK: - Persistence
 
@@ -50,6 +83,12 @@ data class SavedMinigolfGame(
     val courseID: String? = null,
     /** Optional, damit ältere gespeicherte Spiele weiter geladen werden können. */
     val challenges: List<String>? = null,
+    /** Regeln der Anlage beim Start – eine fortgesetzte Runde zählt weiter wie begonnen. */
+    val maxStrokes: Int? = null,
+    val pars: List<Int>? = null,
+    val rules: MinigolfGameRules? = null,
+    val startLane: Int? = null,
+    val roundState: MinigolfRoundState? = null,
 ) {
     val challengeList: List<MinigolfChallenge> get() = challenges.orEmpty().mapNotNull { MinigolfChallenge.fromRaw(it) }
 }
@@ -147,6 +186,11 @@ internal object MinigolfSession {
         courseName = game.courseName,
         courseID = game.courseID,
         challenges = game.challengeList,
+        maxStrokes = game.maxStrokes,
+        pars = game.pars.orEmpty(),
+        rules = game.rules ?: MinigolfGameRules.NONE,
+        startLane = game.startLane ?: 0,
+        resumedState = game.roundState ?: MinigolfRoundState(),
     )
 }
 

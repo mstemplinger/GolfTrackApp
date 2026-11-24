@@ -141,6 +141,8 @@ fun HomeScreen(nav: NavController) {
     LaunchedEffect(Unit) {
         CourseCatalog.checkForUpdates()
         Reminders.onAppStart(ctx)
+        // Eingewilligte Minigolfrunden, die ohne Netz liegen geblieben sind.
+        app.golftrack.feature.minigolf.MinigolfRoundStats.flushPending()
     }
     LaunchedEffect(hasSeenOnboarding) {
         if (hasSeenOnboarding && !weather.hasData && LocationService.hasPermission(ctx)) GolfWeather.fetch(ctx)

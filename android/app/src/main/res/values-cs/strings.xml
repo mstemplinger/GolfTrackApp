@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bisher nur die Minigolf-Texte zu Spielregeln, Einwilligung und Dankeschön; der Rest der App ist deutsch. -->
+<resources>
+    <string name="mg_consent_title">Odeslat hru anonymně hřišti?</string>
+    <string name="mg_consent_text">Jen údery, délka hry a počet hráčů. Žádná jména.</string>
+    <string name="mg_consent_yes">Ano</string>
+    <string name="mg_consent_no">Ne</string>
+    <string name="mg_consent_privacy">Ochrana soukromí</string>
+    <string name="mg_privacy_url">https://golftrack.app/en/privacy</string>
+    <string name="mg_reward_offer">Jako poděkování: %1$s</string>
+    <string name="mg_report_round">Anonymně nahlásit hřišti</string>
+    <string name="mg_report_done">Nahlášeno hřišti – děkujeme!</string>
+    <string name="mg_report_failed">Odeslání se nezdařilo – zkusit znovu</string>
+    <string name="mg_report_info">Pomáhá provozovateli zjistit, které dráhy jsou těžké a kdy je plno. Odesílá se jen den, přibližná denní doba, délka hry, počet hráčů a rány na dráhu – žádná jména, žádná poloha. Hřiště vidí jen součty od deseti kol.</string>
+    <string name="mg_reward_title">Tvoje poděkování</string>
+    <string name="mg_reward_show">Ukaž tento kód u pokladny.</string>
+    <string name="mg_max_strokes_rule">Max. %1$d ran, pak %2$d</string>
+    <string name="mg_time_left">Zbývá %1$d min hry</string>
+    <string name="mg_time_up">Čas hry vypršel</string>
+    <string name="mg_house_rules">Pravidla hřiště</string>
+    <string name="mg_start_lane">Startovní dráha</string>
+    <string name="mg_lane_n">Dráha %1$d</string>
+</resources>

@@ -61,6 +61,13 @@ import app.golftrack.ui.common.Haptics
 import app.golftrack.ui.common.Routes
 import app.golftrack.ui.theme.AppTheme
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.res.stringResource
+import app.golftrack.R
 
 private enum class StartStep { WELCOME, TUTORIAL_QUESTION, TUTORIAL, PLAYERS }
 
@@ -83,6 +90,7 @@ private val tutorialSlides = listOf(
 internal fun MinigolfCourseStartRoute(nav: NavController, slug: String) {
     val courses by CourseCatalog.minigolfCourses.collectAsState()
     val course = courses.firstOrNull { it.id == slug }
+        ?.let { c -> MinigolfDebug.rules?.let { c.copy(rules = it) } ?: c }
     var loading by remember { mutableStateOf(course == null) }
     LaunchedEffect(slug) {
         if (CourseCatalog.minigolfCourse(slug) == null) {
@@ -109,10 +117,15 @@ private fun MinigolfCourseStartScreen(nav: NavController, course: MinigolfCourse
     var rawNames by rememberSaveable(stateSaver = namesSaver) { mutableStateOf(listOf("", "")) }
     var challenges by rememberSaveable(stateSaver = challengeListSaver) { mutableStateOf(emptyList()) }
     var loadedDefaults by rememberSaveable { mutableStateOf(false) }
+    val rules = course.rules
+    val openLanes = remember(rules, course.holes) { rules.openLanes(course.holes) }
+    /** Startbahn (0-basiert) – nur wählbar, wenn die Anlage freien Start erlaubt. */
+    var startLane by rememberSaveable { mutableStateOf(openLanes.firstOrNull() ?: 0) }
     LaunchedEffect(Unit) {
         if (!loadedDefaults) {
             loadedDefaults = true
-            rawNames = MinigolfGameStore.initialNames(fallback = rawNames)
+            // Mehr Namen, als die Anlage pro Gruppe zulässt, gar nicht erst vorbelegen.
+            rawNames = MinigolfGameStore.initialNames(fallback = rawNames).take(rules.playerLimit)
             if (challenges.isEmpty()) challenges = MinigolfGameStore.loadChallenges()
         }
     }
@@ -122,8 +135,10 @@ private fun MinigolfCourseStartScreen(nav: NavController, course: MinigolfCourse
         MinigolfGameStore.saveChallenges(challenges)
         MinigolfGameStore.clear()
         MinigolfSession.pending = MinigolfConfig(
-            playerNames = resolvedNames(rawNames), numberOfHoles = course.holes,
+            playerNames = resolvedNames(rawNames.take(rules.playerLimit)), numberOfHoles = course.holes,
             courseName = course.name, courseID = course.id, challenges = challenges, hints = course.hints,
+            maxStrokes = course.validMaxStrokes, pars = course.validPars, rules = rules,
+            startLane = if (rules.startAnyLane) startLane else 0,
         )
         // Runde beendet oder verlassen → gesamter Ablauf ist weg.
         nav.navigate(MinigolfRoutes.PLAY) { popUpTo(Routes.MINIGOLF_COURSE) { inclusive = true } }
@@ -148,11 +163,16 @@ private fun MinigolfCourseStartScreen(nav: NavController, course: MinigolfCourse
                             }
                             Column(Modifier.mgCard().animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PlayersEditor(rawNames) { rawNames = it }
-                                PlayerCountButtons(rawNames.size, onAdd = { rawNames = rawNames + "" },
+                                PlayerCountButtons(rawNames.size, max = rules.playerLimit, onAdd = { rawNames = rawNames + "" },
                                     onRemove = { if (rawNames.isNotEmpty()) rawNames = rawNames.dropLast(1) })
                             }
                             ChallengeSetupCard(challenges, { challenges = it }, initiallyExpanded = false)
-                            MgPillButton("Runde starten · ${course.holes} Bahnen", null, AppTheme.gold, AppTheme.onGold, Modifier.fillMaxWidth(),
+                            if (rules.startAnyLane && openLanes.size > 1) {
+                                StartLanePicker(openLanes, startLane) { startLane = it }
+                            }
+                            if (rules.houseRulesText.isNotEmpty()) HouseRulesNote(rules.houseRulesText)
+                            // Gesperrte Bahnen zählen nicht mit.
+                            MgPillButton("Runde starten · ${openLanes.size} Bahnen", null, AppTheme.gold, AppTheme.onGold, Modifier.fillMaxWidth(),
                                 radius = 14.dp, vertical = 16.dp, size = MgFont.headline, haptic = { Haptics.medium() }, onClick = ::startRound)
                         }
                     }
@@ -176,6 +196,7 @@ private fun WelcomeStep(course: MinigolfCourseEntry, onGo: () -> Unit) {
     Column(Modifier.mgCard(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         InfoRow(Icons.Filled.Place, course.location)
         InfoRow(Icons.Filled.Flag, "${course.holes} Bahnen")
+        course.validMaxStrokes?.let { InfoRow(Icons.Filled.Numbers, stringResource(R.string.mg_max_strokes_rule, it, it + 1)) }
         if (course.notes.isNotEmpty()) InfoRow(Icons.Outlined.Info, course.notes)
     }
     CourseHintsCard(course.hints)
@@ -237,4 +258,42 @@ private fun TutorialStep(onDone: () -> Unit) {
     MgText("Überspringen", MgFont.subheadline, AppTheme.textSec,
         modifier = Modifier.clickable { Haptics.tap(); onDone() }.padding(6.dp))
     Spacer(Modifier.height(4.dp))
+}
+
+/** Startbahn wählen – die Runde läuft von dort im Kreis. */
+@Composable
+private fun StartLanePicker(lanes: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.mgCard(14.dp, padding = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        MgText(stringResource(R.string.mg_start_lane), MgFont.subheadline, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Box {
+            Row(
+                Modifier.clickable { Haptics.tap(); open = true }.padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MgText(stringResource(R.string.mg_lane_n, selected + 1), MgFont.subheadline, AppTheme.gold, FontWeight.SemiBold)
+                Icon(Icons.Filled.KeyboardArrowDown, null, tint = AppTheme.gold)
+            }
+            DropdownMenu(open, onDismissRequest = { open = false }) {
+                lanes.forEach { lane ->
+                    DropdownMenuItem(
+                        text = { MgText(stringResource(R.string.mg_lane_n, lane + 1)) },
+                        onClick = { Haptics.selection(); onSelect(lane); open = false },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Hausregeln der Anlage, vom Betreiber geschrieben – vor dem Start zu lesen. */
+@Composable
+private fun HouseRulesNote(text: String) {
+    Column(Modifier.mgCard(14.dp, padding = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.AutoMirrored.Filled.List, null, tint = AppTheme.gold, modifier = Modifier.size(18.dp))
+            MgText(stringResource(R.string.mg_house_rules).uppercase(), MgFont.caption, AppTheme.gold, FontWeight.SemiBold)
+        }
+        MgText(text, MgFont.subheadline, AppTheme.textSec)
+    }
 }

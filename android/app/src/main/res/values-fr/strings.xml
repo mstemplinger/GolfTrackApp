@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bisher nur die Minigolf-Texte zu Spielregeln, Einwilligung und Dankeschön; der Rest der App ist deutsch. -->
+<resources>
+    <string name="mg_consent_title">Envoyer la partie anonymement au parcours ?</string>
+    <string name="mg_consent_text">Seulement les coups, la durée et le nombre de joueurs. Aucun nom.</string>
+    <string name="mg_consent_yes">Oui</string>
+    <string name="mg_consent_no">Non</string>
+    <string name="mg_consent_privacy">Confidentialité</string>
+    <string name="mg_privacy_url">https://golftrack.app/en/privacy</string>
+    <string name="mg_reward_offer">En remerciement : %1$s</string>
+    <string name="mg_report_round">Transmettre anonymement au parcours</string>
+    <string name="mg_report_done">Transmis au parcours – merci !</string>
+    <string name="mg_report_failed">Échec de l’envoi – réessayer</string>
+    <string name="mg_report_info">Aide l’exploitant à voir quelles pistes sont difficiles et quand il y a du monde. Seuls le jour, le moment de la journée (approximatif), la durée, le nombre de joueurs et les coups par piste sont envoyés – pas de noms, pas de position. Le parcours ne voit que des totaux à partir de dix parties.</string>
+    <string name="mg_reward_title">Votre remerciement</string>
+    <string name="mg_reward_show">Montrez ce code à la caisse.</string>
+    <string name="mg_max_strokes_rule">%1$d coups max., puis %2$d</string>
+    <string name="mg_time_left">Encore %1$d min de jeu</string>
+    <string name="mg_time_up">Temps de jeu écoulé</string>
+    <string name="mg_house_rules">Règles de la maison</string>
+    <string name="mg_start_lane">Piste de départ</string>
+    <string name="mg_lane_n">Piste %1$d</string>
+</resources>

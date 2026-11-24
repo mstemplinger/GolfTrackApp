@@ -1,3 +1,24 @@
 <resources>
     <string name="app_name">GolfTrack</string>
+
+    <!-- Minigolf: Spielregeln der Anlage, Einwilligung und Dankeschön (wie web/src/i18n/play.ts) -->
+    <string name="mg_consent_title">Runde anonym an die Anlage senden?</string>
+    <string name="mg_consent_text">Nur Schläge, Dauer und Spielerzahl. Keine Namen.</string>
+    <string name="mg_consent_yes">Ja</string>
+    <string name="mg_consent_no">Nein</string>
+    <string name="mg_consent_privacy">Datenschutz</string>
+    <string name="mg_privacy_url">https://golftrack.app/datenschutz</string>
+    <string name="mg_reward_offer">Als Dankeschön: %1$s</string>
+    <string name="mg_report_round">Anonym an die Anlage melden</string>
+    <string name="mg_report_done">An die Anlage gemeldet – danke!</string>
+    <string name="mg_report_failed">Senden fehlgeschlagen – nochmal versuchen</string>
+    <string name="mg_report_info">Hilft dem Betreiber zu sehen, welche Bahnen schwer sind und wann viel los ist. Gesendet werden nur Tag, Tageszeit (grob), Dauer, Spielerzahl und Schläge je Bahn – keine Namen, kein Standort. Die Anlage sieht nur Summen ab zehn Runden.</string>
+    <string name="mg_reward_title">Dein Dankeschön</string>
+    <string name="mg_reward_show">Zeig diesen Code an der Kasse.</string>
+    <string name="mg_max_strokes_rule">Max. %1$d Schläge, dann %2$d</string>
+    <string name="mg_time_left">Noch %1$d Min. Spielzeit</string>
+    <string name="mg_time_up">Spielzeit vorbei</string>
+    <string name="mg_house_rules">Hausregeln</string>
+    <string name="mg_start_lane">Startbahn</string>
+    <string name="mg_lane_n">Bahn %1$d</string>
 </resources>

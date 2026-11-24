@@ -191,9 +191,10 @@ internal fun PlayerNameRow(index: Int, value: String, onChange: (String) -> Unit
 
 /** „Hinzufügen" / „Entfernen" unter der Spielerliste – bis zu 8 Spieler. */
 @Composable
-internal fun PlayerCountButtons(count: Int, onAdd: () -> Unit, onRemove: () -> Unit) {
+internal fun PlayerCountButtons(count: Int, max: Int = 8, onAdd: () -> Unit, onRemove: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (count < 8) {
+        // `max`: Regel der Anlage „höchstens so viele Spieler pro Gruppe", sonst 8.
+        if (count < max) {
             MgPillButton("Hinzufügen", Icons.Filled.Add, AppTheme.gold.copy(alpha = 0.12f), AppTheme.gold,
                 Modifier.weight(1f), onClick = onAdd)
         }

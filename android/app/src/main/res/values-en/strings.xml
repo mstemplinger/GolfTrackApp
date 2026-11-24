@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bisher nur die Minigolf-Texte zu Spielregeln, Einwilligung und Dankeschön; der Rest der App ist deutsch. -->
+<resources>
+    <string name="mg_consent_title">Send this round anonymously to the course?</string>
+    <string name="mg_consent_text">Only strokes, duration and number of players. No names.</string>
+    <string name="mg_consent_yes">Yes</string>
+    <string name="mg_consent_no">No</string>
+    <string name="mg_consent_privacy">Privacy</string>
+    <string name="mg_privacy_url">https://golftrack.app/en/privacy</string>
+    <string name="mg_reward_offer">As a thank-you: %1$s</string>
+    <string name="mg_report_round">Report anonymously to the course</string>
+    <string name="mg_report_done">Reported to the course – thank you!</string>
+    <string name="mg_report_failed">Sending failed – try again</string>
+    <string name="mg_report_info">Helps the operator see which holes are hard and when it gets busy. Only the day, rough time of day, duration, number of players and strokes per hole are sent – no names, no location. The course only sees totals from ten rounds upwards.</string>
+    <string name="mg_reward_title">Your thank-you</string>
+    <string name="mg_reward_show">Show this code at the till.</string>
+    <string name="mg_max_strokes_rule">Max. %1$d strokes, then %2$d</string>
+    <string name="mg_time_left">%1$d min of playing time left</string>
+    <string name="mg_time_up">Playing time is up</string>
+    <string name="mg_house_rules">House rules</string>
+    <string name="mg_start_lane">Starting hole</string>
+    <string name="mg_lane_n">Hole %1$d</string>
+</resources>

@@ -300,6 +300,10 @@ internal data class RemoteCourse(
     val teeLongitudes: List<Double> = emptyList(),
     val flagLatitudes: List<Double> = emptyList(),
     val flagLongitudes: List<Double> = emptyList(),
+    /** Minigolf-Hausregel „höchstens so viele Schläge je Bahn" – fehlt bei älteren Ständen. */
+    val maxStrokes: Int? = null,
+    /** Spielregeln aus dem Betreiber-Portal – fehlt bei älteren Ständen der Website. */
+    val gameRules: MinigolfGameRules? = null,
 ) {
     fun golfEntry(fb: GolfCourseEntry?): GolfCourseEntry = GolfCourseEntry(
         name = name,
@@ -338,6 +342,9 @@ internal data class RemoteCourse(
             hints = facilityHints?.map { it.toHint() } ?: fb?.hints ?: emptyList(),
             firstTeeLat = firstTeeLat ?: fb?.firstTeeLat,
             firstTeeLon = firstTeeLon ?: fb?.firstTeeLon,
+            maxStrokes = maxStrokes ?: fb?.maxStrokes,
+            pars = parValues.ifEmpty { fb?.pars ?: emptyList() },
+            rules = gameRules ?: fb?.rules ?: MinigolfGameRules.NONE,
         )
     }
 }

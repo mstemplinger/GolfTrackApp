@@ -352,8 +352,10 @@ struct HomeView: View {
             theme: CourseTheme.debugOverride ?? .neon,
             // Spielregeln wie an einer Anlage, die Par und Hausregel pflegt –
             // damit die Zeile unter der Bahnnummer vollständig zu sehen ist.
+            // Weitere Regeln (gesperrte Bahnen, Spielzeit …) aus `GOLFTRACK_RULES`.
+            maxStrokes: 6,
             pars: [2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 2, 3, 4, 3, 2, 3, 3, 2],
-            maxStrokes: 6
+            rules: MinigolfGameRules.debugOverride ?? .none
         )
     }
 
@@ -601,15 +603,7 @@ struct HomeView: View {
             HStack(spacing: 10) {
                 Button {
                     Haptics.medium()
-                    resumeMinigolfConfig = MinigolfConfig(
-                        playerNames: game.playerNames,
-                        numberOfHoles: game.numberOfHoles,
-                        initialScores: game.scores,
-                        initialHole: game.currentHole,
-                        courseName: game.courseName,
-                        courseID: game.courseID,
-                        theme: game.courseTheme
-                    )
+                    resumeMinigolfConfig = MinigolfConfig.resuming(game)
                 } label: {
                     Label("Fortsetzen", systemImage: "play.fill")
                         .font(.subheadline.bold())

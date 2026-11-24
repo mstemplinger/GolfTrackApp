@@ -122,6 +122,11 @@ enum ClipCourseDirectory {
         /// Erscheinungsbild der Zählkarte. Als Text, nicht als `CourseTheme`:
         /// Ein unbekannter Wert darf die Antwort nicht unlesbar machen.
         let theme: String?
+        /// Minigolf-Hausregel „höchstens so viele Schläge je Bahn“.
+        let maxStrokes: Int?
+        /// Spielregeln aus dem Betreiber-Portal – nachsichtig gelesen, fehlt bei
+        /// älteren Ständen der Website.
+        let gameRules: MinigolfGameRules?
 
         var minigolfEntry: MinigolfCourseEntry {
             MinigolfCourseEntry(
@@ -136,7 +141,10 @@ enum ClipCourseDirectory {
                     : welcome,
                 notes: facilityNotes,
                 hints: facilityHints ?? [],
-                theme: CourseTheme(feedValue: theme)
+                theme: CourseTheme(feedValue: theme),
+                maxStrokes: maxStrokes,
+                pars: parValues,
+                rules: gameRules ?? .none
             )
         }
 

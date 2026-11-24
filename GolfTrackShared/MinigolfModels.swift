@@ -25,39 +25,69 @@ struct MinigolfConfig: Identifiable, Hashable {
     var hints: [CourseHint] = []
     /// Erscheinungsbild der Anlage. Freie Runden ohne Anlage bleiben klassisch.
     var theme: CourseTheme = .classic
-
-    // Spielregeln der Anlage – wie in der Browser-Zählkarte
-    // (`web/src/lib/gameRules.ts`). Ohne Angabe gilt, was eine freie Runde kennt.
-
-    /// Par je Bahn (0-basiert). Leer, wenn die Anlage es nicht für alle Bahnen pflegt.
-    var pars: [Int] = []
-    /// Hausregel: höchstens so viele Schläge je Bahn. Wer dann nicht
-    /// eingelocht hat, tippt noch einmal und bekommt einen mehr (6 → 7).
+    /// Hausregel der Anlage: höchstens so viele Schläge je Bahn (`nil` = keine).
     var maxStrokes: Int? = nil
-    /// Bahnen in Spielreihenfolge (0-basiert) – ab der Startbahn im Kreis,
-    /// gesperrte Bahnen ausgelassen. `nil` = 1 bis `numberOfHoles`.
-    var laneOrder: [Int]? = nil
+    /// Par je Bahn – leer ohne vollständige Werte.
+    var pars: [Int] = []
+    /// Spielregeln der Anlage. Freie Runden haben keine.
+    var rules: MinigolfGameRules = .none
+    /// Gewählte Startbahn (0-basiert), wenn die Anlage freien Start erlaubt.
+    var startLane: Int = 0
+    /// Stand einer fortgesetzten Runde: Antwort auf die Frage nach der
+    /// anonymen Rundenstatistik, ob schon gemeldet, und das Dankeschön.
+    /// Fortgesetzte Runden ohne Antwort (von vor der Frage) bekommen am Ende
+    /// den Knopf, statt mitten in der Runde gefragt zu werden.
+    var resumedRoundState: SavedMinigolfGame.RoundState? = nil
 
-    /// Spielreihenfolge, gegen unpassende Werte abgesichert: Was nicht zur
-    /// Anlage passt, fällt weg; bleibt nichts übrig, gilt die volle Runde.
+    /// Gespielte Bahnen in Spielreihenfolge (0-basiert) – ab der Startbahn im
+    /// Kreis, gesperrte ausgelassen. Freie Runden: 1 bis `numberOfHoles`.
+    /// Zählt für Ergebnis, Statistik und Live-Anzeige.
     var playOrder: [Int] {
-        let all = Array(0..<numberOfHoles)
-        guard let laneOrder else { return all }
-        var seen = Set<Int>()
-        let valid = laneOrder.filter { all.contains($0) && seen.insert($0).inserted }
-        return valid.isEmpty ? all : valid
+        rules.laneOrder(holes: numberOfHoles, startLane: startLane)
+    }
+
+    /// Alle Bahnen der Runde in Spielreihenfolge, gesperrte eingeschlossen –
+    /// für Bahnleiste und Blättern. Gesperrte zeigen nur „nicht verfügbar“.
+    var route: [Int] {
+        rules.route(holes: numberOfHoles, startLane: startLane)
+    }
+
+    /// Gesperrte Bahnen dieser Runde (0-basiert). Leer, wenn alles gesperrt
+    /// ist – dann gilt die volle Runde.
+    var closedLanes: Set<Int> {
+        Set(route).subtracting(playOrder)
     }
 
     /// Par der Bahn, sofern für alle Bahnen gepflegt.
     func par(at lane: Int) -> Int? {
-        guard pars.count == numberOfHoles, pars.indices.contains(lane) else { return nil }
+        guard pars.count == numberOfHoles, pars.indices.contains(lane), pars[lane] > 0 else { return nil }
         return pars[lane]
     }
 
     /// Höchster Wert des Zählers: mit Hausregel Höchstschläge + 1, sonst 20.
-    var strokeCap: Int {
-        guard let maxStrokes, maxStrokes > 0 else { return 20 }
-        return maxStrokes + 1
+    var strokeCap: Int { MinigolfStrokeCap.counterMax(maxStrokes: maxStrokes) }
+
+    /// Konfiguration für das Fortsetzen einer gesicherten Runde – an einer
+    /// Stelle, damit App, App Clip und Startseite dieselben Regeln mitnehmen.
+    static func resuming(_ game: SavedMinigolfGame,
+                         challenges: [MinigolfChallenge]? = nil,
+                         hints: [CourseHint] = []) -> MinigolfConfig {
+        MinigolfConfig(
+            playerNames: game.playerNames,
+            numberOfHoles: game.numberOfHoles,
+            initialScores: game.scores,
+            initialHole: game.currentHole,
+            courseName: game.courseName,
+            courseID: game.courseID,
+            challenges: challenges ?? game.challenges ?? [],
+            hints: hints,
+            theme: game.courseTheme,
+            maxStrokes: game.maxStrokes,
+            pars: game.pars ?? [],
+            rules: game.rules ?? .none,
+            startLane: game.startLane ?? 0,
+            resumedRoundState: game.roundState ?? SavedMinigolfGame.RoundState()
+        )
     }
 }
 
@@ -77,8 +107,28 @@ struct SavedMinigolfGame: Codable {
     /// wie beim Start. Als Text gesichert, damit ein später unbekannter Wert
     /// das Laden nicht scheitern lässt.
     var theme: String? = nil
+    /// Regeln der Anlage beim Start – eine fortgesetzte Runde zählt weiter
+    /// wie begonnen, auch wenn der Betreiber inzwischen etwas ändert.
+    var maxStrokes: Int? = nil
+    var pars: [Int]? = nil
+    var rules: MinigolfGameRules? = nil
+    var startLane: Int? = nil
+    var roundState: RoundState? = nil
 
     var courseTheme: CourseTheme { CourseTheme(feedValue: theme) }
+
+    /// Was die Runde über die Einwilligung weiß. Alles optional: Fehlt es,
+    /// stammt die Runde von vor der Frage.
+    struct RoundState: Codable, Hashable {
+        /// `true`/`false` = beantwortet, `nil` = nie gefragt.
+        var consent: Bool? = nil
+        var reported: Bool = false
+        var prize: MinigolfPrize? = nil
+        /// Beginn der Runde – für die Restspielzeit, auch nach dem Fortsetzen.
+        var startedAt: Date? = nil
+        /// Kennung der angemeldeten Live-Runde (Dankeschön-Code), sonst `nil`.
+        var liveID: String? = nil
+    }
 }
 
 struct MinigolfHistoryEntry: Codable, Identifiable {

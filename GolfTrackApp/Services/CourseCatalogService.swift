@@ -333,6 +333,12 @@ struct RemoteCourse: Decodable {
     /// bei älteren Ständen der Website, und ein Wert, den diese Version noch
     /// nicht kennt, darf nicht den ganzen Feed unlesbar machen.
     let theme: String?
+    /// Minigolf-Hausregel „höchstens so viele Schläge je Bahn“ – fehlt bei
+    /// älteren Ständen der Website.
+    let maxStrokes: Int?
+    /// Spielregeln der Anlage aus dem Betreiber-Portal. Nachsichtig gelesen
+    /// (`MinigolfGameRules.init(from:)`), damit neue Regeln alte Apps nicht brechen.
+    let gameRules: MinigolfGameRules?
 
     /// Als Golfplatz für die Platzauswahl.
     ///
@@ -410,7 +416,10 @@ struct RemoteCourse: Decodable {
             hints: facilityHints ?? fallback?.hints ?? [],
             firstTeeLat: firstTeeLat ?? fallback?.firstTeeLat,
             firstTeeLon: firstTeeLon ?? fallback?.firstTeeLon,
-            theme: CourseTheme(feedValue: theme)
+            theme: CourseTheme(feedValue: theme),
+            maxStrokes: maxStrokes ?? fallback?.maxStrokes,
+            pars: parValues.isEmpty ? (fallback?.pars ?? []) : parValues,
+            rules: gameRules ?? fallback?.rules ?? .none
         )
     }
 }

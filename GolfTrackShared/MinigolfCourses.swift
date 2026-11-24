@@ -31,12 +31,22 @@ struct MinigolfCourseEntry: Identifiable, Hashable {
     /// Erscheinungsbild der Zählkarte, vom Betreiber im Portal gewählt.
     /// Eingebaute Anlagen und ältere Server-Stände zählen klassisch.
     let theme: CourseTheme
+    /// Hausregel: höchstens so viele Schläge je Bahn, danach zählt es einen
+    /// mehr (6 → 7). `nil` = keine.
+    let maxStrokes: Int?
+    /// Par je Bahn – leer, wenn der Betreiber es nicht für alle Bahnen pflegt.
+    let pars: [Int]
+    /// Spielregeln aus dem Betreiber-Portal (gesperrte Bahnen, Startbahn,
+    /// Gleichstand, Hausregeln, Spielzeit, Dankeschön).
+    let rules: MinigolfGameRules
 
     init(id: String, name: String, location: String, holes: Int,
          lat: Double, lon: Double, welcome: String, notes: String = "",
          hints: [CourseHint] = [],
          firstTeeLat: Double? = nil, firstTeeLon: Double? = nil,
-         theme: CourseTheme = .classic) {
+         theme: CourseTheme = .classic,
+         maxStrokes: Int? = nil, pars: [Int] = [],
+         rules: MinigolfGameRules = .none) {
         self.id = id
         self.name = name
         self.location = location
@@ -48,6 +58,14 @@ struct MinigolfCourseEntry: Identifiable, Hashable {
         self.hints = hints
         self.firstTeeLat = firstTeeLat
         self.firstTeeLon = firstTeeLon
+        self.maxStrokes = maxStrokes.flatMap { $0 > 0 ? $0 : nil }
+        // Nur eine vollständige Reihe taugt – eine halbe wäre schlimmer als keine.
+        self.pars = pars.count == holes && pars.allSatisfy({ $0 > 0 }) ? pars : []
+        #if DEBUG
+        self.rules = MinigolfGameRules.debugOverride ?? rules
+        #else
+        self.rules = rules
+        #endif
         #if DEBUG
         self.theme = CourseTheme.debugOverride ?? theme
         #else

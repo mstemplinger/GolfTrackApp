@@ -460,6 +460,8 @@ struct TreasureMapProgress: View {
     let style: CourseThemeStyle
     /// Name des Punkts für VoiceOver, etwa „Bahn 4“.
     var label: ((Int) -> Text)? = nil
+    /// Gesperrte Bahnen je Punkt – gezeichnet als durchgestrichener Kreis.
+    var closed: [Bool] = []
     var onPick: ((Int) -> Void)? = nil
 
     /// Lage der Punkte – Zeichnung und Trefferflächen teilen sie.
@@ -522,7 +524,19 @@ struct TreasureMapProgress: View {
                            style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
 
             for (i, point) in points.enumerated() {
-                if i == here {
+                if closed.indices.contains(i), closed[i] {
+                    // Gesperrte Bahn: ⊘ – auch an der laufenden Stelle, dort größer und rot.
+                    let r: CGFloat = i == here ? 8 : 5.5
+                    let color = i == here ? style.marker : style.cardBorder.opacity(0.8)
+                    let ring = CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2)
+                    context.fill(Path(ellipseIn: ring), with: .color(style.bg))
+                    context.stroke(Path(ellipseIn: ring), with: .color(color), lineWidth: 1.8)
+                    var bar = Path()
+                    let d = r * 0.7
+                    bar.move(to: CGPoint(x: point.x - d, y: point.y + d))
+                    bar.addLine(to: CGPoint(x: point.x + d, y: point.y - d))
+                    context.stroke(bar, with: .color(color), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                } else if i == here {
                     let outer = CGRect(x: point.x - 9, y: point.y - 9, width: 18, height: 18)
                     context.fill(Path(ellipseIn: outer), with: .color(style.marker))
                     context.stroke(Path(ellipseIn: outer.insetBy(dx: 2.5, dy: 2.5)),

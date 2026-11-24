@@ -7,25 +7,37 @@ import Testing
 @MainActor
 struct MinigolfScorecardTests {
 
-    private func config(holes: Int = 6, order: [Int]? = nil, pars: [Int] = [], maxStrokes: Int? = nil) -> MinigolfConfig {
+    private func config(holes: Int = 6, rules: MinigolfGameRules? = nil, startLane: Int = 0,
+                        pars: [Int] = [], maxStrokes: Int? = nil) -> MinigolfConfig {
         MinigolfConfig(playerNames: ["A", "B"], numberOfHoles: holes,
-                       pars: pars, maxStrokes: maxStrokes, laneOrder: order)
+                       maxStrokes: maxStrokes, pars: pars, rules: rules ?? .none, startLane: startLane)
     }
 
     @Test func ohneRegelnAlleBahnenDerReiheNach() {
         #expect(config().playOrder == [0, 1, 2, 3, 4, 5])
+        #expect(config().route == [0, 1, 2, 3, 4, 5])
+        #expect(config().closedLanes.isEmpty)
     }
 
-    /// Startbahn 3, Bahn 5 gesperrt – so liefert sie `laneOrder` im Browser.
-    @Test func reihenfolgeAbStartbahnOhneGesperrte() {
-        #expect(config(order: [2, 3, 5, 0, 1]).playOrder == [2, 3, 5, 0, 1])
+    /// Startbahn 3, Bahn 5 gesperrt – wie `laneOrder` im Browser. Die Route
+    /// behält die gesperrte Bahn (Bahnleiste zeigt sie als ⊘), gezählt wird ohne.
+    @Test func reihenfolgeAbStartbahnMitGesperrter() {
+        let c = config(rules: MinigolfGameRules(closedLanes: [5], startAnyLane: true), startLane: 2)
+        #expect(c.playOrder == [2, 3, 5, 0, 1])
+        #expect(c.route == [2, 3, 4, 5, 0, 1])
+        #expect(c.closedLanes == [4])
     }
 
-    /// Was nicht zur Anlage passt, fällt weg; bleibt nichts, gilt die volle Runde.
-    @Test func unpassendeReihenfolgeWirdBereinigt() {
-        #expect(config(order: [7, 1, 1, -1, 3]).playOrder == [1, 3])
-        #expect(config(order: [9, 10]).playOrder == [0, 1, 2, 3, 4, 5])
-        #expect(config(order: []).playOrder == [0, 1, 2, 3, 4, 5])
+    /// Unpassende Startbahn wird begrenzt; ist alles gesperrt, gilt die volle Runde.
+    @Test func unpassendeWerteWerdenBereinigt() {
+        let wild = config(rules: MinigolfGameRules(closedLanes: [9, 0], startAnyLane: true), startLane: 40)
+        #expect(wild.route.first == 5)
+        #expect(wild.closedLanes.isEmpty)
+        let allClosed = config(rules: MinigolfGameRules(closedLanes: [1, 2, 3, 4, 5, 6]))
+        #expect(allClosed.playOrder == [0, 1, 2, 3, 4, 5])
+        #expect(allClosed.closedLanes.isEmpty)
+        #expect(MinigolfGameRules(closedLanes: [1, 2, 3, 4, 5, 6]).closedLaneNumbers(holes: 6).isEmpty)
+        #expect(MinigolfGameRules(closedLanes: [5, 2, 2, 9]).closedLaneNumbers(holes: 6) == [2, 5])
     }
 
     @Test func parNurWennFuerAlleBahnenGepflegt() {

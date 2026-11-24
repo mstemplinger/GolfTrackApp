@@ -19,6 +19,11 @@ struct MinigolfCourseStartView: View {
     @State private var config: MinigolfConfig?
     /// Wurde die Runde schon gestartet? Dann schließt der Flow sich mit ihr.
     @State private var didStart = false
+    /// Startbahn (0-basiert) – nur wählbar, wenn die Anlage freien Start erlaubt.
+    @State private var startLane = 0
+
+    private var rules: MinigolfGameRules { course.rules }
+    private var openLanes: [Int] { rules.openLanes(holes: course.holes) }
 
     /// Schon die Begrüßung trägt das Theme der Anlage – wer im Schwarzlicht
     /// scannt, soll nicht erst von einem grünen Bildschirm geblendet werden.
@@ -67,6 +72,11 @@ struct MinigolfCourseStartView: View {
         .themedColorScheme(style)
         .onAppear {
             rawNames = MinigolfGameStore.initialNames(fallback: rawNames)
+            // Mehr Namen, als die Anlage pro Gruppe zulässt, gar nicht erst vorbelegen.
+            if rawNames.count > rules.playerLimit {
+                rawNames = Array(rawNames.prefix(rules.playerLimit))
+            }
+            if !openLanes.contains(startLane) { startLane = openLanes.first ?? 0 }
             if challenges.isEmpty {
                 challenges = MinigolfGameStore.loadChallenges()
             }
@@ -106,6 +116,9 @@ struct MinigolfCourseStartView: View {
             VStack(spacing: 10) {
                 infoRow(icon: "mappin.and.ellipse", Text(course.location))
                 infoRow(icon: "flag.fill", Text("\(course.holes) Bahnen"))
+                if let max = course.maxStrokes {
+                    infoRow(icon: "number.circle", Text("Max. \(max) Schläge, dann \(max + 1)"))
+                }
                 if !course.notes.isEmpty {
                     infoRow(icon: "info.circle", Text(course.notes))
                 }
@@ -302,13 +315,38 @@ struct MinigolfCourseStartView: View {
 
             MinigolfChallengeSetupCard(selection: $challenges, initiallyExpanded: false)
 
+            if rules.startAnyLane, openLanes.count > 1 {
+                startLanePicker
+            }
+
+            if !rules.houseRules.isEmpty {
+                houseRulesCard
+            }
+
             Button {
                 Haptics.medium()
                 startRound()
             } label: {
-                Text("Runde starten · \(course.holes) Bahnen").themedPrimaryButton(style)
+                // Gesperrte Bahnen zählen nicht mit.
+                Text("Runde starten · \(openLanes.count) Bahnen").themedPrimaryButton(style)
             }
             .buttonStyle(.plain)
+
+            // Welche Bahnen heute fehlen – damit sich niemand an Bahn 3
+            // wundert. Auf der Zählkarte stehen sie als ⊘ in der Bahnleiste.
+            let closedNumbers = rules.closedLaneNumbers(holes: course.holes)
+            if !closedNumbers.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    ClosedLaneMark(color: style.textSec)
+                        .frame(width: 15, height: 15)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                    Self.closedLanesText(closedNumbers)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.footnote)
+                .foregroundStyle(style.secondaryText)
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 
@@ -340,7 +378,7 @@ struct MinigolfCourseStartView: View {
 
     private var playerCountButtons: some View {
         HStack(spacing: 10) {
-            if rawNames.count < 8 {
+            if rawNames.count < rules.playerLimit {
                 Button {
                     Haptics.tap()
                     withAnimation(.spring(response: 0.3)) { rawNames.append("") }
@@ -373,10 +411,60 @@ struct MinigolfCourseStartView: View {
         }
     }
 
+    /// „Bahn 3 ist gerade nicht verfügbar.“ bzw. „Die Bahnen 3 und 5 …“ –
+    /// wie `closedLanes` in `web/src/i18n/play.ts`.
+    static func closedLanesText(_ lanes: [Int]) -> Text {
+        if lanes.count == 1, let lane = lanes.first {
+            return Text("Bahn \(lane) ist gerade nicht verfügbar.")
+        }
+        let list = lanes.map(String.init).formatted(.list(type: .and))
+        return Text("Die Bahnen \(list) sind gerade nicht verfügbar.")
+    }
+
+    /// Startbahn wählen – die Runde läuft von dort im Kreis.
+    private var startLanePicker: some View {
+        HStack {
+            Label("Startbahn", systemImage: "arrow.triangle.turn.up.right.circle")
+                .font(.subheadline.bold())
+                .foregroundStyle(style.primaryText)
+            Spacer()
+            Picker(selection: $startLane) {
+                ForEach(openLanes, id: \.self) { lane in
+                    Text("Bahn \(lane + 1)").tag(lane)
+                }
+            } label: {
+                Text("Startbahn")
+            }
+            .pickerStyle(.menu)
+            .tint(style.tint)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .themedCard(style, cornerRadius: 14)
+    }
+
+    /// Hausregeln der Anlage, vom Betreiber geschrieben – vor dem Start zu lesen.
+    private var houseRulesCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Hausregeln")
+                .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
+                .tracking(1.2)
+                .foregroundStyle(style.tint)
+            Text(verbatim: rules.houseRules)
+                .font(.subheadline)
+                .foregroundStyle(style.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .themedCard(style, cornerRadius: 14)
+    }
+
     // MARK: - Start
 
     private func startRound() {
-        let names = rawNames.enumerated().map { i, name in
+        let names = rawNames.prefix(rules.playerLimit).enumerated().map { i, name in
             // Der Platzhalter im Feld war schon übersetzt, der daraus
             // entstehende Name bisher nicht – auf der Zählkarte stand dann
             // „Spieler 1“ mitten in einer französischen Runde.
@@ -394,7 +482,11 @@ struct MinigolfCourseStartView: View {
                                 courseID: course.id,
                                 challenges: challenges,
                                 hints: course.hints,
-                                theme: course.theme)
+                                theme: course.theme,
+                                maxStrokes: course.maxStrokes,
+                                pars: course.pars,
+                                rules: course.rules,
+                                startLane: rules.startAnyLane ? startLane : 0)
     }
 }
 

@@ -98,16 +98,9 @@ struct ClipHomeView: View {
             title: game.courseName ?? String(localized: "Minigolf"),
             detail: "Bahn \(min(game.currentHole + 1, game.numberOfHoles)) von \(game.numberOfHoles) · \(game.playerNames.joined(separator: ", "))"
         ) {
-            resumeConfig = MinigolfConfig(
-                playerNames: game.playerNames,
-                numberOfHoles: game.numberOfHoles,
-                initialScores: game.scores,
-                initialHole: game.currentHole,
-                courseName: game.courseName,
-                courseID: game.courseID,
-                challenges: game.challenges ?? [],
-                hints: game.courseID.flatMap(MinigolfCourses.course(id:))?.hints ?? [],
-                theme: game.courseTheme
+            resumeConfig = MinigolfConfig.resuming(
+                game,
+                hints: game.courseID.flatMap(MinigolfCourses.course(id:))?.hints ?? []
             )
         }
     }

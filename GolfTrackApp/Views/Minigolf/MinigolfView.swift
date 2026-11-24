@@ -348,16 +348,7 @@ struct MinigolfView: View {
                 HStack(spacing: 10) {
                     Button {
                         Haptics.medium()
-                        activeConfig = MinigolfConfig(
-                            playerNames: game.playerNames,
-                            numberOfHoles: game.numberOfHoles,
-                            initialScores: game.scores,
-                            initialHole: game.currentHole,
-                            courseName: game.courseName,
-                            courseID: game.courseID,
-                            challenges: game.challenges ?? [],
-                            theme: game.courseTheme
-                        )
+                        activeConfig = MinigolfConfig.resuming(game)
                     } label: {
                         Label("Fortsetzen", systemImage: "play.fill")
                             .font(.subheadline.bold())

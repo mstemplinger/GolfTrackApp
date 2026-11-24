@@ -62,7 +62,7 @@ struct CourseThemeStyle {
     /// Schriftschnitt für Titel und Schlagzahlen: Neon rund wie eine Röhre,
     /// Abenteuer mit Serifen wie ein Holzschild.
     let displayDesign: Font.Design
-    /// Fortschritt der Runde: dünner Streifen, Röhre je Bahn oder Schatzkarte.
+    /// Fortschritt der Runde: Punktleiste je Bahn oder Schatzkarte.
     let progress: ProgressStyle
     /// Stärke des Kartenrands (klassisch keiner).
     let cardBorderWidth: CGFloat
@@ -83,7 +83,9 @@ struct CourseThemeStyle {
     /// Gold der Symbole in diesen Karten.
     let brand: Color
 
-    enum ProgressStyle { case bar, segments, map }
+    /// `strip`: ein Punkt je Bahn (`MinigolfHoleStrip`), `map`: Route auf der
+    /// Schatzkarte (`TreasureMapProgress`). Beide springen per Tipp zur Bahn.
+    enum ProgressStyle { case strip, map }
 
     struct Coin {
         let fill: Color
@@ -120,12 +122,14 @@ struct CourseThemeStyle {
     /// Ring bzw. Symbol des „−“-Knopfs.
     let minus: Color
     let disabled: Color
+    /// Warnung: Spieler ohne Schläge, „Trotzdem weiter“.
+    let danger: Color
 
     /// Schlagzahl der laufenden Bahn.
     let scoreNumber: AnyShapeStyle
     /// Leuchten hinter der Schlagzahl – nur Neon.
     let scoreGlow: Color
-    /// Titel „Loch x / y“ im Neon-Theme.
+    /// Große Bahnnummer über der Zählkarte.
     let title: Color
     let titleGlow: Color
 
@@ -147,7 +151,7 @@ struct CourseThemeStyle {
         theme: .classic,
         colorScheme: .dark,
         displayDesign: .default,
-        progress: .bar,
+        progress: .strip,
         cardBorderWidth: 0,
         leaderBorder: nil,
         stamp: nil,
@@ -173,6 +177,7 @@ struct CourseThemeStyle {
         hint: AppTheme.gold,
         minus: AppTheme.gold,
         disabled: Color.secondary.opacity(0.35),
+        danger: Color(rgb: 0xF87171),
         scoreNumber: AnyShapeStyle(.primary),
         scoreGlow: .clear,
         title: .white,
@@ -185,7 +190,7 @@ struct CourseThemeStyle {
         theme: .neon,
         colorScheme: .dark,
         displayDesign: .rounded,
-        progress: .segments,
+        progress: .strip,
         cardBorderWidth: 1,
         leaderBorder: nil,
         stamp: nil,
@@ -211,6 +216,7 @@ struct CourseThemeStyle {
         hint: Neon.yellow,
         minus: Color(rgb: 0xFF7BDA),
         disabled: Color.white.opacity(0.2),
+        danger: Color(rgb: 0xF87171),
         scoreNumber: AnyShapeStyle(Color(rgb: 0xE0FDFF)),
         scoreGlow: Neon.cyan,
         title: Color(rgb: 0xFFE3F6),
@@ -256,6 +262,7 @@ struct CourseThemeStyle {
         hint: Color(rgb: 0xA8321E),
         minus: Color(rgb: 0x2E2114),
         disabled: Color(rgb: 0x5A3E22).opacity(0.35),
+        danger: Color(rgb: 0xA8321E),
         scoreNumber: AnyShapeStyle(Color(rgb: 0x2E2114)),
         scoreGlow: .clear,
         title: Color(rgb: 0x2E2114),
@@ -443,21 +450,62 @@ struct CourseCoinBadge: View {
 /// Bahn. Gespielt = gefüllte Tintenpunkte auf durchgezogener Linie, noch offen
 /// = hohle Punkte auf gestrichelter Linie, die laufende Bahn rot markiert, am
 /// Ende das X.
+///
+/// `current` und `total` zählen in Spielreihenfolge, nicht nach Bahnnummer.
+/// Mit `onPick` ist jeder Punkt antippbar und springt zu seiner Bahn – die
+/// Trefferfläche ist größer als der Punkt.
 struct TreasureMapProgress: View {
     let current: Int
     let total: Int
     let style: CourseThemeStyle
+    /// Name des Punkts für VoiceOver, etwa „Bahn 4“.
+    var label: ((Int) -> Text)? = nil
+    var onPick: ((Int) -> Void)? = nil
+
+    /// Lage der Punkte – Zeichnung und Trefferflächen teilen sie.
+    private static func points(in size: CGSize, total: Int) -> [CGPoint] {
+        guard total > 1 else { return [CGPoint(x: size.width / 2, y: size.height / 2)] }
+        let padding: CGFloat = 14
+        let step = (size.width - padding * 2) / CGFloat(total - 1)
+        let mid = size.height / 2
+        return (0..<total).map { i in
+            CGPoint(x: padding + CGFloat(i) * step, y: mid + 7 * sin(CGFloat(i) * 0.95))
+        }
+    }
 
     var body: some View {
+        map
+            .frame(height: 34)
+            .accessibilityHidden(true)
+            .overlay {
+                if let onPick {
+                    GeometryReader { geo in
+                        let points = Self.points(in: geo.size, total: total)
+                        ForEach(points.indices, id: \.self) { i in
+                            Button {
+                                onPick(i)
+                            } label: {
+                                Color.clear
+                                    .frame(width: 30, height: 34)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .position(points[i])
+                            .accessibilityLabel(label?(i) ?? Text(verbatim: "\(i + 1)"))
+                            .accessibilityAddTraits(i == current ? .isSelected : [])
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 4)
+            .animation(.easeInOut(duration: 0.25), value: current)
+    }
+
+    private var map: some View {
         Canvas { context, size in
             guard total > 1 else { return }
             let ink = style.text
-            let padding: CGFloat = 14
-            let step = (size.width - padding * 2) / CGFloat(total - 1)
-            let mid = size.height / 2
-            let points = (0..<total).map { i in
-                CGPoint(x: padding + CGFloat(i) * step, y: mid + 7 * sin(CGFloat(i) * 0.95))
-            }
+            let points = Self.points(in: size, total: total)
 
             func route(_ slice: ArraySlice<CGPoint>) -> Path {
                 var path = Path()
@@ -498,10 +546,6 @@ struct TreasureMapProgress: View {
                 }
             }
         }
-        .frame(height: 34)
-        .padding(.horizontal, 4)
-        .animation(.easeInOut(duration: 0.25), value: current)
-        .accessibilityHidden(true)
     }
 }
 

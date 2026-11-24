@@ -25,6 +25,40 @@ struct MinigolfConfig: Identifiable, Hashable {
     var hints: [CourseHint] = []
     /// Erscheinungsbild der Anlage. Freie Runden ohne Anlage bleiben klassisch.
     var theme: CourseTheme = .classic
+
+    // Spielregeln der Anlage – wie in der Browser-Zählkarte
+    // (`web/src/lib/gameRules.ts`). Ohne Angabe gilt, was eine freie Runde kennt.
+
+    /// Par je Bahn (0-basiert). Leer, wenn die Anlage es nicht für alle Bahnen pflegt.
+    var pars: [Int] = []
+    /// Hausregel: höchstens so viele Schläge je Bahn. Wer dann nicht
+    /// eingelocht hat, tippt noch einmal und bekommt einen mehr (6 → 7).
+    var maxStrokes: Int? = nil
+    /// Bahnen in Spielreihenfolge (0-basiert) – ab der Startbahn im Kreis,
+    /// gesperrte Bahnen ausgelassen. `nil` = 1 bis `numberOfHoles`.
+    var laneOrder: [Int]? = nil
+
+    /// Spielreihenfolge, gegen unpassende Werte abgesichert: Was nicht zur
+    /// Anlage passt, fällt weg; bleibt nichts übrig, gilt die volle Runde.
+    var playOrder: [Int] {
+        let all = Array(0..<numberOfHoles)
+        guard let laneOrder else { return all }
+        var seen = Set<Int>()
+        let valid = laneOrder.filter { all.contains($0) && seen.insert($0).inserted }
+        return valid.isEmpty ? all : valid
+    }
+
+    /// Par der Bahn, sofern für alle Bahnen gepflegt.
+    func par(at lane: Int) -> Int? {
+        guard pars.count == numberOfHoles, pars.indices.contains(lane) else { return nil }
+        return pars[lane]
+    }
+
+    /// Höchster Wert des Zählers: mit Hausregel Höchstschläge + 1, sonst 20.
+    var strokeCap: Int {
+        guard let maxStrokes, maxStrokes > 0 else { return 20 }
+        return maxStrokes + 1
+    }
 }
 
 // MARK: - Persistence

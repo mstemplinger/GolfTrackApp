@@ -298,8 +298,9 @@ struct HomeView: View {
     /// `GOLFTRACK_OPEN=round` die erste offene Runde, `GOLFTRACK_OPEN=tipVisual`
     /// den ersten Tipp mit Grafik, `GOLFTRACK_OPEN=training` den Training-Tab,
     /// `GOLFTRACK_OPEN=holeMap` die Schlagkarte von Loch 1 auf einem Platz mit Lochpositionen,
-    /// `GOLFTRACK_OPEN=minigolf` eine laufende Minigolfrunde, `minigolfResults` deren Ergebnis –
-    /// im Theme aus `GOLFTRACK_THEME` (ohne Angabe: Neon).
+    /// `GOLFTRACK_OPEN=minigolf` eine laufende Minigolfrunde, `minigolfResults` deren Ergebnis,
+    /// `minigolfStart` eine frische Runde auf Bahn 1 (Plus-Hinweis), `minigolfWarning` „Weiter“
+    /// einmal gedrückt, während jemand bei 0 steht – im Theme aus `GOLFTRACK_THEME` (ohne Angabe: Neon).
     private func openDebugScreen() {
         guard let target = ProcessInfo.processInfo.environment["GOLFTRACK_OPEN"] else { return }
         Task { @MainActor in
@@ -318,6 +319,8 @@ struct HomeView: View {
             case "training": NotificationCenter.default.post(name: .openTraining, object: nil)
             case "minigolf": resumeMinigolfConfig = makeDebugMinigolf(finished: false)
             case "minigolfResults": resumeMinigolfConfig = makeDebugMinigolf(finished: true)
+            case "minigolfStart": resumeMinigolfConfig = makeDebugMinigolf(finished: false, fresh: true)
+            case "minigolfWarning": resumeMinigolfConfig = makeDebugMinigolf(finished: false, missingOne: true)
             default: break
             }
         }
@@ -325,25 +328,32 @@ struct HomeView: View {
 
     /// Minigolfrunde an einer Anlage mit drei Spielern: sechs Bahnen gespielt
     /// und die sechste offen (damit Schlagzahlen zu sehen sind), bei
-    /// `finished` alle. Ohne Anlagenkennung, damit die Frage nach der
-    /// Rundenstatistik den Screenshot nicht verdeckt.
-    private func makeDebugMinigolf(finished: Bool) -> MinigolfConfig {
+    /// `finished` alle. `fresh` beginnt eine neue Runde auf Bahn 1,
+    /// `missingOne` lässt Mia auf der offenen Bahn bei 0. Ohne
+    /// Anlagenkennung, damit die Frage nach der Rundenstatistik den
+    /// Screenshot nicht verdeckt.
+    private func makeDebugMinigolf(finished: Bool, fresh: Bool = false, missingOne: Bool = false) -> MinigolfConfig {
         let rows = [
             [2, 3, 1, 2, 2, 3, 2, 2, 1, 3, 2, 2, 4, 2, 1, 2, 3, 2],
             [3, 2, 2, 4, 1, 2, 3, 2, 2, 3, 2, 3, 2, 2, 2, 3, 2, 2],
             [2, 4, 3, 2, 3, 2, 2, 2, 2, 2, 1, 2, 3, 2, 2, 2, 2, 3],
         ]
         let played = finished ? 18 : 6
-        let scores = rows.map { row in row.enumerated().map { $0.offset < played ? $0.element : 0 } }
+        var scores = rows.map { row in row.enumerated().map { $0.offset < played ? $0.element : 0 } }
+        if missingOne { scores[2][played - 1] = 0 }
         return MinigolfConfig(
             playerNames: ["Lena", "Tom", "Mia"],
             numberOfHoles: 18,
-            initialScores: scores,
+            initialScores: fresh ? nil : scores,
             initialHole: finished ? 17 : 5,
             courseName: "Schwarzlicht-Minigolf",
             challenges: [.streak, .aces],
             hints: [CourseHint(kind: .drinks, text: "Getränke und Snacks gibt’s an der Theke am Eingang.")],
-            theme: CourseTheme.debugOverride ?? .neon
+            theme: CourseTheme.debugOverride ?? .neon,
+            // Spielregeln wie an einer Anlage, die Par und Hausregel pflegt –
+            // damit die Zeile unter der Bahnnummer vollständig zu sehen ist.
+            pars: [2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 2, 3, 4, 3, 2, 3, 3, 2],
+            maxStrokes: 6
         )
     }
 

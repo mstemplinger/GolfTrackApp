@@ -47,6 +47,22 @@ struct MinigolfScoringView: View {
     /// der Anlage“, und der Code am Ende gehört genau zu dieser Runde.
     @State private var liveID: String?
     @State private var showHouseRules = false
+    /// Einstellungen der Runde hinter dem Zahnrad oben rechts.
+    @State private var showSettings = false
+    /// „Auf dem Platz“: Macht die Anlage mit? Erst nach der Abfrage bekannt.
+    @State private var presenceOffer: MinigolfPresenceClient.Offer?
+    /// Antwort auf „Für die Anlage sichtbar sein?“ – `nil` = nicht gefragt.
+    @State private var presenceAllowed: Bool?
+    /// Name, den die Anlage sieht.
+    @State private var presenceName: String
+    /// Zuletzt an die Anlage übermittelter Name – zum Erkennen von Änderungen.
+    @State private var sentPresenceName: String?
+    /// Kennung der Anmeldung bei der Anlage.
+    @State private var presenceID: String?
+    /// Nachrichten der Anlage, die noch angezeigt werden müssen.
+    @State private var clubMessages: [PresenceMessage] = []
+    /// Runde im Ergebnis beendet – danach nur noch Speichern & Schließen.
+    @State private var roundEnded: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if !APPCLIP
@@ -72,11 +88,24 @@ struct MinigolfScoringView: View {
         let resumed = config.resumedRoundState
         _roundStartedAt = State(initialValue: isFresh ? Date() : resumed?.startedAt)
         // Fortgesetzte Runden werden nicht mitten im Spiel gefragt: Ohne
-        // Antwort gilt „Nein“, am Ende steht dann der Knopf.
+        // Antwort gilt „Nein“ – einschalten lässt es sich über das Zahnrad.
         _consent = State(initialValue: isFresh ? nil : (resumed?.consent ?? false))
         _report = State(initialValue: resumed?.reported == true ? .done : .idle)
         _prize = State(initialValue: resumed?.prize)
         _liveID = State(initialValue: resumed?.liveID)
+        _presenceAllowed = State(initialValue: isFresh ? nil : (resumed?.presenceAllowed ?? false))
+        _presenceName = State(initialValue: resumed?.presenceName ?? Self.suggestedName(config.playerNames))
+        _sentPresenceName = State(initialValue: resumed?.presenceID == nil ? nil : resumed?.presenceName)
+        _presenceID = State(initialValue: resumed?.presenceID)
+        _roundEnded = State(initialValue: resumed?.ended ?? false)
+    }
+
+    /// Vorschlag für den Namen, den die Anlage sieht: der erste Spieler –
+    /// außer er heißt nur „Spieler 1“.
+    static func suggestedName(_ names: [String]) -> String {
+        guard let first = names.first?.trimmingCharacters(in: .whitespacesAndNewlines),
+              first != String(localized: "Spieler \(1)") else { return "" }
+        return first
     }
 
     /// Höchster Wert des Zählers – mit Hausregel Höchstschläge + 1.
@@ -84,6 +113,18 @@ struct MinigolfScoringView: View {
     /// Gefragt wird nur an einer Anlage aus dem Verzeichnis und nur bei einer
     /// frisch gestarteten Runde.
     private var asksConsent: Bool { config.courseID != nil && consent == nil }
+    /// Zweite Frage: nur, wenn die Anlage „Auf dem Platz“ eingeschaltet hat –
+    /// und nur, solange auf dieser Runde noch nichts gezählt ist.
+    private var asksPresence: Bool {
+        config.courseID != nil && presenceOffer?.enabled == true && presenceAllowed == nil
+            && !roundEnded && scores.allSatisfy { $0.allSatisfy { $0 == 0 } }
+    }
+    private var asksFullScreen: Bool { asksConsent || asksPresence }
+    /// Name der Anlage, wie sie selbst ihn angibt.
+    private var presenceCourseName: String {
+        let name = presenceOffer?.courseName.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? (config.courseName ?? "") : name
+    }
 
     private var playerCount: Int { config.playerNames.count }
     private var holeCount: Int { config.numberOfHoles }
@@ -152,13 +193,43 @@ struct MinigolfScoringView: View {
                                      rewardValidity: config.rules.reward.validFor,
                                      onAnswer: answerConsent)
                 .transition(.opacity)
+            } else if asksPresence {
+                MinigolfPresenceAsk(courseName: presenceCourseName,
+                                    name: $presenceName,
+                                    onAnswer: answerPresence)
+                .transition(.opacity)
             } else {
                 scoringContent
             }
         }
-        // Die Frage füllt den ganzen Bildschirm – ohne Leiste und Zurück-Knopf.
-        .toolbar(asksConsent ? .hidden : .visible, for: .navigationBar)
-        .navigationBarBackButtonHidden(asksConsent)
+        // Die Fragen füllen den ganzen Bildschirm – ohne Leiste und Zurück-Knopf.
+        .toolbar(asksFullScreen ? .hidden : .visible, for: .navigationBar)
+        .navigationBarBackButtonHidden(asksFullScreen)
+        .environment(\.courseTheme, config.theme)
+        // „Auf dem Platz“: Macht die Anlage mit? Gefragt wird erst danach.
+        .task { await loadPresenceOffer() }
+        // Lebenszeichen einmal je Minute, solange die Zählkarte offen ist –
+        // so kommen auch Nachrichten der Anlage an.
+        .task(id: presenceID) {
+            guard presenceID != nil else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: MinigolfPresenceClient.heartbeatInterval)
+                guard !Task.isCancelled else { return }
+                await presenceHeartbeat()
+            }
+        }
+        .alert(clubMessages.first.map { Text("Nachricht von \($0.courseName ?? presenceCourseName)") } ?? Text(verbatim: ""),
+               isPresented: Binding(get: { !clubMessages.isEmpty },
+                                    set: { if !$0, !clubMessages.isEmpty { clubMessages.removeFirst() } })) {
+            Button("OK") {}
+        } message: {
+            if let message = clubMessages.first {
+                // Als fertiger Text: Der Inhalt kommt vom Betreiber und wird
+                // nicht übersetzt, nur die Zeile mit der Uhrzeit.
+                Text(verbatim: message.sentTimeText.map { message.text + "\n\n" + String(localized: "Gesendet um \($0)") }
+                     ?? message.text)
+            }
+        }
     }
 
     private var scoringContent: some View {
@@ -217,6 +288,14 @@ struct MinigolfScoringView: View {
                     // im Clip, mit Abo wie ohne. Sie sind keine Werbung,
                     // sondern das, was der Betreiber seinen Gästen sagen will.
                     CourseHintRotatingCard(hints: config.hints, rotation: currentHole)
+                    if config.hints.count > 1 {
+                        Text("Alle Hinweise der Anlage stehen unter „Ergebnis“ oben rechts.")
+                            .font(.caption2)
+                            .foregroundStyle(style.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8)
+                            .padding(.top, -4)
+                    }
 
                     if !config.rules.houseRules.isEmpty {
                         houseRulesCard
@@ -257,12 +336,16 @@ struct MinigolfScoringView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     Haptics.tap()
-                    showChallenges = true
+                    showSettings = true
                 } label: {
-                    Image(systemName: challenges.isEmpty ? "trophy" : "trophy.fill")
+                    GearIcon()
+                        .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                        .frame(width: 22, height: 22)
                         .neonGlow(style.ace, radius: 5, isOn: style.isNeon)
+                        .contentShape(Rectangle())
                 }
                 .foregroundStyle(style.isThemed ? style.ace : AppTheme.gold)
+                .accessibilityLabel(Text("Einstellungen"))
             }
         }
         .sheet(isPresented: $showResults) {
@@ -276,17 +359,38 @@ struct MinigolfScoringView: View {
                 date: Date(),
                 tieBreak: config.rules.tieBreak,
                 pars: config.pars,
-                roundReport: config.courseID == nil ? nil : MinigolfRoundReportSection(
+                closedLanes: config.closedLanes,
+                hints: config.hints,
+                maxStrokes: config.maxStrokes,
+                houseRules: config.rules.houseRules,
+                roundEnd: MinigolfRoundEnd(
+                    isEnded: roundEnded,
+                    lanesMissing: lanesMissing,
                     report: report,
-                    consent: consent,
+                    waitsForPrize: consent == true && config.rules.rewardText != nil,
                     prize: prize,
-                    rewardText: config.rules.rewardText,
-                    onReport: sendReport
+                    onEnd: endRound,
+                    onRetry: sendReport
                 )
             )
             // Sheets bekommen die Umgebung nicht in jedem Fall mit – lieber
             // ausdrücklich weiterreichen. Ein Sheet ist eine eigene
             // Darstellung, hell oder dunkel muss es selbst sagen.
+            .environment(\.courseTheme, config.theme)
+            .themedColorScheme(style)
+        }
+        .sheet(isPresented: $showSettings) {
+            MinigolfRoundSettingsSheet(
+                courseName: config.courseID == nil ? nil : presenceCourseName,
+                sharesAnonymously: Binding(get: { consent == true }, set: setConsent),
+                alreadyReported: report == .done,
+                rewardText: config.rules.rewardText,
+                presenceOffered: presenceOffer?.enabled == true || presenceID != nil,
+                isVisible: Binding(get: { presenceAllowed == true }, set: setPresenceAllowed),
+                name: $presenceName,
+                onNameCommit: commitPresenceName,
+                challenges: $challenges
+            )
             .environment(\.courseTheme, config.theme)
             .themedColorScheme(style)
         }
@@ -316,6 +420,14 @@ struct MinigolfScoringView: View {
         // Nach dem Fortsetzen (oder Rückkehr in die App) gleich ein Lebenszeichen.
         .onAppear { reportLiveLane() }
         .onChange(of: challenges) { persist(); MinigolfGameStore.saveChallenges(challenges) }
+        .onChange(of: presenceAllowed) { persist() }
+        .onChange(of: presenceID) { persist() }
+        .onChange(of: roundEnded) { persist() }
+        // Bahnwechsel an die Anlage melden (echte Bahnnummer).
+        .onChange(of: currentHole) { _, lane in
+            guard presenceID != nil else { return }
+            Task { await presenceHeartbeat(lane: lane + 1) }
+        }
         #if !APPCLIP
         // Live-Update von der Watch übernehmen
         .onChange(of: wc.minigolfState) { _, newValue in applyFromWatch(newValue) }
@@ -386,7 +498,11 @@ struct MinigolfScoringView: View {
                               reported: report == .done,
                               prize: prize,
                               startedAt: roundStartedAt,
-                              liveID: liveID)
+                              liveID: liveID,
+                              presenceAllowed: presenceAllowed,
+                              presenceName: PresenceRegisterBody.cleanName(presenceName),
+                              presenceID: presenceID,
+                              ended: roundEnded ? true : nil)
         ))
     }
 
@@ -400,6 +516,7 @@ struct MinigolfScoringView: View {
             challenges: challenges
         ))
         MinigolfGameStore.clear()
+        endPresence()
         // Der Clip hängt hieran seinen Hinweis auf die volle App; in der App
         // hört niemand zu.
         NotificationCenter.default.post(name: .minigolfRoundFinished, object: nil)
@@ -415,7 +532,32 @@ struct MinigolfScoringView: View {
     /// schaut und dann weiterzählt, soll keine halbe Runde melden.
     private func finishAtLastLane() {
         showResults = true
-        if consent == true, position >= lastOpenPosition { sendReport() }
+        guard position >= lastOpenPosition, !roundEnded else { return }
+        // An der letzten offenen Bahn ist die Runde vorbei: Statistik senden
+        // (der Code erscheint gleich im Ergebnis) und bei der Anlage abmelden.
+        if consent == true {
+            sendReport()
+            roundEnded = true
+            endPresence()
+        }
+    }
+
+    /// Alle offenen Bahnen haben bei jedem Spieler einen Wert.
+    private var lanesMissing: Bool {
+        config.playOrder.contains { lane in scores.contains { $0.indices.contains(lane) && $0[lane] == 0 } }
+    }
+
+    /// „Runde beenden“ im Ergebnis – auch vor der letzten Bahn. Mit
+    /// Einwilligung geht die Statistik jetzt raus; gibt es ein Dankeschön,
+    /// bleibt das Ergebnis offen, bis der Code da ist. Sonst ist gleich
+    /// gespeichert und geschlossen.
+    private func endRound() {
+        guard !roundEnded else { finishGame(); return }
+        roundEnded = true
+        endPresence()
+        let waitsForCode = consent == true && config.rules.rewardText != nil && prize == nil
+        if consent == true { sendReport() }
+        if !waitsForCode { finishGame() }
     }
 
     /// Antwort auf die Frage vor der ersten Bahn. Bei „Ja“ an einer Anlage mit
@@ -423,8 +565,13 @@ struct MinigolfScoringView: View {
     /// Der Server nimmt sie nur, wenn die Anlage das Dankeschön wirklich
     /// anbietet; ohne Kennung gibt es den Code eben erst am Ende.
     private func answerConsent(_ answer: Bool) {
-        withAnimation(.easeInOut(duration: 0.25)) { consent = answer }
-        guard answer, config.rules.rewardText != nil, liveID == nil,
+        withAnimation(.easeInOut(duration: 0.25)) { setConsent(answer) }
+    }
+
+    /// Schalter im Zahnrad – und die Antwort vor der ersten Bahn.
+    private func setConsent(_ answer: Bool) {
+        consent = answer
+        guard answer, !roundEnded, report != .done, config.rules.rewardText != nil, liveID == nil,
               let slug = config.courseID, !slug.isEmpty else { return }
         let players = playerCount
         let lanes = config.playOrder.count
@@ -438,8 +585,92 @@ struct MinigolfScoringView: View {
     /// Laufende Bahn an die Live-Anzeige melden – zugleich das Lebenszeichen.
     /// Nach dem Teilen ist die Runde beim Server fertig, dann nichts mehr.
     private func reportLiveLane() {
-        guard let liveID, let slug = config.courseID, report != .done else { return }
+        guard consent == true, let liveID, let slug = config.courseID, report != .done else { return }
         RoundStatsService.shared.reportLiveLane(slug: slug, id: liveID, lane: livePosition)
+    }
+
+    // MARK: Auf dem Platz
+
+    /// Macht die Anlage mit? Nur an einer Anlage aus dem Verzeichnis.
+    private func loadPresenceOffer() async {
+        guard let slug = config.courseID, !slug.isEmpty, presenceOffer == nil, !roundEnded else { return }
+        presenceOffer = await MinigolfPresenceClient.offer(slug: slug)
+        // Fortgesetzte Runde mit Zustimmung, aber ohne Anmeldung (kein Netz
+        // beim Start)? Dann jetzt.
+        if presenceAllowed == true, presenceID == nil { await registerPresence() }
+    }
+
+    private func answerPresence(_ allow: Bool) {
+        withAnimation(.easeInOut(duration: 0.25)) { presenceAllowed = allow }
+        if allow { Task { await registerPresence() } }
+    }
+
+    /// Schalter im Zahnrad.
+    private func setPresenceAllowed(_ allow: Bool) {
+        presenceAllowed = allow
+        if allow {
+            Task { await registerPresence() }
+        } else {
+            endPresence()
+        }
+    }
+
+    private func registerPresence() async {
+        guard presenceAllowed == true, presenceID == nil, !roundEnded,
+              let slug = config.courseID, !slug.isEmpty,
+              let name = PresenceRegisterBody.cleanName(presenceName) else { return }
+        guard let id = await MinigolfPresenceClient.register(slug: slug, name: name, lanes: holeCount,
+                                                             lane: currentHole + 1,
+                                                             companions: playerCount - 1) else { return }
+        // Während der Anfrage abgeschaltet oder Runde beendet? Gleich wieder weg.
+        guard presenceAllowed == true, !roundEnded, presenceID == nil else {
+            await MinigolfPresenceClient.end(slug: slug, id: id)
+            return
+        }
+        presenceID = id
+        sentPresenceName = name
+        // Bahn während der Anmeldung gewechselt → nachreichen.
+        await presenceHeartbeat(lane: currentHole + 1)
+    }
+
+    /// Lebenszeichen, Bahn oder Name – die Antwort bringt Nachrichten mit.
+    private func presenceHeartbeat(lane: Int? = nil, name: String? = nil) async {
+        guard let slug = config.courseID, let id = presenceID else { return }
+        switch await MinigolfPresenceClient.update(slug: slug, id: id, lane: lane, name: name) {
+        case .ok(let messages):
+            if let name { sentPresenceName = name }
+            let known = Set(clubMessages.map(\.id))
+            let course = presenceCourseName
+            clubMessages += messages.filter { !known.contains($0.id) }.map { message in
+                var message = message
+                message.courseName = course
+                return message
+            }
+            if !messages.isEmpty { Haptics.warning() }
+        case .gone:
+            // Anlage hat abgeschaltet oder die Anmeldung ist verfallen.
+            if presenceID == id { presenceID = nil }
+        case .failed:
+            break
+        }
+    }
+
+    /// Name im Zahnrad geändert: an die Anlage melden – oder jetzt anmelden.
+    private func commitPresenceName() {
+        guard presenceAllowed == true, let clean = PresenceRegisterBody.cleanName(presenceName) else { return }
+        if presenceID == nil {
+            Task { await registerPresence() }
+        } else if clean != sentPresenceName {
+            Task { await presenceHeartbeat(name: clean) }
+        }
+    }
+
+    /// Abmelden – Rundenende oder Schalter aus.
+    private func endPresence() {
+        guard let slug = config.courseID, let id = presenceID else { return }
+        presenceID = nil
+        clubMessages.removeAll()
+        Task { await MinigolfPresenceClient.end(slug: slug, id: id) }
     }
 
     /// Anonyme Zusammenfassung an die Anlage – nur an einer Anlage aus dem
@@ -477,8 +708,8 @@ struct MinigolfScoringView: View {
         }
     }
 
-    /// Restspielzeit einer Anlage mit Zeitfenster. Par und Hausregel stehen
-    /// schon unter der Bahnnummer (`infoLine`).
+    /// Restspielzeit einer Anlage mit Zeitfenster. Par steht unter der
+    /// Bahnnummer (`infoLine`), die Hausregeln im Ergebnis.
     @ViewBuilder
     private var laneInfo: some View {
         if let minutes = config.rules.playMinutes, let roundStartedAt {
@@ -611,15 +842,12 @@ struct MinigolfScoringView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// „von 18 · Par 3 · Max. 6 Schläge, dann 7“ – Par und Hausregel nur,
-    /// wenn die Anlage sie pflegt.
+    /// „von 18 · Par 3“ – Par nur, wenn die Anlage es pflegt. Die Hausregel
+    /// zu den Höchstschlägen steht bei den Hinweisen im Ergebnis, nicht hier.
     private var infoLine: String {
         var parts = [String(localized: "von \(holeCount)")]
         if let par = config.par(at: currentHole) {
             parts.append(String(localized: "Par \(par)"))
-        }
-        if let max = config.maxStrokes, max > 0 {
-            parts.append(String(localized: "Max. \(max) Schläge, dann \(max + 1)"))
         }
         return parts.joined(separator: " · ")
     }
@@ -1122,6 +1350,21 @@ private struct WeightedButtonPair: Layout {
 
 // MARK: - Results
 
+/// Was das Ergebnis über das Ende einer laufenden Runde wissen muss.
+struct MinigolfRoundEnd {
+    /// Schon beendet – es bleibt nur Speichern & Schließen.
+    let isEnded: Bool
+    /// Auf einer offenen Bahn fehlt noch jemand – vor dem Beenden nachfragen.
+    let lanesMissing: Bool
+    let report: MinigolfReportState
+    /// Mit „Ja“ an einer Anlage mit Dankeschön: Nach dem Beenden kommt ein Code.
+    let waitsForPrize: Bool
+    let prize: MinigolfPrize?
+    let onEnd: () -> Void
+    let onRetry: () -> Void
+}
+
+
 struct MinigolfResultsView: View {
     let playerNames: [String]
     let numberOfHoles: Int
@@ -1135,9 +1378,15 @@ struct MinigolfResultsView: View {
     var tieBreak: MinigolfGameRules.TieBreak = .shared
     /// Par je Bahn; leer ohne vollständige Werte.
     var pars: [Int] = []
-    /// Meldung an die Anlage und Dankeschön – nur bei einer laufenden Runde
-    /// an einer Anlage aus dem Verzeichnis.
-    var roundReport: MinigolfRoundReportSection? = nil
+    /// Gesperrte Bahnen (0-basiert) – in der Tabelle als ⊘.
+    var closedLanes: Set<Int> = []
+    /// Hinweise der Anlage und ihre Regeln – im Ergebnis vollständig.
+    var hints: [CourseHint] = []
+    var maxStrokes: Int? = nil
+    var houseRules: String = ""
+    /// Laufende Runde: Beenden, Dankeschön-Code. `nil` aus dem Verlauf.
+    var roundEnd: MinigolfRoundEnd? = nil
+    @State private var confirmsEnd = false
     @Environment(\.dismiss) private var dismiss
     /// Theme der Anlage; aus dem Verlauf heraus geöffnet immer klassisch.
     @Environment(\.courseTheme) private var courseTheme
@@ -1171,11 +1420,15 @@ struct MinigolfResultsView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     // Das Dankeschön ganz oben – den Code hält man an der Kasse hin.
-                    if onFinish != nil, let prize = roundReport?.prize {
-                        MinigolfPrizeCard(prize: prize)
+                    if let roundEnd {
+                        prizeArea(roundEnd)
                     }
 
                     rankingList
+
+                    scoreTable
+
+                    rulesAndHints
 
                     RoundShareButton(summary: .minigolf(playerNames: playerNames,
                                                         scores: scores,
@@ -1189,40 +1442,38 @@ struct MinigolfResultsView: View {
                                            challenges: challenges)
                     }
 
-                    scorecardTable
-
-                    if onFinish != nil, let roundReport {
-                        roundReport
-                    }
-
-                    if let onFinish {
-                        Button {
+                    // Aus dem Verlauf o. Ä. ohne laufende Runde: wie bisher.
+                    if roundEnd == nil, let onFinish {
+                        primaryButton(Text("Spiel beenden & speichern")) {
                             Haptics.celebrate()
                             onFinish()
-                        } label: {
-                            Label("Spiel beenden & speichern", systemImage: "checkmark.circle.fill")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(style.accent, in: RoundedRectangle(cornerRadius: 14))
-                                .foregroundStyle(style.onAccent(classic: .white))
-                                .neonGlow(style.accent, radius: 12, isOn: style.isNeon)
-                                .stamped(style, cornerRadius: 14)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding()
             }
             .background(style.bg.ignoresSafeArea())
+            // „Runde beenden“ steht immer sichtbar unten – auch mitten in der
+            // Runde, ohne bis ans Ende der Tabelle zu scrollen.
+            .safeAreaInset(edge: .bottom) {
+                if let roundEnd {
+                    endBar(roundEnd)
+                }
+            }
             .navigationTitle("Ergebnis")
             .navigationBarTitleDisplayMode(.inline)
             .themedNavigationBar(style)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Fertig") {
+                    Button {
                         Haptics.tap()
                         dismiss()
+                    } label: {
+                        if let roundEnd, !roundEnd.isEnded {
+                            Text("Weiterspielen")
+                        } else {
+                            Text("Fertig")
+                        }
                     }
                     // Klassisch dasselbe Gold wie die Leiste; `.tint` allein
                     // erreicht den Knopf in der Leiste nicht.
@@ -1230,6 +1481,127 @@ struct MinigolfResultsView: View {
                 }
             }
         }
+    }
+
+    // MARK: Runde beenden
+
+    /// Code der Runde – oder solange er geholt wird, ein Hinweis darauf.
+    @ViewBuilder
+    private func prizeArea(_ end: MinigolfRoundEnd) -> some View {
+        if let prize = end.prize {
+            MinigolfPrizeCard(prize: prize)
+        } else if end.report == .failed && end.isEnded {
+            VStack(spacing: 8) {
+                Text("Senden fehlgeschlagen – wird später nachgeholt.")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(style.primaryText)
+                    .multilineTextAlignment(.center)
+                Button {
+                    Haptics.tap()
+                    end.onRetry()
+                } label: {
+                    Text("Nochmal versuchen").underline()
+                }
+                .font(.subheadline)
+                .foregroundStyle(style.tint)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .themedCard(style, cornerRadius: 16)
+        } else if end.isEnded && end.waitsForPrize {
+            HStack(spacing: 10) {
+                ProgressView().tint(style.accent)
+                Text("Dein Dankeschön-Code wird geholt …")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(style.primaryText)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .themedCard(style, cornerRadius: 16)
+        }
+    }
+
+    private func endBar(_ end: MinigolfRoundEnd) -> some View {
+        Group {
+            if end.isEnded {
+                primaryButton(Text("Speichern & schließen")) {
+                    Haptics.celebrate()
+                    onFinish?()
+                }
+            } else {
+                primaryButton(Text("Runde beenden")) {
+                    Haptics.tap()
+                    if end.lanesMissing { confirmsEnd = true } else { end.onEnd() }
+                }
+                // Am Knopf selbst – sonst zeigt iOS die Rückfrage als Blase
+                // am oberen Rand des Blatts, weit weg vom Finger.
+                .confirmationDialog(Text("Runde jetzt beenden?"), isPresented: $confirmsEnd, titleVisibility: .visible) {
+                    Button("Runde beenden", role: .destructive) { end.onEnd() }
+                    Button("Weiterspielen", role: .cancel) {}
+                } message: {
+                    Text("Noch nicht alle Bahnen sind gespielt.")
+                }
+            }
+        }
+        .padding(.horizontal)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .background {
+            style.bg
+                .overlay(alignment: .top) {
+                    Rectangle().fill(style.cardBorder.opacity(0.3)).frame(height: 0.5)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private func primaryButton(_ label: Text, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            label
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(style.accent, in: RoundedRectangle(cornerRadius: 14))
+                .foregroundStyle(style.onAccent(classic: .white))
+                .neonGlow(style.accent, radius: 12, isOn: style.isNeon)
+                .stamped(style, cornerRadius: 14)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Hinweise und Regeln
+
+    /// Regeln der Anlage als Zeilen: Höchstschläge, Hausregeln.
+    private var ruleLines: [String] {
+        var lines: [String] = []
+        if let maxStrokes, maxStrokes > 0 {
+            lines.append(String(localized: "Max. \(maxStrokes) Schläge, dann \(maxStrokes + 1)"))
+        }
+        let rules = houseRules.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !rules.isEmpty { lines.append(rules) }
+        return lines
+    }
+
+    @ViewBuilder
+    private var rulesAndHints: some View {
+        let rules = ruleLines
+        if !rules.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Hausregeln")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(style.hint)
+                ForEach(rules, id: \.self) { line in
+                    Text(verbatim: line)
+                        .font(.subheadline)
+                        .foregroundStyle(style.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .themedCard(style, cornerRadius: 16)
+        }
+        CourseHintsCard(hints: hints)
     }
 
     private var rankingList: some View {
@@ -1301,53 +1673,126 @@ struct MinigolfResultsView: View {
         }
     }
 
-    private var scorecardTable: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Scorecard").font(.headline)
-                .foregroundStyle(style.primaryText)
-            ScrollView(.horizontal, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 0) {
-                        Text("Spieler")
-                            .frame(width: 80, alignment: .leading)
-                            .font(.caption.bold())
-                        ForEach(0..<numberOfHoles, id: \.self) { h in
-                            Text("\(h + 1)")
-                                .frame(width: 28)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Text("∑")
-                            .frame(width: 36, alignment: .trailing)
-                            .font(.caption.bold())
-                    }
-                    .frame(height: 26)
+    // MARK: Tabelle
 
-                    Divider()
+    /// Wie eine Minigolf-Scorekarte aus Papier: je Bahn eine Zeile, je Spieler
+    /// eine Spalte, unten die Summe. Bis vier Spieler über die ganze Breite,
+    /// mehr seitlich wischbar.
+    private var scoreTable: some View {
+        let playerCount = playerNames.count
+        let hasPar = pars.count == numberOfHoles && !pars.isEmpty
+        let fills = playerCount <= 4
+        let winners = Set(ranked.filter { $0.place == 0 && $0.total > 0 }.map(\.index))
 
-                    ForEach(Array(ranked.enumerated()), id: \.offset) { _, entry in
-                        HStack(spacing: 0) {
-                            Text(entry.name)
-                                .frame(width: 80, alignment: .leading)
-                                .font(.caption)
-                                .lineLimit(1)
-                            ForEach(0..<numberOfHoles, id: \.self) { h in
-                                let s = scores[entry.index][h]
-                                Text(s == 0 ? "–" : "\(s)")
-                                    .frame(width: 28)
-                                    .font(s == 1 && style.isThemed ? .caption.bold() : .caption)
-                                    .foregroundStyle(s == 1 ? AnyShapeStyle(style.ace)
-                                                     : (s == 0 ? style.secondaryText : style.primaryText))
-                                    .neonGlow(style.ace, radius: 4, isOn: style.isNeon && s == 1)
-                            }
-                            Text("\(entry.total)")
-                                .frame(width: 36, alignment: .trailing)
-                                .font(.caption.bold())
-                        }
-                        .frame(height: 28)
+        func playerColumn<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+            content().frame(minWidth: fills ? 0 : 74, maxWidth: fills ? .infinity : 74)
+        }
+
+        let table = Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow {
+                Text("Bahn").frame(width: 64)
+                if hasPar { Text("Par").frame(width: 46) }
+                ForEach(0..<playerCount, id: \.self) { player in
+                    playerColumn {
+                        Text(verbatim: playerNames[player])
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .padding(.horizontal, 4)
                     }
                 }
-                .padding(12)
+            }
+            .font(.subheadline.bold())
+            .foregroundStyle(style.primaryText)
+            .frame(height: 44)
+
+            Divider().gridCellUnsizedAxes(.horizontal)
+
+            ForEach(0..<numberOfHoles, id: \.self) { lane in
+                let isClosed = closedLanes.contains(lane)
+                if lane > 0 {
+                    // Feine Linie zwischen den Bahnen wie auf der Papierkarte.
+                    Rectangle()
+                        .fill(style.cardBorder.opacity(style.isThemed ? 0.25 : 0.15))
+                        .frame(height: 0.5)
+                        .gridCellUnsizedAxes(.horizontal)
+                }
+                GridRow {
+                    Group {
+                        if isClosed {
+                            HStack(spacing: 4) {
+                                Text("\(lane + 1)")
+                                ClosedLaneMark(color: style.textSec, lineWidth: 2.4)
+                                    .frame(width: 12, height: 12)
+                            }
+                        } else {
+                            Text("\(lane + 1)")
+                        }
+                    }
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(style.secondaryText)
+                    .frame(width: 64)
+                    if hasPar {
+                        Text("\(pars[lane])")
+                            .font(.body.monospacedDigit())
+                            .foregroundStyle(style.secondaryText)
+                            .frame(width: 46)
+                    }
+                    ForEach(0..<playerCount, id: \.self) { player in
+                        let value = scores[player].indices.contains(lane) ? scores[player][lane] : 0
+                        playerColumn {
+                            Text(value == 0 ? "–" : "\(value)")
+                                .font(value == 1
+                                      ? .system(.title2, design: style.displayDesign).bold()
+                                      : .system(.title2, design: style.displayDesign))
+                                .monospacedDigit()
+                                .foregroundStyle(value == 1 ? AnyShapeStyle(style.ace)
+                                                 : (value == 0 ? style.secondaryText : style.primaryText))
+                                .neonGlow(style.ace, radius: 4, isOn: style.isNeon && value == 1)
+                        }
+                    }
+                }
+                .frame(height: 44)
+                .opacity(isClosed ? 0.5 : 1)
+            }
+
+            Divider().gridCellUnsizedAxes(.horizontal)
+
+            GridRow {
+                Text("Gesamt")
+                    .font(.subheadline.bold())
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .foregroundStyle(style.primaryText)
+                    .frame(width: 64)
+                if hasPar {
+                    Text(parTotal.map { "\($0)" } ?? "–")
+                        .font(.body.bold().monospacedDigit())
+                        .foregroundStyle(style.secondaryText)
+                        .frame(width: 46)
+                }
+                ForEach(0..<playerCount, id: \.self) { player in
+                    playerColumn {
+                        Text("\(total(for: player))")
+                            .font(.system(.title2, design: style.displayDesign).bold())
+                            .monospacedDigit()
+                            .foregroundStyle(winners.contains(player) ? AnyShapeStyle(style.winner) : style.primaryText)
+                            .neonGlow(style.winner, radius: 6, isOn: style.isNeon && winners.contains(player))
+                    }
+                }
+            }
+            .frame(height: 52)
+        }
+        .padding(.vertical, 4)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Scorecard").font(.headline)
+                .foregroundStyle(style.primaryText)
+            Group {
+                if fills {
+                    table
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) { table }
+                }
             }
             .themedCard(style, cornerRadius: 14)
         }

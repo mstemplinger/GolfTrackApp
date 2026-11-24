@@ -197,12 +197,19 @@ struct RoundStatsConsentAsk: View {
                 }
                 .padding(.top, 30)
 
+                Text("Ändern kannst du das jederzeit über das Zahnrad oben rechts.")
+                    .font(.footnote)
+                    .foregroundStyle(style.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 18)
+
                 Link(destination: RoundStatsService.privacyURL) {
                     Text("Datenschutz").underline()
                 }
                 .font(.footnote)
                 .foregroundStyle(style.secondaryText)
-                .padding(.top, 22)
+                .padding(.top, 12)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: 460)
@@ -241,8 +248,9 @@ struct RoundStatsConsentAsk: View {
                 .padding(.vertical, 15)
                 .background(consent ? style.accent : style.cardAlt,
                             in: RoundedRectangle(cornerRadius: 14))
-                .foregroundStyle(consent ? style.onAccent(classic: Color.black.opacity(0.8))
-                                         : Color.white)
+                // Auf hellem Grund (Abenteuer) wäre Weiß unlesbar.
+                .foregroundStyle(consent ? AnyShapeStyle(style.onAccent(classic: Color.black.opacity(0.8)))
+                                 : style.primaryText)
                 .neonGlow(style.accent, radius: 8, isOn: consent && style.isNeon)
         }
         .buttonStyle(.plain)
@@ -265,74 +273,6 @@ struct RoundStatsRewardOffer: View {
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(style.ace)
         .neonGlow(style.ace, radius: 5, isOn: style.isNeon)
-    }
-}
-
-// MARK: - Minigolf: Melden im Ergebnis
-
-/// Teil des Ergebnisses: Stand bzw. Knopf der anonymen Meldung. Wer vor der
-/// ersten Bahn „Nein“ gesagt hat, kann es hier noch tun – wie im Browser. Das
-/// Dankeschön selbst (`MinigolfPrizeCard`) steht ganz oben im Ergebnis.
-struct MinigolfRoundReportSection: View {
-    let report: MinigolfReportState
-    /// Antwort vor der ersten Bahn; `nil` bei Runden von vor der Frage.
-    let consent: Bool?
-    let prize: MinigolfPrize?
-    /// Angekündigtes Dankeschön der Anlage, damit der Knopf es nennen kann.
-    let rewardText: String?
-    let onReport: () -> Void
-    @Environment(\.courseTheme) private var courseTheme
-    private var style: CourseThemeStyle { courseTheme.style }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let rewardText, report != .done, consent != true {
-                RoundStatsRewardOffer(text: rewardText)
-            }
-            if report == .done || (consent == true && report == .sending) {
-                Label {
-                    Text("An die Anlage gemeldet – danke!")
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill")
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(style.ace)
-            } else {
-                Button {
-                    Haptics.tap()
-                    onReport()
-                } label: {
-                    Group {
-                        if report == .sending {
-                            ProgressView().tint(style.onAccent(classic: .black))
-                        } else if report == .failed {
-                            Text("Senden fehlgeschlagen – nochmal versuchen")
-                        } else {
-                            Text("Anonym an die Anlage melden")
-                        }
-                    }
-                    .font(.subheadline.bold())
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(style.accent, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(style.onAccent(classic: Color.black.opacity(0.8)))
-                    .neonGlow(style.accent, radius: 8, isOn: style.isNeon)
-                }
-                .buttonStyle(.plain)
-                .disabled(report == .sending)
-            }
-            // Wer schon zugestimmt hat, braucht die Erklärung nicht noch einmal.
-            if !(consent == true && report != .failed) {
-                Text("Hilft dem Betreiber zu sehen, welche Bahnen schwer sind und wann viel los ist. Gesendet werden nur Tag, Tageszeit (grob), Dauer, Spielerzahl und Schläge je Bahn – keine Namen, kein Standort. Die Anlage sieht nur Summen ab zehn Runden.")
-                    .font(.caption)
-                    .foregroundStyle(style.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .themedCard(style, cornerRadius: 14)
     }
 }
 

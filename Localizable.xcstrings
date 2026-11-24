@@ -161,6 +161,46 @@
         }
       }
     },
+    "%@ möchte sehen, wer gerade auf der Anlage ist. Der Betreiber sieht deinen Namen und deine aktuelle Bahn, solange die Runde läuft, und kann dir Nachrichten zum Spielbetrieb schicken (z. B. Gewitterwarnung, Sperrung). Mitspieler erscheinen nur als Anzahl." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ chce vidět, kdo právě hraje. Provozovatel vidí tvé jméno a dráhu, na které jsi, dokud hra probíhá, a může ti posílat zprávy o provozu (např. varování před bouřkou, uzavření). Spoluhráči se zobrazí jen jako počet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ would like to see who is playing right now. The operator sees your name and your current hole while the round is running and can send you messages about play (e.g. storm warning, closure). Other players only appear as a number."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ quiere ver quién está jugando ahora. El operador ve tu nombre y la pista en que estás mientras dura la partida y puede enviarte mensajes sobre el juego (p. ej. aviso de tormenta, cierre). Los demás jugadores solo aparecen como número."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ souhaite voir qui joue en ce moment. L'exploitant voit ton nom et ta piste actuelle pendant la partie et peut t'envoyer des messages sur le jeu (p. ex. alerte orage, fermeture). Les autres joueurs n'apparaissent que sous forme de nombre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vuole vedere chi sta giocando in questo momento. Il gestore vede il tuo nome e la pista in cui ti trovi finché la partita è in corso e può mandarti messaggi sul gioco (ad es. allerta temporale, chiusura). Gli altri giocatori compaiono solo come numero."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ chce widzieć, kto teraz gra. Operator widzi twoje imię i tor, na którym jesteś, dopóki trwa runda, i może wysyłać ci wiadomości o grze (np. ostrzeżenie przed burzą, zamknięcie). Współgracze widoczni są tylko jako liczba."
+          }
+        }
+      }
+    },
     "%lld von %lld Freunden" : {
       "localizations" : {
         "de" : {
@@ -425,6 +465,46 @@
         }
       }
     },
+    "Alle Hinweise der Anlage stehen unter „Ergebnis“ oben rechts." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechny pokyny areálu najdeš pod „Výsledek“ vpravo nahoře."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All of the venue's notes are under “Result” at the top right."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los avisos de la instalación están en «Resultado», arriba a la derecha."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les infos du parcours se trouvent sous « Résultat » en haut à droite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte le indicazioni dell'impianto sono in «Risultato» in alto a destra."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie wskazówki obiektu znajdziesz w „Wynik” w prawym górnym rogu."
+          }
+        }
+      }
+    },
     "Als Dankeschön: %@" : {
       "localizations" : {
         "cs" : {
@@ -501,6 +581,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zgłoszono do obiektu – dziękujemy!"
+          }
+        }
+      }
+    },
+    "Ändern kannst du das jederzeit über das Zahnrad oben rechts." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změnit to můžeš kdykoli ozubeným kolečkem vpravo nahoře."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this at any time with the gear at the top right."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cambiarlo en cualquier momento con el engranaje arriba a la derecha."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux changer cela à tout moment avec la roue dentée en haut à droite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi cambiarlo in qualsiasi momento con l'ingranaggio in alto a destra."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz to zmienić w każdej chwili kółkiem zębatym w prawym górnym rogu."
           }
         }
       }
@@ -1089,6 +1209,46 @@
         }
       }
     },
+    "Dein Dankeschön-Code wird geholt …" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načítám tvůj kód s poděkováním …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting your thank-you code …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obteniendo tu código de agradecimiento …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupération de ton code de remerciement …"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sto recuperando il tuo codice di ringraziamento …"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobieranie twojego kodu z podziękowaniem …"
+          }
+        }
+      }
+    },
     "Deinem Platz helfen?" : {
       "localizations" : {
         "cs" : {
@@ -1381,6 +1541,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kod jest ważny przez godzinę po zakończeniu rundy."
+          }
+        }
+      }
+    },
+    "Die Anlage sieht diesen Namen und deine aktuelle Bahn, solange die Runde läuft. Mitspieler erscheinen nur als Anzahl." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Areál vidí toto jméno a dráhu, na které jsi, dokud hra probíhá. Spoluhráči se zobrazí jen jako počet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The venue sees this name and your current hole while the round is running. Other players only appear as a number."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La instalación ve este nombre y la pista en que estás mientras dura la partida. Los demás jugadores solo aparecen como número."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le parcours voit ce nom et ta piste actuelle pendant la partie. Les autres joueurs n'apparaissent que sous forme de nombre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'impianto vede questo nome e la pista in cui ti trovi finché la partita è in corso. Gli altri giocatori compaiono solo come numero."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obiekt widzi to imię i tor, na którym jesteś, dopóki trwa runda. Współgracze widoczni są tylko jako liczba."
           }
         }
       }
@@ -1937,6 +2137,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pozvat přátele"
+          }
+        }
+      }
+    },
+    "Für %@ sichtbar sein?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Být viditelný pro %@?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be visible to %@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ser visible para %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Être visible pour %@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essere visibile per %@?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Być widocznym dla %@?"
           }
         }
       }
@@ -2811,6 +3051,46 @@
         }
       }
     },
+    "Nachrichten erscheinen hier, solange die Zählkarte offen ist. Ändern kannst du das jederzeit über das Zahnrad oben rechts." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zprávy se zobrazí tady, dokud je karta otevřená. Změnit to můžeš kdykoli ozubeným kolečkem vpravo nahoře."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages appear here while the scorecard is open. You can change this at any time with the gear at the top right."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mensajes aparecen aquí mientras la tarjeta esté abierta. Puedes cambiarlo en cualquier momento con el engranaje arriba a la derecha."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les messages s'affichent ici tant que la carte de score est ouverte. Tu peux changer cela à tout moment avec la roue dentée en haut à droite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I messaggi compaiono qui finché lo score è aperto. Puoi cambiarlo in qualsiasi momento con l'ingranaggio in alto a destra."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiadomości pojawiają się tutaj, dopóki karta wyników jest otwarta. Możesz to zmienić w każdej chwili kółkiem zębatym w prawym górnym rogu."
+          }
+        }
+      }
+    },
     "Nicht teilen" : {
       "localizations" : {
         "cs" : {
@@ -2887,6 +3167,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zostało %lld min gry"
+          }
+        }
+      }
+    },
+    "Noch nicht alle Bahnen sind gespielt." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ještě nejsou odehrané všechny dráhy."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not all holes have been played yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se han jugado todas las pistas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les pistes n'ont pas encore été jouées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non tutte le piste sono state giocate."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie wszystkie tory zostały jeszcze rozegrane."
+          }
+        }
+      }
+    },
+    "Nochmal versuchen" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkusit znovu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
           }
         }
       }
@@ -3137,6 +3497,46 @@
         }
       }
     },
+    "Runde anonym an die Anlage senden" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odeslat hru anonymně hřišti"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send this round anonymously to the course"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar la partida de forma anónima a la instalación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer la partie anonymement au parcours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviare la partita in forma anonima all'impianto"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyślij rundę anonimowo do obiektu"
+          }
+        }
+      }
+    },
     "Runde anonym an die Anlage senden?" : {
       "localizations" : {
         "cs" : {
@@ -3173,6 +3573,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wysłać rundę anonimowo do obiektu?"
+          }
+        }
+      }
+    },
+    "Runde jetzt beenden?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit hru teď?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End the round now?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Terminar la partida ahora?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer la partie maintenant ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminare la partita ora?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończyć rundę teraz?"
+          }
+        }
+      }
+    },
+    "Schon gesendet – das lässt sich nicht zurücknehmen, weil nichts auf dich verweist." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Už odesláno – nejde to vzít zpět, protože nic neodkazuje na tebe."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already sent – this can't be undone because nothing points back to you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya enviado: no se puede deshacer porque nada remite a ti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà envoyé – impossible d'annuler, car rien ne renvoie à toi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Già inviato: non si può annullare, perché nulla rimanda a te."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Już wysłane – nie da się tego cofnąć, bo nic nie wskazuje na ciebie."
           }
         }
       }
@@ -3217,6 +3697,86 @@
         }
       }
     },
+    "Senden fehlgeschlagen – wird später nachgeholt." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odeslání se nezdařilo – zkusíme to později znovu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending failed – it will be retried later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error al enviar: se reintentará más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de l'envoi – nouvel essai plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invio non riuscito: verrà ripetuto più tardi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysyłanie nie powiodło się – ponowimy później."
+          }
+        }
+      }
+    },
+    "Sichtbar für %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viditelný pro %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible para %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible pour %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibile per %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widoczny dla %@"
+          }
+        }
+      }
+    },
     "Sichtbar sein" : {
       "localizations" : {
         "cs" : {
@@ -3253,6 +3813,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pokaż mnie"
+          }
+        }
+      }
+    },
+    "Speichern & schließen" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložit a zavřít"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save & close"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar y cerrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer et fermer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva e chiudi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz i zamknij"
           }
         }
       }

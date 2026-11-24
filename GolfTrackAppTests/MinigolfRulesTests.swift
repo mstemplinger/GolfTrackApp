@@ -116,3 +116,49 @@ struct MinigolfRewardTests {
         #expect(state.liveID == nil)
     }
 }
+
+/// „Auf dem Platz“ beim Minigolf (App und App Clip): Datenvertrag mit
+/// `web/src/lib/presence.ts` und was die Runde darüber speichert.
+@MainActor
+struct MinigolfPresenceTests {
+
+    @Test func endpointPath() {
+        let url = MinigolfPresenceClient.endpoint(slug: "demo", id: "abc")
+        #expect(url.path == "/api/v1/courses/demo/presence/abc")
+        #expect(MinigolfPresenceClient.endpoint(slug: "demo").lastPathComponent == "presence")
+    }
+
+    /// Lebenszeichen schickt nur, was sich ändert – ein leerer Body ist erlaubt.
+    @Test func updateBodyOnlyChangedFields() throws {
+        let lane = try JSONSerialization.jsonObject(with: JSONEncoder().encode(PresenceUpdateBody(hole: 4))) as? [String: Any]
+        #expect(lane?.keys.sorted() == ["hole"])
+        let empty = try JSONSerialization.jsonObject(with: JSONEncoder().encode(PresenceUpdateBody())) as? [String: Any]
+        #expect(empty?.isEmpty == true)
+    }
+
+    /// Ohne Push meldet sich die Minigolfrunde mit `null` für Token und Umgebung an.
+    @Test func registerWithoutPush() throws {
+        let body = try #require(PresenceRegisterBody(name: "  Lena  ", holes: 18, hole: 3, companions: 2,
+                                                     pushToken: nil, pushEnv: nil, lang: "de"))
+        let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any])
+        #expect(json["name"] as? String == "Lena")
+        #expect(json["hole"] as? Int == 3)
+        #expect(json["pushToken"] is NSNull)
+        #expect(PresenceRegisterBody(name: "   ", holes: 18, hole: 1, companions: 0,
+                                     pushToken: nil, pushEnv: nil, lang: "de") == nil)
+    }
+
+    @Test func suggestedNameIsFirstPlayer() {
+        #expect(MinigolfScoringView.suggestedName(["Lena", "Tom"]) == "Lena")
+        #expect(MinigolfScoringView.suggestedName([]) == "")
+    }
+
+    /// Gesicherte Runden von vor „Auf dem Platz“ laden weiter.
+    @Test func oldRoundStateLoads() throws {
+        let json = #"{"consent":true,"reported":false,"liveID":"x"}"#
+        let state = try JSONDecoder().decode(SavedMinigolfGame.RoundState.self, from: Data(json.utf8))
+        #expect(state.presenceAllowed == nil)
+        #expect(state.presenceID == nil)
+        #expect(state.ended == nil)
+    }
+}

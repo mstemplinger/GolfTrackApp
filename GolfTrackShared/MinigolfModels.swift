@@ -128,6 +128,16 @@ struct SavedMinigolfGame: Codable {
         var startedAt: Date? = nil
         /// Kennung der angemeldeten Live-Runde (Dankeschön-Code), sonst `nil`.
         var liveID: String? = nil
+        /// „Auf dem Platz“: `nil` = nie gefragt, sonst die Antwort (änderbar
+        /// über das Zahnrad).
+        var presenceAllowed: Bool? = nil
+        /// Name, den die Anlage sieht.
+        var presenceName: String? = nil
+        /// Kennung der Anmeldung bei der Anlage – zugleich ihr Geheimnis.
+        var presenceID: String? = nil
+        /// Runde im Ergebnis beendet (Statistik gesendet, Anmeldung beendet) –
+        /// es bleibt nur noch Speichern & Schließen.
+        var ended: Bool? = nil
     }
 }
 

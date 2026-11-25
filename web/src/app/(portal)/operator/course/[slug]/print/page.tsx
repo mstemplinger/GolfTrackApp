@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Was zu welcher Art Platz passt – Bauzaunplanen und „Golf lernen“ nur für Golf. */
 const ITEMS: Record<"golf" | "minigolf", PrintItem[]> = {
   golf: ["saeule-golf", "saeule-lernen", "plane-abschlag", "plane-range", "plakate"],
-  minigolf: ["saeule-minigolf", "plakate"],
+  minigolf: ["saeule-minigolf", "saeule-neon", "saeule-abenteuer", "plakate"],
 };
 
 /**
@@ -33,7 +33,9 @@ export default async function OperatorPrintPage({ params }: PageProps<"/operator
   const golf = course.kind === "golf";
 
   const gallery = [
-    { src: "/werbemittel/saeulen-trio.jpg", w: 1600, h: 1200, title: copy.columns, text: copy.columnsText },
+    golf
+      ? { src: "/werbemittel/saeulen-trio.jpg", w: 1600, h: 1200, title: copy.columns, text: copy.columnsText }
+      : { src: "/werbemittel/saeulen-minigolf-looks.jpg", w: 1600, h: 1200, title: copy.columns, text: copy.columnsText },
     ...(golf
       ? [
           { src: "/werbemittel/plane-abschlag-3d.jpg", w: 1600, h: 900, title: copy.fenceTee, text: copy.fenceText },

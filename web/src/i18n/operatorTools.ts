@@ -332,7 +332,7 @@ const de: OperatorToolsCopy = {
     introGolf:
       "Werbesäulen fürs Clubhaus, eine Plane für den Zaun am ersten Abschlag, Plakate und Flyer – alle mit dem QR-Code, der deine Spieler direkt zur Scorekarte bringt. Wir melden uns mit Vorschlag, Lieferzeit und Konditionen.",
     introMinigolf:
-      "Eine Werbesäule für den Eingang, Plakate und Flyer für die Kasse – alle mit dem QR-Code, der deine Gäste direkt zur Zählkarte bringt. Wir melden uns mit Vorschlag, Lieferzeit und Konditionen.",
+      "Eine Werbesäule für den Eingang im Look deiner Zählkarte (klassisch, Schwarzlicht oder Abenteuer), dazu Plakate und Flyer für die Kasse – alle mit dem QR-Code, der deine Gäste direkt zur Zählkarte bringt. Wir melden uns mit Vorschlag, Lieferzeit und Konditionen.",
     columns: "Werbesäulen",
     columnsText: "Stabile Wellpappe, vorne und hinten bedruckt. Stehen ohne Sockel und ohne Strom.",
     fenceTee: "Bauzaunplane Abschlag",
@@ -344,6 +344,8 @@ const de: OperatorToolsCopy = {
       "saeule-golf": "Werbesäule Golf · 60 × 200 cm",
       "saeule-minigolf": "Werbesäule Minigolf · 60 × 180 cm",
       "saeule-lernen": "Werbesäule Golf lernen · 50 × 155 cm",
+      "saeule-neon": "Werbesäule Schwarzlicht · 60 × 180 cm",
+      "saeule-abenteuer": "Werbesäule Abenteuer · 60 × 180 cm",
       "plane-abschlag": "Bauzaunplane Abschlag · 340 × 173 cm",
       "plane-range": "Bauzaunplane Driving Range · 340 × 173 cm",
       plakate: "Plakate und Flyer",
@@ -551,7 +553,7 @@ const en: OperatorToolsCopy = {
     introGolf:
       "Display columns for the clubhouse, a banner for the fence at the first tee, posters and flyers – all with the QR code that takes your players straight to the scorecard. We'll reply with a proposal, delivery time and terms.",
     introMinigolf:
-      "A display column for the entrance, posters and flyers for the till – all with the QR code that takes your guests straight to the scorecard. We'll reply with a proposal, delivery time and terms.",
+      "A display column for the entrance in your scorecard's look (classic, black light or adventure), plus posters and flyers for the till – all with the QR code that takes your guests straight to the scorecard. We'll reply with a proposal, delivery time and terms.",
     columns: "Display columns",
     columnsText: "Sturdy corrugated board, printed front and back. Free-standing, no base, no power.",
     fenceTee: "Fence banner, first tee",
@@ -563,6 +565,8 @@ const en: OperatorToolsCopy = {
       "saeule-golf": "Display column Golf · 60 × 200 cm",
       "saeule-minigolf": "Display column Mini golf · 60 × 180 cm",
       "saeule-lernen": "Display column Learn golf · 50 × 155 cm",
+      "saeule-neon": "Display column Black light · 60 × 180 cm",
+      "saeule-abenteuer": "Display column Adventure · 60 × 180 cm",
       "plane-abschlag": "Fence banner, first tee · 340 × 173 cm",
       "plane-range": "Fence banner, driving range · 340 × 173 cm",
       plakate: "Posters and flyers",

@@ -303,7 +303,56 @@ def scene_export():
     print("OK -> blend")
 
 
-SCENES = {"studio": scene_studio, "buehne": scene_trio_dark, "nah": scene_hero, "rueck": scene_backs, "export": scene_export}
+# Themen-Säulen aus ellipse-column-themes.mjs (Texturen neon-*/abenteuer-*)
+def scene_neon():
+    # Schwarzlichthalle: fast schwarz, violettes Grundlicht, pinke und cyane Kanten.
+    # Gedruckte Farben leuchten unter UV nicht selbst – das Licht hier bleibt deshalb
+    # so neutral, dass man das Motiv sieht, und färbt nur Raum und Kanten.
+    reset(-1.9)
+    world((0.02, 0.01, 0.04), 0.5)
+    cyclorama((0.03, 0.02, 0.05))
+    column("neon", 60, 180, (-0.42, 0.0, 0), 14)
+    column("neon", 60, 180, (0.48, 0.35, 0), 180 - 18)
+    area("Key", (-1.6, -3.4, 2.6), (0, 0, 1), 2.2, 720, (0.92, 0.88, 1.0))
+    area("Fill", (2.6, -2.6, 1.2), (0, 0, 1), 2.4, 160, (0.7, 0.6, 1.0))
+    area("Pink", (-2.4, 1.6, 1.6), (0, 0, 1.0), 1.2, 520, (1.0, 0.25, 0.8))
+    area("Cyan", (2.4, 1.6, 1.6), (0, 0, 1.0), 1.2, 520, (0.2, 0.9, 1.0))
+    camera((0.1, -4.6, 0.95), (0.02, 0, 0.95), 42)
+    render("05-neon-halle")
+
+
+def scene_abenteuer():
+    # Warmes Licht wie am Spätnachmittag, sandfarbener Grund
+    reset(-1.8)
+    world((0.95, 0.88, 0.75), 0.35)
+    cyclorama((0.62, 0.52, 0.36))
+    column("abenteuer", 60, 180, (-0.42, 0.0, 0), 14)
+    column("abenteuer", 60, 180, (0.48, 0.35, 0), 180 - 18)
+    area("Sonne", (-2.8, -2.8, 3.4), (0, 0, 1), 2.6, 950, (1.0, 0.9, 0.74))
+    area("Fill", (2.8, -2.4, 1.4), (0, 0, 1), 2.6, 220, (0.9, 0.95, 1.0))
+    area("Rim", (0.4, 2.6, 2.4), (0, 0, 1.1), 1.4, 300, (1.0, 0.85, 0.6))
+    camera((0.1, -4.6, 0.95), (0.02, 0, 0.95), 42)
+    render("06-abenteuer")
+
+
+def scene_themen():
+    # Die drei Minigolf-Looks nebeneinander: Klassisch (creme), Schwarzlicht, Abenteuer
+    reset()
+    world((0.9, 0.9, 0.9), 0.35)
+    cyclorama((0.86, 0.86, 0.85))
+    column("neon", 60, 180, (-0.8, 0.12, 0), 18)
+    column("minigolf", 60, 180, (0.0, -0.1, 0), -2)
+    column("abenteuer", 60, 180, (0.8, 0.12, 0), -18)
+    area("Key", (-2.6, -3.2, 3.2), (0, 0, 1), 3.0, 900)
+    area("Fill", (3.2, -2.6, 1.8), (0, 0, 1), 3.0, 200)
+    area("Top", (0, 0.6, 4.5), (0, 0, 0), 3.0, 260)
+    area("Rim", (1.2, 2.6, 2.4), (0, 0, 1.2), 1.5, 260)
+    camera((0.1, -5.2, 1.05), (0.0, 0, 0.95), 56)
+    render("07-minigolf-looks")
+
+
+SCENES = {"studio": scene_studio, "buehne": scene_trio_dark, "nah": scene_hero, "rueck": scene_backs,
+          "neon": scene_neon, "abenteuer": scene_abenteuer, "themen": scene_themen, "export": scene_export}
 for k, fn in SCENES.items():
     # Export nur auf ausdrücklichen Wunsch (--only=export)
     if ONLY == k or (not ONLY and k != "export"):

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "GolfTrack auf Ihrem Golfplatz · Werbesäulen und Bauzaunplane",
   description:
-    "Werbesäulen fürs Clubhaus und eine Plane für den ersten Abschlag: Ihre Spieler scannen den Code und haben die Scorekarte auf dem Handy. Unverbindlich anfragen.",
+    "Werbesäulen fürs Clubhaus, eine Plane für den ersten Abschlag und Minigolf-Säulen im Schwarzlicht- oder Abenteuer-Look: Ihre Gäste scannen den Code und haben die Zählkarte auf dem Handy. Unverbindlich anfragen.",
   alternates: { canonical: "/werbung/golfplatz" },
 };
 
@@ -100,6 +100,65 @@ export default function Page() {
               />
               <figcaption className="p-3 text-xs leading-relaxed text-cream/60">
                 Auch von hinten erkennbar: senkrechter Schriftzug auf jeder Rückseite.
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section className="mt-20 border-t rule pt-14" aria-labelledby="looks">
+          <h2 id="looks" className="marginal">
+            Für Minigolfanlagen: im Look Ihrer Anlage
+          </h2>
+          <figure className="mt-5 overflow-hidden rounded-[4px] bg-[#0E2718]">
+            <Image
+              src="/werbemittel/saeulen-minigolf-looks.jpg"
+              alt="Drei Minigolf-Werbesäulen nebeneinander: Schwarzlicht in Pink und Cyan, Klassisch in Creme, Abenteuer auf Pergament mit Holzschild"
+              width={1600}
+              height={1200}
+              sizes="(min-width: 72rem) 72rem, 100vw"
+              className="h-auto w-full"
+            />
+          </figure>
+          <p className="mt-8 max-w-2xl leading-relaxed text-cream/75">
+            Die Zählkarte gibt es in drei Looks – Klassisch, Schwarzlicht und Abenteuer. Die
+            Minigolf-Säule passt sich an: gleiche Farben, gleiche Schrift wie auf dem Handy Ihrer
+            Gäste. Der QR-Code führt direkt in die Zählkarte Ihrer Anlage, ohne Installation, auf
+            iPhone und Android. 60 × 180 cm, vorne und hinten bedruckt.
+          </p>
+
+          <div className="mt-10 grid gap-8 md:grid-cols-2">
+            <figure>
+              <div className="overflow-hidden rounded-[4px] bg-[#07050F]">
+                <Image
+                  src="/werbemittel/saeule-neon.jpg"
+                  alt="Schwarzlicht-Säule in einer dunklen Halle: „Im Dunkeln zählt das Handy.“ in Neonschrift, daneben die Rückseite mit senkrechtem Leuchtschriftzug"
+                  width={1600}
+                  height={1200}
+                  sizes="(min-width: 48rem) 36rem, 100vw"
+                  className="h-auto w-full"
+                />
+              </div>
+              <figcaption className="mt-3 text-sm leading-relaxed text-cream/70">
+                <strong className="font-semibold text-cream">Schwarzlicht.</strong> Fast schwarz,
+                Leuchtröhren in Pink und Cyan – für Neon- und 3D-Minigolfhallen. Papier und Zettel sind
+                im Dunkeln mühsam, das Handy leuchtet von selbst.
+              </figcaption>
+            </figure>
+            <figure>
+              <div className="overflow-hidden rounded-[4px] bg-[#E6D6AF]">
+                <Image
+                  src="/werbemittel/saeule-abenteuer.jpg"
+                  alt="Abenteuer-Säule auf Pergament: Holzschild mit GolfTrack, „Kein Zettel. Kein Stift. Nur Abenteuer.“ und eine gestrichelte Route zum roten X"
+                  width={1600}
+                  height={1200}
+                  sizes="(min-width: 48rem) 36rem, 100vw"
+                  className="h-auto w-full"
+                />
+              </div>
+              <figcaption className="mt-3 text-sm leading-relaxed text-cream/70">
+                <strong className="font-semibold text-cream">Abenteuer.</strong> Pergament, Holzschild
+                und eine Schatzkarten-Route zum roten X – für Adventure-Golf und Abenteuer-Minigolf.
+                Genau so sieht auch die Zählkarte aus.
               </figcaption>
             </figure>
           </div>

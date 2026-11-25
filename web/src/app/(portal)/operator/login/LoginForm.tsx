@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import type { OperatorCopy } from "@/i18n/operator";
 import { login, type LoginState } from "../actions";
@@ -7,7 +8,9 @@ import { login, type LoginState } from "../actions";
 const field =
   "w-full rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-cream placeholder:text-cream/35 focus:border-brass/60 focus:outline-none";
 
-type Labels = Pick<OperatorCopy, "email" | "password" | "signIn" | "signingIn" | "wrongCredentials" | "locked">;
+type Labels = Pick<OperatorCopy, "email" | "password" | "signIn" | "signingIn" | "wrongCredentials" | "locked"> & {
+  forgot: string;
+};
 
 export function LoginForm({ t }: { t: Labels }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
@@ -32,7 +35,12 @@ export function LoginForm({ t }: { t: Labels }) {
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm text-cream/70">{t.password}</span>
+        <span className="mb-1.5 flex items-baseline justify-between gap-3 text-sm text-cream/70">
+          {t.password}
+          <Link href="/forgot" className="text-xs text-brass hover:underline">
+            {t.forgot}
+          </Link>
+        </span>
         <input name="password" type="password" autoComplete="current-password" required className={field} />
       </label>
       {state.error ? (

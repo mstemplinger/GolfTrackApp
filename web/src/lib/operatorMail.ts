@@ -180,3 +180,52 @@ export async function sendEmailChangedNotice(
     return "failed";
   }
 }
+
+/**
+ * Link zum Zurücksetzen des Passworts („Passwort vergessen“ auf der
+ * Anmeldeseite). Geht nur an die hinterlegte Adresse des Kontos.
+ */
+export async function sendPasswordResetMail(
+  lang: "de" | "en",
+  name: string,
+  email: string,
+  token: string,
+  validMinutes: number,
+): Promise<MailResult> {
+  if (!mailConfigured()) return "unconfigured";
+  const de = lang === "de";
+  const url = `${operatorPortalUrl()}/reset/${token}`;
+  const content: EmailContent = {
+    lang,
+    preheader: de
+      ? "Mit diesem Link legst du ein neues Passwort fest."
+      : "Use this link to choose a new password.",
+    title: de ? "Neues Passwort festlegen" : "Choose a new password",
+    paragraphs: de
+      ? [
+          `Für deinen Zugang zu GolfTrack für Betreiber („${name}“) wurde ein neues Passwort angefordert. Über den Knopf legst du es fest.`,
+          `Der Link gilt ${validMinutes} Minuten und nur einmal. Danach meldest du dich mit dem neuen Passwort an; alle anderen Anmeldungen werden beendet.`,
+        ]
+      : [
+          `A new password was requested for your GolfTrack operator account (“${name}”). Use the button to choose it.`,
+          `The link works for ${validMinutes} minutes and only once. Afterwards you sign in with the new password; all other sessions are signed out.`,
+        ],
+    button: { label: de ? "Neues Passwort festlegen" : "Choose new password", url },
+    note: de
+      ? `Du hast das nicht angefordert? Dann ignoriere diese E-Mail – dein bisheriges Passwort bleibt gültig. Fragen: ${SUPPORT}`
+      : `Didn’t request this? Just ignore this email – your current password stays valid. Questions: ${SUPPORT}`,
+  };
+  try {
+    await sendMail(
+      email,
+      de ? "Passwort zurücksetzen (GolfTrack für Betreiber)" : "Reset your password (GolfTrack for operators)",
+      renderText(content),
+      renderEmail(content),
+      { replyTo: SUPPORT },
+    );
+    return "sent";
+  } catch (error) {
+    console.error("operator mail failed", error);
+    return "failed";
+  }
+}

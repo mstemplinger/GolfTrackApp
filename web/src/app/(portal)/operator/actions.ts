@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { MIN_OPERATOR_PASSWORD, OPERATOR_LANG_COOKIE, isOperatorLang } from "@/i18n/operator";
 import { requestNameChange, withdrawNameRequest } from "@/lib/courseNameRequests";
 import { sendEmailChangedNotice } from "@/lib/operatorMail";
+import { operatorLang } from "@/lib/operatorLang";
+import { completePasswordReset, requestPasswordReset } from "@/lib/operatorReset";
 import {
   checkCredentials,
   getOperator,
@@ -52,6 +54,54 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   if (!isOperatorLang(jar.get(OPERATOR_LANG_COOKIE)?.value)) {
     jar.set(OPERATOR_LANG_COOKIE, op.lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   }
+  return { done: true };
+}
+
+// MARK: – Passwort vergessen
+
+export interface ForgotState {
+  /** Immer dieselbe Antwort – ob es das Konto gibt, bleibt offen. */
+  sent?: boolean;
+  error?: "locked";
+}
+
+/**
+ * Link zum Zurücksetzen anfordern. Jede Anfrage zählt wie ein Fehlversuch bei
+ * der Anmeldung – so kann niemand über das Formular Mails in Massen auslösen
+ * oder Adressen durchprobieren. Je Konto geht zudem höchstens alle zwei
+ * Minuten eine Mail raus (operatorReset.ts).
+ */
+export async function forgotPassword(_prev: ForgotState, formData: FormData): Promise<ForgotState> {
+  if (await loginLocked()) return { error: "locked" };
+  await noteLoginFailure();
+  const email = String(formData.get("email") ?? "").trim();
+  if (EMAIL_RE.test(email) && email.length <= 200) {
+    await requestPasswordReset(email, await operatorLang());
+  }
+  return { sent: true };
+}
+
+export interface ResetState {
+  /** Schlüssel in OperatorCopy.account (errTooShort, errMismatch, errLocked) oder „invalid“. */
+  error?: "errTooShort" | "errMismatch" | "errLocked" | "invalid";
+  done?: boolean;
+}
+
+/** Neues Passwort über den Link aus der Mail – meldet gleich an (Navigation wie beim Login). */
+export async function resetPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  if (await loginLocked()) return { error: "errLocked" };
+  const token = String(formData.get("token") ?? "");
+  const next = String(formData.get("newPassword") ?? "");
+  const repeat = String(formData.get("repeatPassword") ?? "");
+  if (next.length < MIN_OPERATOR_PASSWORD || next.length > 200) return { error: "errTooShort" };
+  if (next !== repeat) return { error: "errMismatch" };
+  const op = await completePasswordReset(token, next);
+  if (!op) {
+    await noteLoginFailure();
+    return { error: "invalid" };
+  }
+  await clearLoginFailures();
+  await createOperatorSession(op);
   return { done: true };
 }
 

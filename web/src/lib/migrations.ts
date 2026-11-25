@@ -385,6 +385,16 @@ const STATEMENTS = [
      pushed       integer NOT NULL DEFAULT 0
    )`,
   `CREATE INDEX IF NOT EXISTS course_messages_course_idx ON course_messages (course_slug, created_at)`,
+  // „Passwort vergessen“ im Betreiber-Portal: Einmal-Links per Mail. Hier liegt
+  // nur der SHA-256 des Tokens – wer die Tabelle liest, kann damit nichts
+  // zurücksetzen. Gültig eine Stunde, einmal (siehe lib/operatorReset.ts).
+  `CREATE TABLE IF NOT EXISTS operator_password_resets (
+     token_hash   text PRIMARY KEY,
+     operator_id  uuid NOT NULL REFERENCES operators(id) ON DELETE CASCADE,
+     created_at   timestamptz NOT NULL DEFAULT now(),
+     expires_at   timestamptz NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS operator_password_resets_op_idx ON operator_password_resets (operator_id, created_at)`,
 ];
 
 let ready: Promise<void> | null = null;

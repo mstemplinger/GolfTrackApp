@@ -87,9 +87,31 @@ export interface AccountCopy {
   withdraw: string;
 }
 
+/** „Passwort vergessen“ und „Neues Passwort“ (Link aus der Mail). */
+export interface ResetCopy {
+  forgot: string;
+  forgotTitle: string;
+  forgotIntro: string;
+  sendLink: string;
+  sending: string;
+  sent: string;
+  backToLogin: string;
+  newTitle: string;
+  newIntro: string;
+  save: string;
+  saving: string;
+  done: string;
+  invalidTitle: string;
+  invalidText: string;
+  requestNew: string;
+  titleForgot: string;
+  titleReset: string;
+}
+
 export interface OperatorCopy {
   report: ReportCopy;
   account: AccountCopy;
+  reset: ResetCopy;
   portal: string;
   forOperators: string;
   signIn: string;
@@ -193,6 +215,27 @@ const de: OperatorCopy = {
     pendingSince: (d) => `Wartet auf Freigabe (seit ${d}):`,
     errNameUnchanged: "Der Name ist unverändert.",
     withdraw: "Zurückziehen",
+  },
+  reset: {
+    forgot: "Passwort vergessen?",
+    forgotTitle: "Passwort vergessen",
+    forgotIntro:
+      "Gib die E-Mail-Adresse deines Zugangs ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.",
+    sendLink: "Link senden",
+    sending: "Wird gesendet …",
+    sent: "Falls es zu dieser Adresse einen Zugang gibt, ist eine E-Mail unterwegs. Der Link darin gilt eine Stunde. Nichts angekommen? Schau bitte auch im Spam-Ordner nach.",
+    backToLogin: "← Zur Anmeldung",
+    newTitle: "Neues Passwort",
+    newIntro: "Leg ein neues Passwort für deinen Zugang fest. Danach bist du gleich angemeldet; alle anderen Anmeldungen enden.",
+    save: "Passwort speichern",
+    saving: "Wird gespeichert …",
+    done: "Gespeichert – du wirst angemeldet …",
+    invalidTitle: "Link nicht mehr gültig",
+    invalidText:
+      "Der Link ist abgelaufen, wurde schon benutzt oder durch einen neueren ersetzt. Fordere einfach einen neuen an.",
+    requestNew: "Neuen Link anfordern",
+    titleForgot: "Passwort vergessen · GolfTrack für Betreiber",
+    titleReset: "Neues Passwort · GolfTrack für Betreiber",
   },
   portal: "Betreiber",
   forOperators: "Für Platzbetreiber",
@@ -311,6 +354,25 @@ const en: OperatorCopy = {
     pendingSince: (d) => `Awaiting review (since ${d}):`,
     errNameUnchanged: "The name hasn't changed.",
     withdraw: "Withdraw",
+  },
+  reset: {
+    forgot: "Forgot password?",
+    forgotTitle: "Forgot password",
+    forgotIntro: "Enter the email address of your account. We'll send you a link to choose a new password.",
+    sendLink: "Send link",
+    sending: "Sending …",
+    sent: "If there is an account for this address, an email is on its way. The link in it works for one hour. Nothing arrived? Please check your spam folder too.",
+    backToLogin: "← Back to sign in",
+    newTitle: "New password",
+    newIntro: "Choose a new password for your account. You'll be signed in right away; all other sessions end.",
+    save: "Save password",
+    saving: "Saving …",
+    done: "Saved – signing you in …",
+    invalidTitle: "Link no longer valid",
+    invalidText: "The link has expired, was already used or was replaced by a newer one. Just request a new one.",
+    requestNew: "Request a new link",
+    titleForgot: "Forgot password · GolfTrack for operators",
+    titleReset: "New password · GolfTrack for operators",
   },
   portal: "Operator",
   forOperators: "For course operators",

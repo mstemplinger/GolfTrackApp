@@ -31,6 +31,7 @@ export default async function OperatorLoginPage() {
               signingIn: t.signingIn,
               wrongCredentials: t.wrongCredentials,
               locked: t.locked,
+              forgot: t.reset.forgot,
             }}
           />
         </div>

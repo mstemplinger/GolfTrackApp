@@ -4,19 +4,18 @@ import { APP_STORE_URL, alternatePath, path, type Lang, type RouteKey } from "@/
 import { t } from "@/i18n/content";
 
 /**
- * Wortmarke: das echte Zeichen der App plus der Name als Text.
+ * Logo: das Zeichen der App plus der Schriftzug „GolfTrack“ (Outfit SemiBold,
+ * das „o“ ist der Golfball aus dem Icon, f und T sind verbunden).
  *
- * Die Logodatei enthält auch einen Schriftzug (`AppIcon.appiconset`), aber der
- * nimmt dort nur gut ein Neuntel der Bildhöhe ein. Damit „GolfTrack" bei 16 px
- * lesbar bliebe, müsste das Logo rund 137 px hoch sein – das Dreifache der
- * Kopfleiste. Deshalb aufgeteilt: Zeichen als Bild, Name als echter Text
- * (skalierbar, auswählbar, färbbar).
+ * Zwei Dateien statt einer: Das Icon gibt es nur als PNG, der Schriftzug ist
+ * ein SVG und bleibt in jeder Größe scharf.
  *
- * Quelle: `GolfTrackApp/Assets.xcassets/AppLogo.imageset/AppLogo.png`.
+ * Quellen: `GolfTrackApp/Assets.xcassets/AppLogo.imageset/AppLogo.png` und
+ * `public/golftrack-wortmarke.svg`, erzeugt von `marketing/logo/build.py`.
  */
-export function Wordmark({ lang, className = "" }: { lang: Lang; className?: string }) {
+export function LogoLockup() {
   return (
-    <Link href={path("home", lang)} className={`tap gap-2.5 ${className}`}>
+    <>
       <Image
         src="/logo.png"
         alt=""
@@ -27,9 +26,23 @@ export function Wordmark({ lang, className = "" }: { lang: Lang; className?: str
         className="h-9 w-9 shrink-0 rounded-[0.6rem]"
         priority
       />
-      <span className="font-display text-lg font-extrabold tracking-[-0.03em]">
-        Golf<span className="text-brass">Track</span>
-      </span>
+      <Image
+        src="/golftrack-wortmarke.svg"
+        alt="GolfTrack"
+        width={909}
+        height={166}
+        // Unter 360 px (iPhone SE 1) stieße der Schriftzug an die Knöpfe der Kopfleiste – dort nur das Icon.
+        className="h-[1.3rem] w-auto max-[359px]:hidden"
+        priority
+      />
+    </>
+  );
+}
+
+export function Wordmark({ lang, className = "" }: { lang: Lang; className?: string }) {
+  return (
+    <Link href={path("home", lang)} aria-label="GolfTrack" className={`tap gap-2.5 ${className}`}>
+      <LogoLockup />
     </Link>
   );
 }

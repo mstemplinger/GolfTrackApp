@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { LogoLockup } from "@/components/Chrome";
 import Link from "next/link";
 import { Countdown } from "@/components/Countdown";
 import { AndroidCta } from "@/components/AndroidCta";
@@ -56,10 +56,7 @@ export function ComingSoon({ lang, now }: { lang: Lang; now: number }) {
     <div className="flex min-h-dvh flex-col px-4 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between py-4">
         <span className="flex items-center gap-2.5">
-          <Image src="/logo.png" alt="" aria-hidden width={192} height={192} sizes="36px" className="h-9 w-9 rounded-[0.6rem]" priority />
-          <span className="font-display text-lg font-extrabold tracking-[-0.03em]">
-            Golf<span className="text-brass">Track</span>
-          </span>
+          <LogoLockup />
         </span>
         <Link
           href={c.other.href}

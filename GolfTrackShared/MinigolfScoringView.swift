@@ -63,6 +63,10 @@ struct MinigolfScoringView: View {
     @State private var clubMessages: [PresenceMessage] = []
     /// Runde im Ergebnis beendet – danach nur noch Speichern & Schließen.
     @State private var roundEnded: Bool
+    /// Kurzer Hinweis „Kreuz gedrückt halten“ nach einem zu kurzen Tipp.
+    @State private var showLeaveHint = false
+    /// Zählt jeden zu kurzen Tipp – startet die Anzeigedauer neu.
+    @State private var leaveHintTap = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if !APPCLIP
@@ -203,8 +207,10 @@ struct MinigolfScoringView: View {
             }
         }
         // Die Fragen füllen den ganzen Bildschirm – ohne Leiste und Zurück-Knopf.
+        // Den Zurück-Knopf gibt es nie: Hinaus geht es nur über das gehaltene
+        // Kreuz (`HoldToLeaveButton`), damit niemand aus Versehen herausfällt.
         .toolbar(asksFullScreen ? .hidden : .visible, for: .navigationBar)
-        .navigationBarBackButtonHidden(asksFullScreen)
+        .navigationBarBackButtonHidden(true)
         .environment(\.courseTheme, config.theme)
         // „Auf dem Platz“: Macht die Anlage mit? Gefragt wird erst danach.
         .task { await loadPresenceOffer() }
@@ -315,6 +321,21 @@ struct MinigolfScoringView: View {
             bottomNav
         }
         .background(style.bg.ignoresSafeArea())
+        // Hinweis nach einem zu kurzen Tipp aufs Kreuz – kommt von oben,
+        // bleibt gut zwei Sekunden und geht von selbst.
+        .overlay(alignment: .top) {
+            if showLeaveHint {
+                MinigolfLeaveHint(style: style)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .task(id: leaveHintTap) {
+            guard leaveHintTap > 0 else { return }
+            try? await Task.sleep(for: .milliseconds(2500))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.25)) { showLeaveHint = false }
+        }
         // Karten in der Liste (Wettkämpfe, Hinweise, Werbung) lesen das Theme mit.
         .environment(\.courseTheme, config.theme)
         // Die Frage nach der Rundenstatistik steht vor der ersten Bahn im
@@ -326,6 +347,9 @@ struct MinigolfScoringView: View {
         // gäbe es dort nichts zu sehen. Das Abenteuer-Theme ist hell.
         .themedColorScheme(style)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                HoldToLeaveButton(style: style, onTooShort: showLeaveHintNow, onLeave: leaveRound)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Ergebnis") {
                     Haptics.tap()
@@ -504,6 +528,23 @@ struct MinigolfScoringView: View {
                               presenceID: presenceID,
                               ended: roundEnded ? true : nil)
         ))
+    }
+
+    /// Zu kurz aufs Kreuz getippt: Hinweis zeigen (oder seine Zeit neu starten).
+    private func showLeaveHintNow() {
+        Haptics.warning()
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { showLeaveHint = true }
+        leaveHintTap += 1
+    }
+
+    /// Kreuz lange genug gehalten: Runde verlassen, nicht beenden. Der Stand
+    /// ist gespeichert; die App geht zurück nach Home, wo das Banner unter der
+    /// Begrüßung zurück in die Runde führt.
+    private func leaveRound() {
+        persist()
+        Haptics.medium()
+        NotificationCenter.default.post(name: .minigolfRoundLeft, object: nil)
+        dismiss()
     }
 
     private func finishGame() {

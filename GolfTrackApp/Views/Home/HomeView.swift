@@ -200,6 +200,21 @@ struct HomeView: View {
                         topBar
                         greetingCard
 
+                        // Laufende Minigolfrunde – im Golf- wie im Minigolf-
+                        // Schwerpunkt direkt unter der Begrüßung, im Look der Anlage.
+                        if let game = minigolfSaved {
+                            MinigolfRoundBanner(game: game) {
+                                Haptics.medium()
+                                resumeMinigolfConfig = MinigolfConfig.resuming(game)
+                            } onDiscard: {
+                                Haptics.warning()
+                                MinigolfGameStore.clear()
+                                withAnimation(.spring(response: 0.3)) { minigolfSaved = nil }
+                            }
+                            .padding(.horizontal)
+                            .transition(.opacity)
+                        }
+
                         if let platz = nearby.suggestion {
                             nearbyCard(platz)
                         }
@@ -274,6 +289,13 @@ struct HomeView: View {
                     scores: entry.scores
                 )
                 .preferredColorScheme(.dark)
+            }
+            // Zählkarte über das gehaltene Kreuz verlassen: alles bis Home
+            // schließen. Das Banner oben führt zurück in die Runde.
+            .onReceive(NotificationCenter.default.publisher(for: .minigolfRoundLeft)) { _ in
+                showMinigolf = false
+                resumeMinigolfConfig = nil
+                loadMinigolfData()
             }
             .onAppear {
                 if hasSeenOnboarding { weather.fetch() }
@@ -501,7 +523,6 @@ struct HomeView: View {
                 Haptics.tap()
                 showWeatherForecast = true
             }
-        if let game = minigolfSaved { minigolfResumeCard(game) }
 
         Button {
             Haptics.medium()
@@ -585,53 +606,6 @@ struct HomeView: View {
         }
         guard let best = averages.min() else { return "–" }
         return String(format: "%.1f", best)
-    }
-
-    // MARK: Minigolf – angefangenes Spiel
-
-    private func minigolfResumeCard(_ game: SavedMinigolfGame) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Angefangenes Spiel", systemImage: "clock.arrow.circlepath")
-                .font(.subheadline.bold())
-                .foregroundStyle(AppTheme.text)
-
-            Text("\(game.playerNames.joined(separator: ", ")) · Loch \(game.currentHole + 1) von \(game.numberOfHoles)")
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSec)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 10) {
-                Button {
-                    Haptics.medium()
-                    resumeMinigolfConfig = MinigolfConfig.resuming(game)
-                } label: {
-                    Label("Fortsetzen", systemImage: "play.fill")
-                        .font(.subheadline.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(AppTheme.gold, in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(Color(red: 0.06, green: 0.14, blue: 0.08))
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    Haptics.warning()
-                    MinigolfGameStore.clear()
-                    withAnimation(.spring(response: 0.3)) { minigolfSaved = nil }
-                } label: {
-                    Label("Verwerfen", systemImage: "trash")
-                        .font(.subheadline.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(.red)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(18)
-        .cardStyle()
-        .padding(.horizontal)
     }
 
     // MARK: Minigolf – Verlauf

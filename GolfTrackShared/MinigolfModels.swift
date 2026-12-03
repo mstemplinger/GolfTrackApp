@@ -155,6 +155,10 @@ extension Notification.Name {
     /// Eine Minigolfrunde wurde abgeschlossen. Die volle App braucht das nicht;
     /// der App Clip hängt daran seinen Hinweis auf die richtige App.
     static let minigolfRoundFinished = Notification.Name("minigolf.roundFinished")
+    /// Die Zählkarte wurde über das gehaltene Kreuz verlassen – die Runde ist
+    /// gespeichert, nicht beendet. Die App schließt daraufhin alles bis Home,
+    /// dort führt das Banner unter der Begrüßung zurück.
+    static let minigolfRoundLeft = Notification.Name("minigolf.roundLeft")
 }
 
 enum MinigolfGameStore {

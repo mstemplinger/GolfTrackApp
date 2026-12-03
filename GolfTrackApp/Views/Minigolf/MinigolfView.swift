@@ -108,6 +108,13 @@ struct MinigolfView: View {
             .navigationDestination(item: $activeConfig) { config in
                 MinigolfScoringView(config: config)
             }
+            // Runde über das gehaltene Kreuz verlassen: auch den Startablauf
+            // einer Anlage schließen – die App geht zurück nach Home.
+            .onReceive(NotificationCenter.default.publisher(for: .minigolfRoundLeft)) { _ in
+                startingCourse = nil
+                activeConfig = nil
+                reloadStoredGames()
+            }
             .onAppear {
                 if rawNames == ["", ""] {
                     rawNames = MinigolfGameStore.initialNames(fallback: rawNames)

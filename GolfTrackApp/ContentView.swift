@@ -159,6 +159,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openTraining)) { _ in
             selectedTab = 1
         }
+        // Minigolfrunde über das gehaltene Kreuz verlassen → Home. Dort steht
+        // das Banner, das zurück in die Runde führt.
+        .onReceive(NotificationCenter.default.publisher(for: .minigolfRoundLeft)) { _ in
+            scannedMinigolfCourse = nil
+            selectedTab = 0
+        }
     }
 
     /// Ab iOS 18 mit der `Tab`-API – nur damit greift unter iOS 26 das

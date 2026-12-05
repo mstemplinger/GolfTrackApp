@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HintsEditor } from "@/components/HintsEditor";
+import { HINT_LOCATION_LABELS } from "@/components/HintLocationPicker";
 import { HoleCountInput } from "@/components/HoleCountInput";
 import { HolePositionsMap, distanceMetres, type HolePoint, type PointKind } from "@/components/HolePositionsMap";
 import { TeeDot, TeeEditor, teeNumber, type TeeRow } from "@/components/TeeEditor";
@@ -651,7 +652,9 @@ export function SubmitForm({ lang }: { lang: Lang }) {
               remove: copy.hintRemove,
               placeholder: copy.hintPlaceholder,
               kinds: copy.hintKinds,
+              location: HINT_LOCATION_LABELS[lang === "de" ? "de" : "en"],
             }}
+            centre={centre}
             onChange={setHints}
           />
         </Field>

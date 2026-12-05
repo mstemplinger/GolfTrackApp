@@ -150,7 +150,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
           </a>
         </div>
 
-        <CourseHintList hints={course.facilityHints} />
+        <CourseHintList hints={course.facilityHints} lang={lang} />
 
         <div id="zaehlkarte" className="scroll-mt-6">
           <WebScorecard

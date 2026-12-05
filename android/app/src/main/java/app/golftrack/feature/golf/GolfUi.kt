@@ -20,22 +20,14 @@ import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocalDrink
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.LocalParking
-import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.SportsGolf
 import androidx.compose.material.icons.filled.Stars
 import androidx.compose.material.icons.filled.SupervisedUserCircle
-import androidx.compose.material.icons.filled.Umbrella
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Wc
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,6 +56,7 @@ import androidx.compose.foundation.shape.CircleShape
 import app.golftrack.data.catalog.CourseHintKind
 import app.golftrack.data.rememberPrefString
 import app.golftrack.ui.common.Haptics
+import app.golftrack.ui.common.HintIcons
 import app.golftrack.ui.theme.AppTheme
 
 /* Gemeinsame Kleinteile des Golf-Bereichs: iOS-Systemfarben, Symbole, Kopfzeilen. */
@@ -128,17 +121,7 @@ fun GameMode.shortDesc(): String = when (this) {
 }
 
 val CourseHintKind.icon: ImageVector
-    get() = when (this) {
-        CourseHintKind.toilet -> Icons.Filled.Wc
-        CourseHintKind.shelter -> Icons.Filled.Umbrella
-        CourseHintKind.drinks -> Icons.Filled.LocalDrink
-        CourseHintKind.food -> Icons.Filled.Restaurant
-        CourseHintKind.rental -> Icons.Filled.SportsGolf
-        CourseHintKind.parking -> Icons.Filled.LocalParking
-        CourseHintKind.water -> Icons.Filled.WaterDrop
-        CourseHintKind.firstAid -> Icons.Filled.MedicalServices
-        CourseHintKind.info -> Icons.Filled.Info
-    }
+    get() = HintIcons.forKind(this)
 
 /** Ergebnis zum Par: unter Par gold, Par weiß, Bogey orange, schlechter rot. */
 fun golfScoreColor(diff: Int): Color = when {

@@ -78,43 +78,43 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abychom ti mohli ukázat hřiště ve tvém okolí."
+            "value" : "Abychom ti mohli ukázat hřiště ve tvém okolí a cestu k toaletám, přístřešku a dalším místům v areálu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Damit wir dir die Plätze in deiner Nähe zeigen können."
+            "value" : "Damit wir dir die Plätze in deiner Nähe und auf der Anlage den Weg zu Toiletten, Unterstand & Co. zeigen können."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So we can show you the courses near you."
+            "value" : "So we can show you the courses near you and, at the venue, the way to toilets, shelter and more."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para mostrarte los campos cercanos."
+            "value" : "Para mostrarte los campos cercanos y, en el recinto, el camino a los aseos, el refugio y más."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour t'afficher les parcours proches."
+            "value" : "Pour t'afficher les parcours proches et, sur place, le chemin vers les toilettes, l'abri et plus encore."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per mostrarti i campi vicini."
+            "value" : "Per mostrarti i campi vicini e, sul posto, la strada per bagni, riparo e altro."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abyśmy mogli pokazać pola w pobliżu."
+            "value" : "Abyśmy mogli pokazać pola w pobliżu, a na miejscu drogę do toalet, schronienia i innych miejsc."
           }
         }
       }

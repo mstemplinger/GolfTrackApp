@@ -9,8 +9,20 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class CourseHintKind { toilet, shelter, drinks, food, rental, parking, water, firstAid, info }
 
+/**
+ * Hinweis der Anlage. `lat`/`lon` (WGS84) sind der Standort – z. B. wo die
+ * Toilette steht; beide oder keiner. Dann zeigt `CourseHintsMapDialog` ihn auf
+ * der Karte und startet die Navigation.
+ */
 @Serializable
-data class CourseHint(val kind: CourseHintKind = CourseHintKind.info, val text: String)
+data class CourseHint(
+    val kind: CourseHintKind = CourseHintKind.info,
+    val text: String,
+    val lat: Double? = null,
+    val lon: Double? = null,
+) {
+    val hasLocation: Boolean get() = lat != null && lon != null
+}
 
 /** Golfplatz aus dem Verzeichnis (eingebaut oder von golftrack.app) – wie `BundledCourseEntry`. */
 data class GolfCourseEntry(

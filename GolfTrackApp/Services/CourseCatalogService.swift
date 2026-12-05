@@ -13,8 +13,17 @@ final class CourseCatalogService {
 
     static let shared = CourseCatalogService()
 
-    /// Basisadresse der Platzdaten-API.
-    static let feedURL = URL(string: "https://golftrack.app/api/v1/courses")!
+    /// Basisadresse der Platzdaten-API. In DEBUG lässt sie sich über
+    /// `GOLFTRACK_FEED_URL` (z. B. `http://localhost:3000/api/v1/courses`)
+    /// auf die lokale Website umbiegen – wie `GOLFTRACK_API_BASE`.
+    static let feedURL: URL = {
+        #if DEBUG
+        if let raw = ProcessInfo.processInfo.environment["GOLFTRACK_FEED_URL"], let url = URL(string: raw) {
+            return url
+        }
+        #endif
+        return URL(string: "https://golftrack.app/api/v1/courses")!
+    }()
 
     /// Frühestens nach dieser Zeit wird erneut geladen.
     private static let refreshInterval: TimeInterval = 6 * 60 * 60

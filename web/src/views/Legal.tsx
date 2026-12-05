@@ -131,6 +131,13 @@ export function Privacy({ lang }: { lang: Lang }) {
           : "To set tees and greens you can show a satellite map in the form. The aerial images come from Esri (Environmental Systems Research Institute, Inc., 380 New York Street, Redlands, CA 92373, USA). They are only loaded after you click “Load satellite map”; only then does Esri receive your IP address and the usual browser information, which means a transfer to the USA. The legal basis is your consent given by that click (Art. 6(1)(a) GDPR). The form works just as well without the map. Details: esri.com/privacy."}
       </p>
 
+      <h2>{de ? "Karte der Platzhinweise" : "Map of venue notes"}</h2>
+      <p>
+        {de
+          ? "Hat eine Anlage ihren Hinweisen (etwa Toiletten oder Unterstellhaus) einen Standort gegeben, lassen sie sich auf der Platzseite und in der Zählkarte im Browser über „Auf der Karte zeigen“ auf einer Karte anzeigen. Kartenbild (OpenStreetMap Foundation, Großbritannien) und Luftbild (Esri, USA) werden erst nach einem Klick auf „Karte laden“ abgerufen; erst dann erhalten diese Dienste deine IP-Adresse und die üblichen Browserangaben. Rechtsgrundlage ist deine Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO). „Mein Standort“ fragt deinen Standort nur auf Wunsch über den Browser ab; er bleibt auf deinem Gerät und wird nicht an uns übertragen. Ein Tipp auf „Route“ öffnet Apple Karten bzw. Google Maps mit dem Ziel – dort gelten deren Datenschutzbestimmungen."
+          : "If a venue has given its notes (such as toilets or a shelter) a location, you can show them on a map on the venue page and in the browser scorecard via “Show on map”. Map tiles (OpenStreetMap Foundation, UK) and aerial images (Esri, USA) are only loaded after you click “Load map”; only then do these services receive your IP address and the usual browser information. The legal basis is your consent given by that click (Art. 6(1)(a) GDPR). “My location” only asks your browser for your location when you tap it; it stays on your device and is not sent to us. Tapping “Directions” opens Apple Maps or Google Maps with the destination – their privacy policies apply there."}
+      </p>
+
       <h2>{de ? "Fehler zu einem Platz melden" : "Reporting an error for a course"}</h2>
       <p>
         {de

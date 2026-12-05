@@ -249,6 +249,7 @@ export function EditForm({ course }: { course: CourseRecord }) {
           <HintsEditor
             name="facilityHints"
             initial={course.facilityHints}
+            centre={centre}
             labels={{
               add: "Hinweis hinzufügen",
               remove: "Hinweis entfernen",
@@ -266,6 +267,11 @@ export function EditForm({ course }: { course: CourseRecord }) {
               },
             }}
           />
+          <p className="mt-2 text-xs leading-relaxed text-ink/65">
+            Über die Nadel bekommt ein Hinweis einen Standort (Koordinaten, Kartenlink oder Tipp auf die Karte). App,
+            App Clip und QR-Seite zeigen ihn dann auf der Karte mit Route – in der iPhone-App auch direkt in der App.
+            Links im Text werden anklickbar. Bis 200 Zeichen je Hinweis.
+          </p>
         </div>
         <TextArea label="Begrüßung" name="welcome" defaultValue={course.welcome} rows={2} />
       </div>

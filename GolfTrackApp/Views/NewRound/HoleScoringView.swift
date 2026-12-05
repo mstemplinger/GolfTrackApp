@@ -24,6 +24,7 @@ struct HoleScoringView: View {
     @State private var locationManager = CLLocationManager()
     @State private var userLocation: CLLocation?
     @State private var showShotTracker = false
+    @State private var showAllHints = false
     @State private var showPinSetter = false
     @State private var showHoleOverview = false
     @State private var showRoundOverview = false
@@ -75,9 +76,8 @@ struct HoleScoringView: View {
     /// Der Platz im Verzeichnis – über den Namen gesucht, weil das
     /// `Course`-Modell keine Kennung der Website trägt.
     private var catalogEntry: BundledCourseEntry? {
-        guard let name = round.course?.name.lowercased() else { return nil }
-        return CourseCatalogService.shared.allGolfCourses
-            .first { $0.name.lowercased() == name }
+        guard let course = round.course else { return nil }
+        return CourseCatalogService.shared.golfCourse(matching: course)
     }
 
     /// Leer, solange der Platz nicht im Verzeichnis steht – dann zeigt die
@@ -158,11 +158,14 @@ struct HoleScoringView: View {
         .padding(.bottom, 8)
         .sheet(isPresented: $showShotTracker) {
             ShotTrackerView(holeScore: score,
-                            tee: holeTee, hole: holePin, corridor: holeCorridor)
+                            tee: holeTee, hole: holePin, corridor: holeCorridor, hints: courseHints)
         }
         .sheet(item: $shotTrackerPlayer) { opp in
             ShotTrackerView(holeScore: opp, playerName: displayName(opp), recordsClubDistances: false,
-                            tee: holeTee, hole: holePin, corridor: holeCorridor)
+                            tee: holeTee, hole: holePin, corridor: holeCorridor, hints: courseHints)
+        }
+        .sheet(isPresented: $showAllHints) {
+            CourseHintsSheet(hints: courseHints)
         }
         .sheet(isPresented: $showPinSetter) {
             PinSetterView(pinLatitude: $score.pinLatitude,
@@ -369,6 +372,8 @@ struct HoleScoringView: View {
                 }
                 .buttonStyle(.plain)
 
+                allHintsButton
+
                 // Pin neu setzen – klein, weil er meist automatisch stimmt.
                 Button {
                     Haptics.tap()
@@ -389,6 +394,7 @@ struct HoleScoringView: View {
             .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 18))
         } else {
             // Pin not set — compact tappable row
+            HStack(spacing: 10) {
             Button {
                 Haptics.tap()
                 showPinSetter = true
@@ -410,6 +416,31 @@ struct HoleScoringView: View {
                 .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 18))
             }
             .buttonStyle(.plain)
+            if !courseHints.isEmpty {
+                allHintsButton
+                    .padding(8)
+                    .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 18))
+            }
+            }
+        }
+    }
+
+    /// Alle Hinweise der Anlage auf einen Tipp – neben der Entfernung, weil man
+    /// dort unterwegs hinschaut. Unten im Loch wechselt nur einer pro Loch.
+    @ViewBuilder
+    private var allHintsButton: some View {
+        if !courseHints.isEmpty {
+            Button {
+                Haptics.tap()
+                showAllHints = true
+            } label: {
+                CourseHintIcon(kind: .info, size: 17)
+                    .foregroundStyle(AppTheme.gold)
+                    .frame(width: 34, height: 34)
+                    .background(AppTheme.cardAlt, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Gut zu wissen")
         }
     }
 

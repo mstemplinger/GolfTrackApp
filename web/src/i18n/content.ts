@@ -319,7 +319,8 @@ const de = {
     firstTeeMinigolfHint:
       "Am besten direkt an Bahn 1 aufnehmen. Daran erkennt die App, dass ein Gast wirklich an der Anlage steht – sie schlägt ihm dann von selbst die Runde vor.",
     hints: "Hinweise für Gäste",
-    hintsHint: "Je ein Hinweis pro Zeile, mit passendem Symbol. Gäste sehen sie beim Start und während der Runde.",
+    hintsHint:
+      "Je ein Hinweis pro Zeile, mit passendem Symbol. Gäste sehen sie beim Start und während der Runde. Über die Nadel bekommt ein Hinweis einen Standort – Koordinaten oder einen Kartenlink einfügen oder auf der Karte tippen. Gäste sehen ihn dann auf der Karte und bekommen eine Route dorthin. Links im Text (etwa zur Speisekarte) werden anklickbar.",
     hintAdd: "Hinweis hinzufügen",
     hintRemove: "Hinweis entfernen",
     hintPlaceholder: "z. B. Unterstellhaus bei Gewitter an Bahn 5",
@@ -761,7 +762,8 @@ const en: Content = {
     firstTeeMinigolfHint:
       "Best recorded standing at lane 1. This is how the app recognises that a guest is actually at the venue – it then offers them the round on its own.",
     hints: "Notes for guests",
-    hintsHint: "One note per line, each with a matching symbol. Guests see them at the start and during the round.",
+    hintsHint:
+      "One note per line, each with a matching symbol. Guests see them at the start and during the round. Use the pin to give a note a location – paste coordinates or a map link, or tap the map. Guests then see it on a map and get directions to it. Links in the text (say, to your menu) become clickable.",
     hintAdd: "Add note",
     hintRemove: "Remove note",
     hintPlaceholder: "e.g. shelter from thunderstorms at hole 5",

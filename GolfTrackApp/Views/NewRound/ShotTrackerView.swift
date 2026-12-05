@@ -14,6 +14,8 @@ struct ShotTrackerView<Entry: ScoreEntry>: View {
     var hole: CLLocationCoordinate2D? = nil
     /// Fairway-Verlauf aus früheren Runden; wird komplett eingepasst.
     var corridor: HoleCorridor? = nil
+    /// Hinweise der Anlage – die mit Standort stehen als Nadeln auf der Karte.
+    var hints: [CourseHint] = []
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
@@ -56,6 +58,19 @@ struct ShotTrackerView<Entry: ScoreEntry>: View {
                 MapReader { proxy in
                     Map(position: $cameraPosition) {
                         UserAnnotation()
+
+                        // Toilette, Unterstand & Co. – nur zum Ansehen; ein Tipp
+                        // auf die Karte setzt weiterhin den Schlag.
+                        ForEach(hints.filter(\.hasLocation)) { hint in
+                            Annotation(hint.text, coordinate: hint.coordinate) {
+                                CourseHintIcon(kind: hint.kind, size: 14)
+                                    .foregroundStyle(AppTheme.gold)
+                                    .frame(width: 26, height: 26)
+                                    .background(Circle().fill(AppTheme.bg.opacity(0.9)))
+                                    .overlay(Circle().stroke(AppTheme.gold, lineWidth: 1.5))
+                                    .allowsHitTesting(false)
+                            }
+                        }
 
                         if let tee {
                             Annotation("", coordinate: tee) {

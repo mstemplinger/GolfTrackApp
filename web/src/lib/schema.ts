@@ -81,12 +81,42 @@ const optionalUrl = z
  * an Bahn 5". Im App Clip stehen sie an der Stelle, an der die volle App
  * Werbung zeigt; dort ist Werbung untersagt (Richtlinie 2.5.16(a)).
  */
-export const hintSchema = z.object({
-  kind: hintKind,
-  text: trimmed(200).min(2),
-});
+export const hintSchema = z
+  .object({
+    kind: hintKind,
+    text: trimmed(200).min(2),
+    /**
+     * Standort des Hinweises (WGS84) – z. B. wo die Toilette steht. Damit
+     * zeigen App, App Clip und Website ihn auf der Karte und bieten eine
+     * Route dorthin an. Beide oder keiner; ältere App-Versionen ignorieren
+     * die Felder.
+     */
+    lat: z.number().min(-90).max(90).nullable().optional(),
+    lon: z.number().min(-180).max(180).nullable().optional(),
+  })
+  .refine((hint) => (hint.lat == null) === (hint.lon == null), { message: "incomplete_location", path: ["lat"] })
+  .transform((hint): CourseHint =>
+    hint.lat == null || hint.lon == null
+      ? { kind: hint.kind, text: hint.text }
+      : { kind: hint.kind, text: hint.text, lat: round6(hint.lat), lon: round6(hint.lon) },
+  );
 
-export type CourseHint = z.infer<typeof hintSchema>;
+/** Sechs Nachkommastellen sind gut zehn Zentimeter – genauer misst kein Handy. */
+function round6(value: number) {
+  return Math.round(value * 1e6) / 1e6;
+}
+
+export interface CourseHint {
+  kind: HintKind;
+  text: string;
+  lat?: number;
+  lon?: number;
+}
+
+/** Hat der Hinweis einen Standort? */
+export function hintLocation(hint: { lat?: number | null; lon?: number | null }): { lat: number; lon: number } | null {
+  return typeof hint.lat === "number" && typeof hint.lon === "number" ? { lat: hint.lat, lon: hint.lon } : null;
+}
 
 /**
  * Abschläge prüfen: jede Farbe nur einmal, und ein Loch darf nur Farben

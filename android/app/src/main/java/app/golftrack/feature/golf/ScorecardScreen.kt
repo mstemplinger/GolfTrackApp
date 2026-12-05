@@ -94,6 +94,9 @@ fun ScorecardScreen(nav: NavController, roundId: String) {
         return
     }
     val course = data.course(round.courseId)
+    // Hinweise der Anlage aus dem Verzeichnis – über den Namen gesucht (wie HoleScoring).
+    val golfCatalog by app.golftrack.data.catalog.CourseCatalog.golfCourses.collectAsState()
+    val courseHints = course?.name?.lowercase()?.let { n -> golfCatalog.firstOrNull { it.name.lowercase() == n } }?.hints.orEmpty()
     val sorted = round.sortedScores
     var currentIndex by rememberSaveable { mutableIntStateOf(0) }
     if (currentIndex > sorted.lastIndex) currentIndex = maxOf(0, sorted.lastIndex)
@@ -169,7 +172,7 @@ fun ScorecardScreen(nav: NavController, roundId: String) {
                 if (lobbyRound) {
                     BarIconButton(Icons.Filled.Group, description = "Lobby") { Haptics.tap(); showLobby = true }
                 }
-                if (course != null && (course.hcpValues.isNotEmpty() || course.facilityNotes.isNotEmpty())) {
+                if (course != null && (course.hcpValues.isNotEmpty() || course.facilityNotes.isNotEmpty() || courseHints.isNotEmpty())) {
                     BarIconButton(Icons.Filled.Info, tint = AppTheme.textSec, description = "Platzinfo") { Haptics.tap(); showCourseInfo = true }
                 }
                 BarButton("Abschließen", bold = true) { Haptics.tap(); showFinish = true }
@@ -297,7 +300,7 @@ fun ScorecardScreen(nav: NavController, roundId: String) {
         LobbyLiveSheet(pars = course?.parValues.orEmpty(), here = here) { showLobby = false }
     }
     if (showCourseInfo && course != null) {
-        CourseInfoSheet(course) { showCourseInfo = false }
+        CourseInfoSheet(course, courseHints) { showCourseInfo = false }
     }
     if (showComplete) {
         RoundCompleteSheet(

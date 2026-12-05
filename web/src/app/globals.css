@@ -738,6 +738,11 @@
 .theme-neon .course-hints > li {
   background-color: #120c22;
 }
+/* Hinweis-Icons als kleine Leuchtröhren. */
+.theme-neon .course-hints .hint-icon {
+  color: #9ff9ff;
+  filter: drop-shadow(0 0 3px #2ef2ff) drop-shadow(0 0 8px rgba(46, 242, 255, 0.45));
+}
 .theme-neon .neon-frame {
   border: 2px solid #c7a8ff;
   box-shadow: 0 0 10px #9b6bff, 0 0 30px rgba(155, 107, 255, 0.4), inset 0 0 14px rgba(155, 107, 255, 0.33);

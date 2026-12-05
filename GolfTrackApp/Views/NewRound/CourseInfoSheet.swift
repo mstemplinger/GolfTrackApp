@@ -2,6 +2,9 @@ import SwiftUI
 
 struct CourseInfoSheet: View {
     let course: Course
+    /// Hinweise der Anlage aus dem Verzeichnis (Toiletten, Unterstand …),
+    /// mit Karte und Weg, falls der Betreiber einen Standort gesetzt hat.
+    var hints: [CourseHint] = []
     @Environment(\.dismiss) private var dismiss
 
     private var hasHoleData: Bool { !course.hcpValues.isEmpty && !course.holeLengths.isEmpty }
@@ -12,6 +15,8 @@ struct CourseInfoSheet: View {
                 AppTheme.bg.ignoresSafeArea()
                 ScrollView {
                     VStack(spacing: 16) {
+                        // Zuerst, was man unterwegs sucht – Toilette, Unterstand.
+                        CourseHintsCard(hints: hints)
                         if hasHoleData {
                             scorecardSection
                         }

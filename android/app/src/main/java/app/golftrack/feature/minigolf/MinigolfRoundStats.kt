@@ -36,6 +36,8 @@ import java.util.Calendar
 internal object MinigolfDebug {
     var rules: app.golftrack.data.catalog.MinigolfGameRules? = null
     var roundStatsBase: String? = null
+    /** Platzverzeichnis von der lokalen Website, z. B. `http://10.0.2.2:3000/api/v1/courses`. */
+    var feedUrl: String? = null
 
     fun apply(intent: android.content.Intent?) {
         intent ?: return
@@ -45,6 +47,7 @@ internal object MinigolfDebug {
             }.getOrNull()
         }
         intent.getStringExtra("debugRoundStatsBase")?.let { roundStatsBase = it }
+        intent.getStringExtra("debugFeedUrl")?.let { feedUrl = it }
     }
 }
 

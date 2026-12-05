@@ -135,6 +135,7 @@ fun HoleScoring(
     var shotTrackerPlayer by remember { mutableStateOf<PlayerHoleScore?>(null) }
     var showPinSetter by remember { mutableStateOf(false) }
     var showHoleOverview by remember { mutableStateOf(false) }
+    var showAllHints by remember { mutableStateOf(false) }
     var showRoundOverview by remember { mutableStateOf(false) }
     var showClubPicker by remember { mutableStateOf(false) }
     var pendingLocation by remember { mutableStateOf<LatLon?>(null) }
@@ -271,6 +272,7 @@ fun HoleScoring(
             hasPin = pin != null, distance = distanceToPin, away = isAwayFromCourse, unit = unit,
             onOverview = { Haptics.tap(); showHoleOverview = true },
             onPin = { Haptics.tap(); showPinSetter = true },
+            onHints = if (hints.isNotEmpty()) ({ Haptics.tap(); showAllHints = true }) else null,
         )
 
         // Empfehlung plus die beiden Nachbarn in der Distanz – kürzer und länger.
@@ -372,17 +374,20 @@ fun HoleScoring(
         // Hinweise der Anlage
         if (hints.isNotEmpty()) {
             val hint = hints[((hole % hints.size) + hints.size) % hints.size]
+            var hintMapOpen by remember { mutableStateOf(false) }
             Row(
                 Modifier.fillMaxWidth().background(AppTheme.card, RoundedCornerShape(16.dp)).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(hint.kind.icon, null, tint = AppTheme.gold, modifier = Modifier.width(28.dp).size(22.dp))
                 Spacer(Modifier.width(12.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text("Gut zu wissen", color = AppTheme.gold.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(hint.text, color = AppTheme.textSec, fontSize = 15.sp)
+                    Text(app.golftrack.data.catalog.CourseHintLinks.annotated(hint.text, AppTheme.gold), color = AppTheme.textSec, fontSize = 15.sp)
                 }
+                if (hint.hasLocation) app.golftrack.ui.common.CourseHintMapButton { hintMapOpen = true }
             }
+            if (hintMapOpen) app.golftrack.ui.common.CourseHintsMapDialog(hints, hint) { hintMapOpen = false }
         }
 
         // Werbung wie auf iOS (ohne Werbefrei-Kauf in dieser Version).
@@ -406,6 +411,7 @@ fun HoleScoring(
         }) { showPinSetter = false }
     }
     if (showHoleOverview) HoleTrackingOverviewSheet(round, course, score, par, here) { showHoleOverview = false }
+    if (showAllHints) CourseHintsSheet(hints) { showAllHints = false }
     if (showRoundOverview) RoundTrackingOverviewSheet(round, course, hole, here) { showRoundOverview = false }
     if (showClubPicker) {
         val recommended = if (pin != null && pendingLocation != null) recommendedClub(pin.distanceTo(pendingLocation!!)) else null
@@ -570,7 +576,12 @@ private fun NavCircle(icon: ImageVector, description: String, enabled: Boolean, 
 // MARK: - Distanz zur Fahne
 
 @Composable
-private fun PinDistanceCard(hasPin: Boolean, distance: Double?, away: Boolean, unit: DistanceUnit, onOverview: () -> Unit, onPin: () -> Unit) {
+private fun PinDistanceCard(
+    hasPin: Boolean, distance: Double?, away: Boolean, unit: DistanceUnit,
+    onOverview: () -> Unit, onPin: () -> Unit,
+    /** Alle Hinweise der Anlage – `null`, wenn es keine gibt. */
+    onHints: (() -> Unit)? = null,
+) {
     if (hasPin) {
         Row(
             Modifier.fillMaxWidth().background(AppTheme.card, RoundedCornerShape(18.dp)).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
@@ -592,6 +603,10 @@ private fun PinDistanceCard(hasPin: Boolean, distance: Double?, away: Boolean, u
                 }
             }
             Spacer(Modifier.width(10.dp))
+            if (onHints != null) {
+                AllHintsButton(onHints)
+                Spacer(Modifier.width(8.dp))
+            }
             // Pin neu setzen – klein, weil er meist automatisch stimmt.
             Box(
                 Modifier.size(34.dp).background(AppTheme.cardAlt, CircleShape).clickable { onPin() },
@@ -599,16 +614,33 @@ private fun PinDistanceCard(hasPin: Boolean, distance: Double?, away: Boolean, u
             ) { Icon(Icons.Filled.PinDrop, "Pin aktualisieren", tint = AppTheme.textSec, modifier = Modifier.size(16.dp)) }
         }
     } else {
-        Row(
-            Modifier.fillMaxWidth().background(AppTheme.card, RoundedCornerShape(18.dp))
-                .clickable { onPin() }.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.PinDrop, null, tint = AppTheme.gold, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(10.dp))
-            Text("Lochposition festlegen", color = AppTheme.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = AppTheme.textTer, modifier = Modifier.size(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.weight(1f).background(AppTheme.card, RoundedCornerShape(18.dp))
+                    .clickable { onPin() }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.PinDrop, null, tint = AppTheme.gold, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("Lochposition festlegen", color = AppTheme.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = AppTheme.textTer, modifier = Modifier.size(18.dp))
+            }
+            if (onHints != null) {
+                Box(Modifier.background(AppTheme.card, RoundedCornerShape(18.dp)).padding(8.dp)) { AllHintsButton(onHints) }
+            }
         }
+    }
+}
+
+/** Alle Hinweise der Anlage auf einen Tipp – neben der Entfernung, weil man dort unterwegs hinschaut. */
+@Composable
+private fun AllHintsButton(onClick: () -> Unit) {
+    Box(
+        Modifier.size(34.dp).background(AppTheme.cardAlt, CircleShape).clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(app.golftrack.ui.common.HintIcons.forKind(app.golftrack.data.catalog.CourseHintKind.info), "Gut zu wissen",
+            tint = AppTheme.gold, modifier = Modifier.size(17.dp))
     }
 }
 

@@ -17,6 +17,12 @@ struct ScorecardView: View {
     @State private var showShakeAlert = false
     @State private var showRules = false
     @State private var showCourseInfo = false
+
+    /// Hinweise der Anlage aus dem Verzeichnis – leer, wenn der Platz dort fehlt.
+    private var courseHints: [CourseHint] {
+        guard let course = round.course else { return [] }
+        return CourseCatalogService.shared.golfCourse(matching: course)?.hints ?? []
+    }
     @State private var showIncompleteScoreAlert = false
     @State private var showBackfillAlert = false
     @State private var showCrowdConsentAlert = false
@@ -132,7 +138,7 @@ struct ScorecardView: View {
                         }
                         .accessibilityLabel("Lobby")
                     }
-                    if let course = round.course, !course.hcpValues.isEmpty || !course.facilityNotes.isEmpty {
+                    if let course = round.course, !course.hcpValues.isEmpty || !course.facilityNotes.isEmpty || !courseHints.isEmpty {
                         Button {
                             Haptics.tap()
                             showCourseInfo = true
@@ -280,7 +286,7 @@ struct ScorecardView: View {
         }
         .sheet(isPresented: $showCourseInfo) {
             if let course = round.course {
-                CourseInfoSheet(course: course)
+                CourseInfoSheet(course: course, hints: courseHints)
             }
         }
 

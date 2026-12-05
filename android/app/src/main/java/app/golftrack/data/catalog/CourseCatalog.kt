@@ -171,7 +171,7 @@ object CourseCatalog {
         mutex.withLock {
             _isLoading.value = true
             try {
-                val text = httpGet(FEED_URL, 15_000)
+                val text = httpGet(app.golftrack.feature.minigolf.MinigolfDebug.feedUrl ?: FEED_URL, 15_000)
                 val feed = json.decodeFromString(RemoteCourseFeed.serializer(), text)
                 adopt(feed)
                 recordNewCourses(feed)
@@ -247,9 +247,22 @@ internal data class RemoteCourseFeed(
 )
 
 @Serializable
-internal data class RemoteHint(val kind: String = "info", val text: String = "") {
-    /** Unbekannte Art fällt auf `info` zurück. */
-    fun toHint() = CourseHint(runCatching { CourseHintKind.valueOf(kind) }.getOrDefault(CourseHintKind.info), text)
+internal data class RemoteHint(
+    val kind: String = "info",
+    val text: String = "",
+    val lat: Double? = null,
+    val lon: Double? = null,
+) {
+    /** Unbekannte Art fällt auf `info` zurück, ein kaputter Standort weg. */
+    fun toHint(): CourseHint {
+        val valid = lat != null && lon != null && kotlin.math.abs(lat) <= 90 && kotlin.math.abs(lon) <= 180 && !(lat == 0.0 && lon == 0.0)
+        return CourseHint(
+            runCatching { CourseHintKind.valueOf(kind) }.getOrDefault(CourseHintKind.info),
+            text,
+            if (valid) lat else null,
+            if (valid) lon else null,
+        )
+    }
 }
 
 /** Abschlag einer Farbe im Feed; unbekannte Werte kommen als `null`. */

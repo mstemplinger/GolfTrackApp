@@ -64,6 +64,8 @@ import androidx.navigation.NavController
 import app.golftrack.data.Course
 import app.golftrack.data.LatLon
 import app.golftrack.data.Round
+import app.golftrack.data.catalog.CourseHint
+import app.golftrack.feature.minigolf.CourseHintsCard
 import app.golftrack.ui.common.Haptics
 import app.golftrack.ui.common.LaterBadge
 import app.golftrack.ui.common.LaterFeature
@@ -75,11 +77,29 @@ import app.golftrack.feature.records.renderScorecardBitmap
 import app.golftrack.ui.theme.AppTheme
 import java.util.Locale
 
+// MARK: - Hinweise der Anlage
+
+/** Alle Hinweise als eigenes Blatt – von der Entfernung zum Loch aus (wie `CourseHintsSheet` in Swift). */
+@Composable
+fun CourseHintsSheet(hints: List<CourseHint>, onDismiss: () -> Unit) {
+    FullSheet(onDismiss) {
+        Column(Modifier.fillMaxSize()) {
+            SheetTopBar("Gut zu wissen", trailing = { BarButton("Fertig") { Haptics.tap(); onDismiss() } })
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
+            ) { CourseHintsCard(hints) }
+        }
+    }
+}
+
 // MARK: - Platzinfo
 
-/** Wie CourseInfoSheet.swift: Scorecard (HCP, Längen, Par), Platzhinweise, Platzdaten. */
+/**
+ * Wie CourseInfoSheet.swift: zuerst die Hinweise der Anlage („Gut zu wissen“,
+ * mit Karte), dann Scorecard (HCP, Längen, Par), Platzhinweise, Platzdaten.
+ */
 @Composable
-fun CourseInfoSheet(course: Course, onDismiss: () -> Unit) {
+fun CourseInfoSheet(course: Course, hints: List<CourseHint> = emptyList(), onDismiss: () -> Unit) {
     val hasHoleData = course.hcpValues.isNotEmpty() && course.holeLengths.isNotEmpty()
     FullSheet(onDismiss) {
         Column(Modifier.fillMaxSize()) {
@@ -88,6 +108,8 @@ fun CourseInfoSheet(course: Course, onDismiss: () -> Unit) {
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // Zuerst, was man unterwegs sucht – Toilette, Unterstand.
+                CourseHintsCard(hints)
                 if (hasHoleData) {
                     Column {
                         InfoSectionHeader(Icons.Filled.TableChart, "Scorecard")

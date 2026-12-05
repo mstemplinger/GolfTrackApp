@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,17 +27,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocalCafe
-import androidx.compose.material.icons.filled.LocalParking
-import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.SportsGolf
-import androidx.compose.material.icons.filled.Umbrella
-import androidx.compose.material.icons.filled.Wc
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,8 +50,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.golftrack.data.catalog.CourseHint
+import app.golftrack.data.catalog.CourseHintLinks
 import app.golftrack.data.catalog.CourseHintKind
 import app.golftrack.ui.common.Haptics
+import app.golftrack.ui.common.CourseHintMapButton
+import app.golftrack.ui.common.CourseHintsMapDialog
+import app.golftrack.ui.common.HintIcons
 import app.golftrack.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -217,17 +213,7 @@ internal fun PlayersEditor(names: List<String>, onNames: (List<String>) -> Unit)
 // MARK: - Hinweise der Anlage (CourseHints.swift)
 
 internal val CourseHintKind.icon: ImageVector
-    get() = when (this) {
-        CourseHintKind.toilet -> Icons.Filled.Wc
-        CourseHintKind.shelter -> Icons.Filled.Umbrella
-        CourseHintKind.drinks -> Icons.Filled.LocalCafe
-        CourseHintKind.food -> Icons.Filled.Restaurant
-        CourseHintKind.rental -> Icons.Filled.SportsGolf
-        CourseHintKind.parking -> Icons.Filled.LocalParking
-        CourseHintKind.water -> Icons.Filled.WaterDrop
-        CourseHintKind.firstAid -> Icons.Filled.MedicalServices
-        CourseHintKind.info -> Icons.Filled.Info
-    }
+    get() = HintIcons.forKind(this)
 
 /** Der Hinweis, der bei Loch `rotation` an der Reihe ist (auch für negative Werte). */
 internal fun List<CourseHint>.hintForRotation(rotation: Int): CourseHint? =
@@ -237,28 +223,50 @@ internal fun List<CourseHint>.hintForRotation(rotation: Int): CourseHint? =
 @Composable
 internal fun CourseHintsCard(hints: List<CourseHint>) {
     if (hints.isEmpty()) return
+    // Wunsch, die Karte zu öffnen: Paar aus „offen" und Hinweis im Blick.
+    var map by remember { mutableStateOf<Pair<Boolean, CourseHint?>>(false to null) }
     Column(Modifier.mgCard(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MgText("Gut zu wissen", MgFont.subheadline, AppTheme.gold, FontWeight.Bold)
         hints.forEach { hint ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(hint.kind.icon, null, tint = AppTheme.gold, modifier = Modifier.width(22.dp).size(18.dp))
-                MgText(hint.text, MgFont.subheadline, AppTheme.textSec, modifier = Modifier.weight(1f))
+                Text(CourseHintLinks.annotated(hint.text, AppTheme.gold), modifier = Modifier.weight(1f), color = AppTheme.textSec, fontSize = MgFont.subheadline)
+                if (hint.hasLocation) {
+                    // Oben bündig mit der ersten Textzeile, Tippfläche bleibt 44 dp.
+                    CourseHintMapButton(Modifier.offset(y = (-12).dp)) { map = true to hint }
+                }
+            }
+        }
+        if (hints.any { it.hasLocation }) {
+            Row(
+                Modifier.border(1.dp, AppTheme.gold.copy(alpha = 0.5f), RoundedCornerShape(50))
+                    .clickable { Haptics.tap(); map = true to null }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(HintIcons.pin, null, tint = AppTheme.gold, modifier = Modifier.size(16.dp))
+                MgText("Auf der Karte zeigen", MgFont.subheadline, AppTheme.gold, FontWeight.SemiBold)
             }
         }
     }
+    if (map.first) CourseHintsMapDialog(hints, map.second) { map = false to null }
 }
 
 /** Ein einzelner Hinweis, der mit dem Loch wechselt. */
 @Composable
 internal fun CourseHintRotatingCard(hints: List<CourseHint>, rotation: Int) {
     val hint = hints.hintForRotation(rotation) ?: return
+    var mapOpen by remember { mutableStateOf(false) }
     Row(Modifier.mgCard(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(hint.kind.icon, null, tint = AppTheme.gold, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             MgText("Gut zu wissen", MgFont.caption2, AppTheme.gold.copy(alpha = 0.8f), FontWeight.SemiBold)
-            MgText(hint.text, MgFont.subheadline, AppTheme.textSec)
+            Text(CourseHintLinks.annotated(hint.text, AppTheme.gold), color = AppTheme.textSec, fontSize = MgFont.subheadline)
         }
+        if (hint.hasLocation) CourseHintMapButton { mapOpen = true }
     }
+    if (mapOpen) CourseHintsMapDialog(hints, hint) { mapOpen = false }
 }
 
 // MARK: - Wettkämpfe (MinigolfChallengeViews.swift)

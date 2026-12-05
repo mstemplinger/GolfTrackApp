@@ -215,6 +215,11 @@ struct HomeView: View {
                             .transition(.opacity)
                         }
 
+                        // Laufende Golfrunden gleich danach – wer zurück in eine
+                        // Runde will, soll nicht erst an Wetter und Fortschritt
+                        // vorbei scrollen.
+                        if !incompleteRounds.isEmpty { activeRoundsCard }
+
                         if let platz = nearby.suggestion {
                             nearbyCard(platz)
                         }
@@ -475,7 +480,6 @@ struct HomeView: View {
             }
         if let wr = watchRound, !wr.isComplete { watchRoundBanner(wr) }
         if !completedRounds.isEmpty { trainingProgressCard }
-        if !incompleteRounds.isEmpty { activeRoundsCard }
 
         Button {
             Haptics.medium()
@@ -537,7 +541,6 @@ struct HomeView: View {
 
         // Laufende Golfrunden bleiben auch im Minigolf-Modus sichtbar
         if let wr = watchRound, !wr.isComplete { watchRoundBanner(wr) }
-        if !incompleteRounds.isEmpty { activeRoundsCard }
 
         // Im Minigolf-Schwerpunkt gibt es hier nur den Minigolf-Verlauf. Eine
         // Golfrunde startet man über den Schwerpunkt-Umschalter im Profil.

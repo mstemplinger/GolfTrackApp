@@ -4,6 +4,9 @@ import Link from "next/link";
 import { Footer, Header, PageHeader } from "@/components/Chrome";
 import { SITE_URL } from "@/i18n/routes";
 import { isPlaceholder, site } from "@/lib/site";
+import QRCode from "qrcode";
+import { ArModels } from "@/components/ArModels";
+import { AR_MODELS } from "@/lib/arModels";
 import { PrintRequestForm } from "@/views/PrintRequestForm";
 
 /**
@@ -37,8 +40,11 @@ const STEPS = [
   { index: "03", title: "Aufstellen", text: "Säulen stehen ohne Sockel, die Plane kommt mit Ösen an den Zaun. Fertig." },
 ];
 
-export default function Page() {
+export default async function Page() {
   const email = isPlaceholder(site.email) ? null : site.email;
+  const pageUrl = `${SITE_URL}/werbung/golfplatz#ar`;
+  // Für den Rechner: Code zur selben Stelle, damit man am Handy direkt AR öffnen kann.
+  const qrSvg = await QRCode.toString(pageUrl, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#10220D", light: "#FFFFFF" } });
 
   return (
     <>
@@ -50,11 +56,26 @@ export default function Page() {
       />
 
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
-        <p>
+        <p className="flex flex-wrap gap-3">
           <Link href="#anfragen" className="btn-brass">
             Werbemittel anfragen
           </Link>
+          <Link href="#ar" className="btn-ghost">
+            Im Raum ansehen
+          </Link>
         </p>
+
+        <section id="ar" className="mt-14 scroll-mt-8" aria-labelledby="ar-titel">
+          <h2 id="ar-titel" className="marginal">
+            In echter Größe im Raum ansehen
+          </h2>
+          <p className="mt-4 mb-6 max-w-2xl leading-relaxed text-cream/75">
+            Jedes Werbemittel gibt es als 3D-Modell in Originalgröße. Am iPhone oder Android-Handy
+            antippen, Kamera auf den Boden richten – und die Säule steht im Clubhaus, die Plane am
+            Zaun. So sehen Sie vor der Anfrage, wie groß es wirklich wird und wo es Platz hat.
+          </p>
+          <ArModels models={AR_MODELS} siteUrl={SITE_URL} pageUrl={pageUrl} qrSvg={qrSvg} />
+        </section>
 
         <section className="mt-14" aria-labelledby="saeulen">
           <h2 id="saeulen" className="marginal">

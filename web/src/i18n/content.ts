@@ -34,10 +34,9 @@ const de = {
     ctaPrimary: "Im App Store laden",
     ctaSecondary: "Anlage eintragen",
     heroShotAlt: "Startseite von GolfTrack mit Handicap-Index, letzter Runde und Wetter am Platz",
-    scorecardCaption: "So steht es auch in der App: Loch, Par, Schläge.",
     scorecardLabels: { title: "Scorekarte", hole: "Loch", par: "Par", me: "Ich", out: "Out" },
 
-    roundEyebrow: "02 — Ablauf",
+    roundEyebrow: "Ablauf",
     roundTitle: "Eine Runde mit GolfTrack",
     roundSteps: [
       {
@@ -66,7 +65,7 @@ const de = {
       },
     ],
 
-    featuresEyebrow: "03 — App",
+    featuresEyebrow: "App",
     featuresTitle: "Was drin ist",
     features: [
       {
@@ -94,7 +93,7 @@ const de = {
         body: "50 Golfregeln mit Diagrammen zum Nachschlagen. Dazu 20 Tipps mit kleinen Animationen, von Griff und Stand bis zum Spiel bei Wind.",
       },
     ],
-    watchEyebrow: "04 — Apple Watch",
+    watchEyebrow: "Apple Watch",
     watchTitle: "Am Handgelenk",
     watchBody:
       "Das iPhone bleibt im Bag. Auf der Uhr startest du die Runde, zählst deine Schläge und setzt den Schlagpunkt. Nach dem letzten Loch zeigt sie dir die Übersicht.",
@@ -111,7 +110,7 @@ const de = {
       "Apple Watch: Schlagzähler mit Minus, Weiter und Plus",
     ],
 
-    trackingEyebrow: "05 — GPS",
+    trackingEyebrow: "GPS",
     trackingTitle: "Dein Weg über den Platz",
     trackingBody:
       "Wenn du willst, merkt sich GolfTrack während der Runde, wo du langgegangen bist. Nach ein paar Runden weiß die App daraus, wo Abschlag und Grün jedes Lochs liegen, und zeigt dir die Entfernung zur Fahne auch auf Plätzen ohne Längenangaben.",
@@ -123,7 +122,7 @@ const de = {
     ],
     trackingShotAlt: "Schlagkarte mit den Positionen aller Schläge eines Lochs",
 
-    statsEyebrow: "06 — Zahlen",
+    statsEyebrow: "Zahlen",
     statsTitle: "Handicap und Statistik",
     statsBody:
       "Dein Index steht immer aktuell auf der Startseite. Im Profil siehst du, welche Runden gerade zählen. Die Statistik zeigt, wie oft du das Fairway triffst, wie viele Putts du brauchst und wie weit du mit jedem Schläger wirklich kommst.",
@@ -132,7 +131,7 @@ const de = {
       "Diagramm des Score-Verlaufs über die letzten Runden",
     ],
 
-    modesEyebrow: "07 — Spielformen",
+    modesEyebrow: "Spielformen",
     modesTitle: "14 Spielformen",
     modesLead:
       "Die Spielform wählst du beim Anlegen, die Wertung übernimmt die App. Manche Namen stehen doppelt da, weil es sie als Zählspiel, Stableford oder Matchplay gibt.",
@@ -169,7 +168,7 @@ const de = {
     ],
     modesFooter: "Dazu neun Achievements im Game Center.",
 
-    priceEyebrow: "08 — Kosten",
+    priceEyebrow: "Kosten",
     priceTitle: "Was es kostet",
     priceFree:
       "Scorekarte, Handicap, Statistik, Schlagkarte, Apple Watch, Minigolf, Regeln und Platzreife kosten nichts. Ein Konto brauchst du dafür nicht.",
@@ -181,7 +180,7 @@ const de = {
     priceNote: "Die Abos lassen sich jederzeit im App Store kündigen. Den genauen Preis in deiner Währung zeigt die App vor dem Kauf an.",
     priceShotAlt: "Audio-Trainings nach Kategorien, mit Fortschritt je Lektion",
 
-    coursesEyebrow: "09 — Anlagen",
+    coursesEyebrow: "Anlagen",
     coursesTitle: "Für Golfclubs und Minigolfanlagen",
     coursesBody:
       "Trag deine Anlage einmal ein: Löcher, Par, Stroke Index, Längen je Abschlagfarbe, Course und Slope Rating. Nach der Freigabe finden Gäste sie in der App und spielen mit den richtigen Daten.",
@@ -477,10 +476,9 @@ const en: Content = {
     ctaPrimary: "Get it on the App Store",
     ctaSecondary: "List your venue",
     heroShotAlt: "GolfTrack home screen with handicap index, last round and weather at the course",
-    scorecardCaption: "Same as in the app: hole, par, strokes.",
     scorecardLabels: { title: "Scorecard", hole: "Hole", par: "Par", me: "Me", out: "Out" },
 
-    roundEyebrow: "02 — A round",
+    roundEyebrow: "A round",
     roundTitle: "A round with GolfTrack",
     roundSteps: [
       {
@@ -509,7 +507,7 @@ const en: Content = {
       },
     ],
 
-    featuresEyebrow: "03 — App",
+    featuresEyebrow: "App",
     featuresTitle: "What's inside",
     features: [
       {
@@ -537,7 +535,7 @@ const en: Content = {
         body: "50 golf rules with diagrams to look things up. Plus 20 tips with small animations, from grip and stance to playing in the wind.",
       },
     ],
-    watchEyebrow: "04 — Apple Watch",
+    watchEyebrow: "Apple Watch",
     watchTitle: "On your wrist",
     watchBody:
       "Your phone stays in the bag. On the watch you start the round, count your strokes and mark where you hit from. After the last hole it shows you the summary.",
@@ -554,7 +552,7 @@ const en: Content = {
       "Apple Watch: stroke counter with minus, next and plus",
     ],
 
-    trackingEyebrow: "05 — GPS",
+    trackingEyebrow: "GPS",
     trackingTitle: "Your path round the course",
     trackingBody:
       "If you want, GolfTrack remembers where you walked during a round. After a few rounds it knows where the tee and green of each hole are, and shows you the distance to the pin even on courses without published lengths.",
@@ -566,7 +564,7 @@ const en: Content = {
     ],
     trackingShotAlt: "Shot map with the position of every shot on a hole",
 
-    statsEyebrow: "06 — Numbers",
+    statsEyebrow: "Numbers",
     statsTitle: "Handicap and statistics",
     statsBody:
       "Your index is always up to date on the home screen. Your profile shows which rounds currently count. The statistics show how often you hit the fairway, how many putts you need and how far you really get with each club.",
@@ -575,7 +573,7 @@ const en: Content = {
       "Chart of the score trend over recent rounds",
     ],
 
-    modesEyebrow: "07 — Formats",
+    modesEyebrow: "Formats",
     modesTitle: "14 game formats",
     modesLead:
       "You choose the format when you set up the round, the app does the scoring. Some names appear twice because they exist as stroke play, Stableford or match play.",
@@ -612,7 +610,7 @@ const en: Content = {
     ],
     modesFooter: "Plus nine achievements in Game Center.",
 
-    priceEyebrow: "08 — Cost",
+    priceEyebrow: "Cost",
     priceTitle: "What it costs",
     priceFree:
       "Scorecard, handicap, statistics, shot map, Apple Watch, minigolf, rules and theory test are free. You don't need an account for any of it.",
@@ -624,7 +622,7 @@ const en: Content = {
     priceNote: "Subscriptions can be cancelled any time in the App Store. The app shows the exact price in your currency before you buy.",
     priceShotAlt: "Audio lessons by category, with progress per lesson",
 
-    coursesEyebrow: "09 — Venues",
+    coursesEyebrow: "Venues",
     coursesTitle: "For golf clubs and minigolf venues",
     coursesBody:
       "List your venue once: holes, par, stroke index, lengths per tee colour, course and slope rating. Once approved, visitors find it in the app and play with the right data.",

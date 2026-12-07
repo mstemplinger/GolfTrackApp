@@ -41,7 +41,7 @@ export function LogoLockup() {
 
 export function Wordmark({ lang, className = "" }: { lang: Lang; className?: string }) {
   return (
-    <Link href={path("home", lang)} aria-label="GolfTrack" className={`tap gap-2.5 ${className}`}>
+    <Link href={path("home", lang)} aria-label="GolfTrack" className={`tap shrink-0 gap-2.5 ${className}`}>
       <LogoLockup />
     </Link>
   );
@@ -56,7 +56,7 @@ const NAV: { key: RouteKey; label: (l: Lang) => string; langs?: Lang[] }[] = [
 ];
 
 /**
- * Kopfleiste. Die Höhe bleibt über alle Breiten gleich; ab 48rem stehen die
+ * Kopfleiste. Die Höhe bleibt über alle Breiten gleich; ab 64rem stehen die
  * Verweise nebeneinander, darunter liegen sie hinter einem Menüknopf. Das
  * Menü ist ein `details`-Element und braucht deshalb kein Skript.
  */
@@ -82,7 +82,7 @@ export function Header({
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
         <Wordmark lang={lang} />
 
-        <nav aria-label={copy.nav.menu} className="hidden items-center gap-7 text-sm text-cream/75 md:flex">
+        <nav aria-label={copy.nav.menu} className="hidden items-center gap-7 whitespace-nowrap text-sm text-cream/75 lg:flex">
           {NAV.filter((item) => !item.langs || item.langs.includes(lang)).map((item) => (
             <Link
               key={item.key}
@@ -99,28 +99,29 @@ export function Header({
             <Link
               href={langHref}
               hrefLang={lang === "de" ? "en" : "de"}
-              className="tap hidden px-2 text-xs uppercase tracking-[0.16em] text-cream/60 transition-colors hover:text-brass md:inline-flex"
+              className="tap hidden px-2 text-xs uppercase tracking-[0.16em] text-cream/60 transition-colors hover:text-brass lg:inline-flex"
             >
               {copy.nav.langSwitch}
             </Link>
           ) : null}
 
-          <Link href={path("android", lang)} className="btn-brass min-h-11 !px-4 !py-2 text-sm">
-            <span className="sm:hidden">APK</span>
-            <span className="hidden sm:inline">{copy.nav.androidDownload}</span>
+          <Link href={path("android", lang)} className="btn-brass min-h-11 whitespace-nowrap !px-4 !py-2 text-sm">
+            <span className="xl:hidden">APK</span>
+            <span className="hidden xl:inline">{copy.nav.androidDownload}</span>
           </Link>
 
           <a
             href={APP_STORE_URL}
-            className="btn-brass min-h-11 !px-4 !py-2 text-sm"
+            className="btn-brass min-h-11 whitespace-nowrap !px-4 !py-2 text-sm"
             target="_blank"
             rel="noreferrer"
           >
             <span className="sm:hidden">App</span>
-            <span className="hidden sm:inline">{copy.nav.appStore}</span>
+            <span className="hidden sm:inline xl:hidden">App Store</span>
+            <span className="hidden xl:inline">{copy.nav.appStore}</span>
           </a>
 
-          <details className="relative md:hidden">
+          <details className="relative lg:hidden">
             <summary
               className="tap cursor-pointer list-none px-2 text-cream/75 transition-colors hover:text-brass"
               aria-label={copy.nav.menu}

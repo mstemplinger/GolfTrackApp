@@ -36,11 +36,9 @@ export interface ScorecardLabels {
 }
 
 export function Scorecard({
-  caption,
   labels,
   className = "",
 }: {
-  caption: string;
   labels: ScorecardLabels;
   className?: string;
 }) {
@@ -100,10 +98,6 @@ export function Scorecard({
           </tr>
         </tbody>
       </table>
-
-      <figcaption className="mt-4 border-t border-ink/15 pt-3 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-ink/65">
-        {caption}
-      </figcaption>
     </figure>
   );
 }

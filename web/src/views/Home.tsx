@@ -70,7 +70,6 @@ export function Home({ lang }: { lang: Lang }) {
                 />
               </div>
               <Scorecard
-                caption={home.scorecardCaption}
                 labels={home.scorecardLabels}
                 className="relative z-10 -mt-14 w-full rotate-[1.6deg] sm:-mt-20 lg:absolute lg:bottom-[-1.5rem] lg:left-0 lg:mt-0 lg:w-[21rem]"
               />
@@ -109,10 +108,9 @@ export function Home({ lang }: { lang: Lang }) {
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
             <SectionHeading index={home.featuresEyebrow} title={home.featuresTitle} />
             <ul className="mt-12 grid gap-px overflow-hidden rounded-sm border rule bg-brass/15 sm:grid-cols-2 lg:grid-cols-3">
-              {home.features.map((feature, index) => (
+              {home.features.map((feature) => (
                 <li key={feature.title} className="bg-black/25 p-7 transition-colors hover:bg-white/[0.04]">
-                  <span className="marginal">{String(index + 1).padStart(2, "0")}</span>
-                  <h3 className="mt-3 font-display text-xl tracking-tight">{feature.title}</h3>
+                  <h3 className="font-display text-xl tracking-tight">{feature.title}</h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-cream/65"><Sentences text={feature.body} /></p>
                 </li>
               ))}
@@ -200,9 +198,6 @@ export function Home({ lang }: { lang: Lang }) {
                   <ul className="mt-4 space-y-3">
                     {group.items.map(([name, sub], index) => (
                       <li key={`${name}-${index}`} className="flex items-baseline gap-3">
-                        <span className="font-mono text-[0.7rem] text-brass">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
                         <span className="font-display text-lg leading-tight tracking-tight">{name}</span>
                         {sub ? <span className="font-mono text-[0.7rem] text-cream/55">{sub}</span> : null}
                       </li>

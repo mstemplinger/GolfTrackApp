@@ -876,3 +876,143 @@
   text-shadow: 0 2px 0 #2e1a0a, 0 -1px 0 #8a6a3a;
   overflow-wrap: anywhere;
 }
+
+/*
+  Menü der Kopfleiste (Chrome.tsx, unter 64rem). `details` zeigt den Inhalt
+  erst beim Öffnen an, deshalb laufen alle Animationen bei jedem Aufklappen
+  neu – ohne Skript. Ablauf (≈1,5 s):
+    0,00 s  Symbol: Striche drehen weg, Fahne steckt ein
+    0,00 s  Tafel klappt von oben auf wie eine Fahne im Wind
+    0,08 s  Einträge rollen nacheinander von rechts herein
+    0,30 s  Ball rollt unten über das Grün, fällt bei 1,15 s ins Loch
+    1,15 s  Fahne hüpft kurz, Tuch weht weiter
+*/
+.nav-menu summary::-webkit-details-marker {
+  display: none;
+}
+/*
+  Neuere Browser blenden den Inhalt eines geschlossenen `details` per
+  `content-visibility: hidden` aus und rechnen dessen Stile dann nicht neu –
+  die Animationen liefen so nur beim ersten Öffnen. Mit `display: none`
+  beginnen sie bei jedem Aufklappen von vorn.
+*/
+.nav-menu::details-content {
+  content-visibility: visible;
+}
+.nav-menu:not([open]) .nav-menu-panel {
+  display: none;
+}
+.nav-menu-burger,
+.nav-menu-flag {
+  transition:
+    opacity 0.28s ease,
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.nav-menu-flag {
+  opacity: 0;
+  transform: rotate(28deg) scale(0.5);
+  transform-origin: 9px 20px;
+}
+.nav-menu[open] .nav-menu-burger {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+.nav-menu[open] .nav-menu-flag {
+  opacity: 1;
+  transform: none;
+}
+.nav-menu-flag,
+.nav-menu-panel svg,
+.nav-menu-panel svg * {
+  transform-box: fill-box;
+}
+.nav-menu-cloth {
+  transform-origin: 0% 50%;
+  animation: putt-wave 1.4s ease-in-out infinite alternate;
+}
+
+.nav-menu[open] .nav-menu-panel {
+  transform-origin: 100% 0%;
+  animation: nav-menu-unfurl 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nav-menu-unfurl {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0 round 2px);
+    transform: translateY(-8px) skewY(-3deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(1px) skewY(0.8deg);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 2px);
+    transform: none;
+  }
+}
+
+.nav-menu[open] .nav-menu-item {
+  animation: nav-menu-item 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(80ms + var(--i, 0) * 50ms);
+}
+@keyframes nav-menu-item {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nav-menu-dot {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+}
+.nav-menu-item a:hover .nav-menu-dot {
+  transform: scale(1.6);
+  background-color: var(--color-brass);
+}
+
+.nav-menu-ball {
+  transform-origin: center;
+}
+.nav-menu[open] .nav-menu-ball {
+  animation: nav-menu-ball 1.3s 0.3s both;
+}
+@keyframes nav-menu-ball {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.65, 0.4, 1);
+  }
+  82% {
+    transform: translate(166px, 0) rotate(720deg) scale(1);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translate(170px, 4px) rotate(760deg) scale(0.4);
+    opacity: 0;
+  }
+}
+.nav-menu[open] .nav-menu-pin {
+  transform-origin: 50% 100%;
+  animation: nav-menu-pin 0.6s 1.35s both;
+}
+@keyframes nav-menu-pin {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-5px); }
+  60% { transform: translateY(0); }
+  80% { transform: translateY(-1.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu *,
+  .nav-menu[open] * {
+    animation: none !important;
+  }
+  .nav-menu-ball {
+    opacity: 0;
+  }
+}

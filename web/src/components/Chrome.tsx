@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { APP_STORE_URL, alternatePath, path, type Lang, type RouteKey } from "@/i18n/routes";
 import { t } from "@/i18n/content";
+import { outfit } from "@/lib/fonts";
 
 /**
  * Logo: das Zeichen der App plus der Schriftzug „GolfTrack“ (Outfit SemiBold,
@@ -121,44 +122,71 @@ export function Header({
             <span className="hidden xl:inline">{copy.nav.appStore}</span>
           </a>
 
-          <details className="relative lg:hidden">
+          {/*
+            Menü: klappt wie eine Fahne auf, die Einträge rollen nacheinander
+            herein, unten rollt ein Ball ins Loch. Das Symbol wird beim Öffnen
+            zur Fahne. Reine CSS-Animation (`.nav-menu` in globals.css).
+          */}
+          <details className="nav-menu relative lg:hidden">
             <summary
               className="tap cursor-pointer list-none px-2 text-cream/75 transition-colors hover:text-brass"
               aria-label={copy.nav.menu}
             >
-              <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
-                <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
-              </svg>
+              <span className="relative block h-6 w-6">
+                <svg viewBox="0 0 24 24" aria-hidden className="nav-menu-burger absolute inset-0" fill="none" stroke="currentColor" strokeWidth="1.7">
+                  <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+                </svg>
+                <svg viewBox="0 0 24 24" aria-hidden className="nav-menu-flag absolute inset-0 text-brass" fill="none">
+                  <ellipse cx="9" cy="20.5" rx="5" ry="1.4" fill="currentColor" opacity="0.35" />
+                  <path d="M9 20.5V3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                  <path className="nav-menu-cloth" d="M9.8 3.8l9 3.6-9 3.6z" fill="currentColor" />
+                </svg>
+              </span>
             </summary>
-            <div className="absolute right-0 top-[calc(100%+0.7rem)] z-50 w-56 rounded-sm border rule bg-[#0a1d12]/97 p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md">
-              <ul className="divide-y rule">
-                {NAV.filter((item) => !item.langs || item.langs.includes(lang)).map((item) => (
-                  <li key={item.key}>
+            <div
+              className={`nav-menu-panel ${outfit.className} absolute right-0 top-[calc(100%+0.7rem)] z-50 w-60 overflow-hidden rounded-sm border rule bg-[#0a1d12]/97 p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md`}
+            >
+              <ul className="divide-y divide-brass/15">
+                {[
+                  ...NAV.filter((item) => !item.langs || item.langs.includes(lang)).map((item) => ({
+                    key: item.key as string,
+                    href: path(item.key, lang),
+                    label: item.label(lang),
+                    active: current === item.key,
+                    hrefLang: undefined as Lang | undefined,
+                  })),
+                  { key: "api", href: path("api", lang), label: copy.nav.api, active: current === "api", hrefLang: undefined },
+                  ...(langSwitch
+                    ? [{ key: "lang", href: langHref, label: copy.nav.langSwitch, active: false, hrefLang: (lang === "de" ? "en" : "de") as Lang }]
+                    : []),
+                ].map((entry, index) => (
+                  <li key={entry.key} className="nav-menu-item" style={{ ["--i" as string]: index }}>
                     <Link
-                      href={path(item.key, lang)}
-                      className={`tap w-full px-3 text-sm ${current === item.key ? "text-brass" : "text-cream/80"}`}
+                      href={entry.href}
+                      hrefLang={entry.hrefLang}
+                      className={`tap w-full gap-2.5 px-3 text-[0.98rem] tracking-[-0.01em] transition-colors hover:text-brass ${
+                        entry.active ? "text-brass" : "text-cream/85"
+                      }`}
                     >
-                      {item.label(lang)}
+                      <span aria-hidden className={`nav-menu-dot h-1.5 w-1.5 shrink-0 rounded-full ${entry.active ? "bg-brass" : "bg-cream/25"}`} />
+                      {entry.label}
                     </Link>
                   </li>
                 ))}
-                <li>
-                  <Link href={path("api", lang)} className="tap w-full px-3 text-sm text-cream/80">
-                    {copy.nav.api}
-                  </Link>
-                </li>
-                {langSwitch ? (
-                  <li>
-                    <Link
-                      href={langHref}
-                      hrefLang={lang === "de" ? "en" : "de"}
-                      className="tap w-full px-3 text-xs uppercase tracking-[0.16em] text-cream/60"
-                    >
-                      {copy.nav.langSwitch}
-                    </Link>
-                  </li>
-                ) : null}
               </ul>
+              <svg viewBox="0 0 220 30" aria-hidden className="mt-1 block h-[30px] w-full">
+                <path d="M6 24.5H214" stroke="currentColor" className="text-brass/25" strokeWidth="1" />
+                <ellipse cx="186" cy="24.5" rx="7" ry="2.2" fill="#020805" />
+                <g className="nav-menu-pin">
+                  <path d="M186 24V4" stroke="#efe6cf" strokeOpacity="0.8" strokeWidth="1.2" strokeLinecap="round" />
+                  <path className="nav-menu-cloth" d="M186.6 4.2l13 4.6-13 4.6z" fill="var(--color-brass)" />
+                </g>
+                <g className="nav-menu-ball">
+                  <circle cx="16" cy="20.6" r="3.9" fill="#f6f1e3" />
+                  <circle cx="15" cy="19.6" r="0.55" fill="#0a1d12" opacity="0.25" />
+                  <circle cx="17.2" cy="21.2" r="0.55" fill="#0a1d12" opacity="0.25" />
+                </g>
+              </svg>
             </div>
           </details>
         </div>

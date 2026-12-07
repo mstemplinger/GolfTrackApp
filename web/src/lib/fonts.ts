@@ -1,4 +1,4 @@
-import { Alegreya_Sans, DM_Mono, Instrument_Sans, Manrope, Rye, Tilt_Neon } from "next/font/google";
+import { Alegreya_Sans, DM_Mono, Instrument_Sans, Manrope, Outfit, Rye, Tilt_Neon } from "next/font/google";
 
 /**
  * Display: Manrope, geometrischer Grotesk mit kräftigem Fettschnitt.
@@ -58,6 +58,19 @@ export const alegreyaSans = Alegreya_Sans({
   subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "700", "800"],
   variable: "--font-alegreya-sans",
+  display: "swap",
+  preload: false,
+});
+
+/**
+ * Schrift der Wortmarke (Outfit SemiBold, siehe marketing/logo). Auf der
+ * Website steckt sie sonst nur als SVG im Logo; das aufgeklappte Menü der
+ * Kopfleiste (Chrome.tsx) setzt seine Einträge in derselben Schrift.
+ * Ohne Vorabladen: Das Menü gibt es nur unter 64rem und erst nach dem Antippen.
+ */
+export const outfit = Outfit({
+  subsets: ["latin", "latin-ext"],
+  weight: "600",
   display: "swap",
   preload: false,
 });

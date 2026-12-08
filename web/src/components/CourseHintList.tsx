@@ -11,7 +11,16 @@ import { hintMapCopy } from "@/i18n/hintMap";
  * bekommen eine Route in die Karten-App, darunter lassen sich alle auf einer
  * Karte zeigen.
  */
-export function CourseHintList({ hints, lang }: { hints: CourseHint[]; lang?: string }) {
+export function CourseHintList({
+  hints,
+  lang,
+  showMap = true,
+}: {
+  hints: CourseHint[];
+  lang?: string;
+  /** Aus, wenn die Seite die Hinweise schon auf der Bahnkarte zeigt. */
+  showMap?: boolean;
+}) {
   if (!hints.length) return null;
   const copy = hintMapCopy(lang);
 
@@ -39,9 +48,11 @@ export function CourseHintList({ hints, lang }: { hints: CourseHint[]; lang?: st
           );
         })}
       </ul>
-      <div className="text-center text-brass">
-        <HintMap hints={hints} lang={lang} frameClassName="text-left text-cream" />
-      </div>
+      {showMap ? (
+        <div className="text-center text-brass">
+          <HintMap hints={hints} lang={lang} frameClassName="text-left text-cream" />
+        </div>
+      ) : null}
     </div>
   );
 }

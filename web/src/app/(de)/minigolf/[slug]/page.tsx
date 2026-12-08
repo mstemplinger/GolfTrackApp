@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Footer, Header } from "@/components/Chrome";
 import { CourseHintList } from "@/components/CourseHintList";
+import { CourseHolesMap } from "@/components/CourseHolesMap";
 import { JsonLd, courseDescription, courseSchema } from "@/components/JsonLd";
 import { OG_IMAGE } from "@/components/Shell";
 import { ReportCourseButton } from "@/components/ReportCourseButton";
 import { getCourse } from "@/lib/courses";
+import { hasMapPoints, mapHoles } from "@/lib/holeMap";
 import { t } from "@/i18n/content";
 import { PLAY_URL, SITE_URL } from "@/i18n/routes";
 
@@ -53,6 +55,8 @@ export default async function MinigolfLandingPage({ params }: PageProps<"/minigo
   if (!course || course.status !== "approved") notFound();
 
 
+  const mapped = mapHoles(course.holeData, course.holes);
+
   return (
     <>
       <JsonLd data={courseSchema(course)} />
@@ -91,7 +95,10 @@ export default async function MinigolfLandingPage({ params }: PageProps<"/minigo
           {course.welcome || "Schön, dass du da bist! Ab jetzt zählen wir für dich mit – Bahn für Bahn."}
         </p>
 
-        <CourseHintList hints={course.facilityHints} />
+        {/* Gibt es eine Bahnkarte, stehen die Hinweise dort mit drauf. */}
+        <CourseHintList hints={course.facilityHints} showMap={!hasMapPoints(mapped)} />
+
+        <CourseHolesMap holes={mapped} hints={course.facilityHints} isGolf={false} />
 
         {course.facilityNotes ? (
           <p className="mx-auto mt-10 max-w-lg rounded-sm border rule bg-moss/30 p-5 text-sm leading-relaxed text-cream/65">

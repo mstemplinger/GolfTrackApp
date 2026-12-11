@@ -7,9 +7,25 @@ import { AushangPicker } from "@/components/AushangPicker";
 import { DirectoryList, type DirectoryEntry } from "@/components/DirectoryList";
 import { ratingsFromHandicapReport } from "@/lib/courseReports";
 
+/** Schreibweisen aus dem handicap.report-Import vereinheitlichen. */
+const REGION_ALIASES: Record<string, string> = {
+  "Baden-Wuerttemberg": "Baden-Württemberg",
+  Thueringen: "Thüringen",
+  "OÖ": "Oberösterreich",
+};
+
+/** „Köln, Nordrhein-Westfalen“ → „Nordrhein-Westfalen“. Ohne Komma keine Region. */
+function regionOf(location: string | null | undefined): string | null {
+  if (!location || !location.includes(",")) return null;
+  const last = location.split(",").pop()!.trim();
+  return REGION_ALIASES[last] ?? last;
+}
+
 export async function Directory({ lang }: { lang: Lang }) {
   const copy = t(lang).directory;
-  const courses = await listCourses({ status: "approved", limit: 1000 });
+  const courses = (await listCourses({ status: "approved", limit: 5000 })).sort((a, b) =>
+    a.name.localeCompare(b.name, lang),
+  );
   // Nur was die Liste anzeigt – die Suche läuft im Browser.
   const entries: DirectoryEntry[] = courses.map((course) => ({
     id: course.id,
@@ -17,6 +33,9 @@ export async function Directory({ lang }: { lang: Lang }) {
     kind: course.kind,
     name: course.name,
     location: course.location ?? null,
+    region: regionOf(course.location),
+    lat: course.latitude ?? course.firstTeeLat ?? null,
+    lon: course.longitude ?? course.firstTeeLon ?? null,
     holes: course.holes,
     parTotal: course.holeData.reduce((sum, hole) => sum + (hole.par ?? 0), 0),
     courseRating: course.courseRating ?? null,

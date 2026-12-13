@@ -5,6 +5,7 @@ import type { OperatorLang } from "@/i18n/operator";
 import { operatorToolsCopy } from "@/i18n/operatorTools";
 import { COURSE_THEMES, SCORECARD_LOOKS, type CourseTheme, type ScorecardLook } from "@/lib/courseThemes";
 import { saveCourseTheme } from "../actions";
+import { UnsavedBar } from "../../../UnsavedBar";
 
 /**
  * Theme-Wahl mit Vorschau. Die Vorschau zeichnet eine verkleinerte Zählkarte
@@ -41,7 +42,7 @@ export function LookForm({
 
   return (
     <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <form onSubmit={save}>
+      <form id="look-form" onSubmit={save}>
         <fieldset className="space-y-3">
           <legend className="sr-only">{t.choose}</legend>
           {COURSE_THEMES.map((id) => {
@@ -98,6 +99,17 @@ export function LookForm({
             </p>
           ) : null}
         </div>
+        {/* Anderes Theme gewählt, aber noch nicht gespeichert. */}
+        <UnsavedBar
+          show={chosen !== active}
+          saving={state === "saving"}
+          formId="look-form"
+          onUndo={() => {
+            setChosen(active);
+            setState("idle");
+          }}
+          text={operatorToolsCopy(lang).unsaved}
+        />
       </form>
 
       <figure className="flex flex-col items-center gap-3">

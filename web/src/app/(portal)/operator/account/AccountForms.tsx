@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { MIN_OPERATOR_PASSWORD, operatorCopy, type AccountCopy, type OperatorLang } from "@/i18n/operator";
+import { operatorToolsCopy } from "@/i18n/operatorTools";
 import { changePassword, requestCourseName, updateProfile, withdrawCourseName, type AccountState } from "../actions";
+import { UnsavedBar } from "../UnsavedBar";
 
 const field =
   "w-full rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-brass/60 focus:outline-none";
@@ -37,9 +39,11 @@ export function ProfileForm({ lang, name, email }: { lang: OperatorLang; name: s
     if (state.status === "ok") router.refresh();
   }, [state, router]);
   const emailChanged = currentEmail.trim().toLowerCase() !== email;
+  // Nach dem Speichern holt die Seite Name und E-Mail neu – dann ist nichts mehr offen.
+  const dirty = currentName.trim() !== name || emailChanged;
 
   return (
-    <form action={action} className="space-y-4">
+    <form id="profile-form" action={action} className="space-y-4">
       <label className="block">
         <span className="mb-1.5 block text-sm text-cream/70">{t.name}</span>
         <input
@@ -78,6 +82,16 @@ export function ProfileForm({ lang, name, email }: { lang: OperatorLang; name: s
         </button>
         <Message state={state} t={t} />
       </div>
+      <UnsavedBar
+        show={dirty}
+        saving={pending}
+        formId="profile-form"
+        onUndo={() => {
+          setCurrentName(name);
+          setCurrentEmail(email);
+        }}
+        text={operatorToolsCopy(lang).unsaved}
+      />
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { Alegreya_Sans, DM_Mono, Instrument_Sans, Manrope, Outfit, Rye, Tilt_Neon } from "next/font/google";
+import { Alegreya_Sans, DM_Mono, Manrope, Outfit, Rye, Tilt_Neon } from "next/font/google";
 
 /**
  * Display: Manrope, geometrischer Grotesk mit kräftigem Fettschnitt.
@@ -8,16 +8,14 @@ import { Alegreya_Sans, DM_Mono, Instrument_Sans, Manrope, Outfit, Rye, Tilt_Neo
  * Logo, dessen Wortmarke ebenfalls ein geometrischer Grotesk ist. Große
  * Überschriften laufen deshalb jetzt in derselben Formensprache wie das
  * Zeichen darüber.
+ *
+ * Seit 13.12.2026 auch die Grundschrift (vorher Instrument Sans): eine
+ * Familie in zwei Stärken statt einer Paarung, Regel aus
+ * ~/Websiten/KI-SPUREN-VERMEIDEN.md, Abschnitt 6.
  */
 export const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-manrope",
-  display: "swap",
-});
-
-export const instrument = Instrument_Sans({
-  subsets: ["latin"],
-  variable: "--font-instrument",
   display: "swap",
 });
 
@@ -75,4 +73,4 @@ export const outfit = Outfit({
   preload: false,
 });
 
-export const fontVariables = `${manrope.variable} ${instrument.variable} ${dmMono.variable} ${tiltNeon.variable} ${rye.variable} ${alegreyaSans.variable}`;
+export const fontVariables = `${manrope.variable} ${dmMono.variable} ${tiltNeon.variable} ${rye.variable} ${alegreyaSans.variable}`;

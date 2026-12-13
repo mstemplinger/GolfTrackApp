@@ -51,7 +51,7 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
       <main lang={lang} className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8 sm:py-20">
         <PlayLangPicker lang={lang} label={copy.langLabel} />
         <p className="marginal mt-8">{copy.startMarginal}</p>
-        <h1 className="mt-4 font-display text-[clamp(2rem,5.5vw,3.2rem)] leading-[1.05] tracking-[-0.02em]">
+        <h1 className="mt-4 h-page font-display tracking-[-0.02em]">
           {copy.startTitle}
         </h1>
         <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-cream/75">{copy.startIntro}</p>

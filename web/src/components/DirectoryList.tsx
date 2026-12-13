@@ -174,7 +174,7 @@ export function DirectoryList({ entries, copy }: { entries: DirectoryEntry[]; co
   return (
     <>
       {/* Klebt unter der Kopfzeile – bei 900 Plätzen ist die Suche sonst nach drei Wischern weg. */}
-      <div className="sticky top-16 z-30 -mx-5 border-b rule bg-[#0a1d12]/95 px-5 py-2.5 sm:py-3 backdrop-blur sm:-mx-8 sm:px-8">
+      <div className="sticky top-16 z-30 -mx-5 border-b rule bg-[#0a1d12] px-5 py-2.5 sm:py-3 sm:-mx-8 sm:px-8">
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
           <input
             type="search"
@@ -193,7 +193,7 @@ export function DirectoryList({ entries, copy }: { entries: DirectoryEntry[]; co
                   type="button"
                   onClick={() => setKind(value)}
                   aria-pressed={kind === value}
-                  className="tap min-h-9 shrink-0 whitespace-nowrap rounded-full border rule px-3.5 font-mono text-xs text-cream/75 aria-pressed:border-brass aria-pressed:bg-brass aria-pressed:text-[#1c1400]"
+                  className="tap min-h-9 shrink-0 whitespace-nowrap rounded-full border rule px-3.5 tabular-nums text-xs text-cream/75 aria-pressed:border-brass aria-pressed:bg-brass aria-pressed:text-[#1c1400]"
                 >
                   {value === "all" ? copy.all : value === "golf" ? copy.kindGolf : copy.kindMinigolf}
                   <span className="ml-1.5 opacity-60">{kindCounts[value]}</span>
@@ -204,7 +204,7 @@ export function DirectoryList({ entries, copy }: { entries: DirectoryEntry[]; co
               value={region}
               onChange={(event) => setRegion(event.target.value)}
               aria-label={copy.allRegions}
-              className="min-h-9 shrink-0 rounded-full border rule bg-[#0a1d12] px-3 font-mono text-xs text-cream/80 focus:border-brass focus:outline-none"
+              className="min-h-9 shrink-0 rounded-full border rule bg-[#0a1d12] px-3 tabular-nums text-xs text-cream/80 focus:border-brass focus:outline-none"
             >
               <option value="">{copy.allRegions}</option>
               {regions.map(([name, count]) => (
@@ -218,13 +218,13 @@ export function DirectoryList({ entries, copy }: { entries: DirectoryEntry[]; co
               type="button"
               onClick={toggleNearMe}
               aria-pressed={locate === "on"}
-              className="tap min-h-9 shrink-0 whitespace-nowrap rounded-full border rule px-3.5 font-mono text-xs text-cream/75 aria-pressed:border-brass aria-pressed:bg-brass aria-pressed:text-[#1c1400]"
+              className="tap min-h-9 shrink-0 whitespace-nowrap rounded-full border rule px-3.5 tabular-nums text-xs text-cream/75 aria-pressed:border-brass aria-pressed:bg-brass aria-pressed:text-[#1c1400]"
             >
               ◎ {locate === "busy" ? copy.nearMeBusy : copy.nearMe}
             </button>
           </div>
         </div>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-4 font-mono text-xs text-cream/55" aria-live="polite">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-4 tabular-nums text-xs text-cream/55" aria-live="polite">
           <span>
             {matches.length} {copy.results}
           </span>
@@ -278,14 +278,14 @@ function CourseRow({ course, km, copy }: { course: DirectoryEntry; km: number | 
           <h3 className="font-display text-lg leading-snug tracking-tight">
             {course.name}
             {course.kind === "minigolf" ? (
-              <span className="ml-2 align-middle font-mono text-[0.65rem] uppercase tracking-wider text-brass">
+              <span className="ml-2 align-middle tabular-nums text-[0.75rem] uppercase tracking-wider text-brass">
                 {copy.kindMinigolf}
               </span>
             ) : null}
           </h3>
           {course.location ? <p className="text-sm text-cream/65">{course.location}</p> : null}
         </Link>
-        <dl className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-cream/60">
+        <dl className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 tabular-nums text-xs text-cream/60">
           {km != null ? <span className="text-brass">{km < 10 ? km.toFixed(1) : Math.round(km)} km</span> : null}
           <span>
             {course.holes} {course.kind === "golf" ? copy.holes : copy.lanes}

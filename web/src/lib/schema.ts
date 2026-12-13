@@ -24,6 +24,12 @@ export const holeTeeSchema = z.object({
 });
 export type HoleTee = z.infer<typeof holeTeeSchema>;
 
+/** Ein Knickpunkt der Spiellinie einer Bahn. */
+export const holePathPointSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+
 /**
  * Ein Loch bzw. eine Bahn. Bei Minigolf sind par/hcp/length meist leer.
  * `length`/`teeLat`/`teeLon` beschreiben den Standardabschlag – ältere
@@ -39,6 +45,11 @@ export const holeSchema = z.object({
   flagLat: z.number().min(-90).max(90).nullable().default(null),
   flagLon: z.number().min(-180).max(180).nullable().default(null),
   tees: z.array(holeTeeSchema).max(8).default([]),
+  /**
+   * Knickpunkte der Spiellinie zwischen Abschlag und Grün, in Spielrichtung –
+   * für Bahnen, die um die Kurve gehen (Dogleg). Leer = gerade Linie.
+   */
+  path: z.array(holePathPointSchema).max(8).default([]),
 });
 
 export type Hole = z.infer<typeof holeSchema>;

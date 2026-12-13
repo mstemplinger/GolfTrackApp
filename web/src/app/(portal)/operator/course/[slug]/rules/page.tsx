@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PLAY_URL } from "@/i18n/routes";
 import { operatorToolsCopy } from "@/i18n/operatorTools";
 import { operatorLang, operatorT } from "@/lib/operatorLang";
-import { rewardCode } from "@/lib/rewardCode";
 import { CourseHeader } from "../../../CourseHeader";
 import { courseForOperator } from "../access";
 import { RulesForm } from "./RulesForm";
@@ -47,9 +47,15 @@ export default async function OperatorRulesPage({ params }: PageProps<"/operator
         </section>
 
         <aside className="rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+          {/* Jede Runde hat ihren eigenen Code – nachsehen im Reiter „Codes“ (live). */}
           <h2 className="text-sm font-medium text-cream/80">{copy.todayCode}</h2>
-          <p className="mt-3 font-mono text-5xl font-bold tracking-[0.25em] text-brass">{rewardCode(course.slug)}</p>
           <p className="mt-3 text-xs leading-relaxed text-cream/50">{copy.todayCodeHint}</p>
+          <Link
+            href={`/course/${course.slug}/live`}
+            className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-brass/50 px-4 text-sm text-brass transition-colors hover:bg-brass/10"
+          >
+            {tools.tabs.live} →
+          </Link>
           <a
             href={`${PLAY_URL}/p/${course.slug}`}
             target="_blank"

@@ -180,6 +180,7 @@ function emptyHole(number: number): Hole {
     flagLat: null,
     flagLon: null,
     tees: [],
+    path: [],
   };
 }
 

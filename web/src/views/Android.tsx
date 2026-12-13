@@ -29,7 +29,7 @@ export function Android({ lang }: { lang: Lang }) {
   return (
     <>
       <Header lang={lang} current="android" />
-      <PageHeader index="Android" title={copy.title} lead={copy.lead} />
+      <PageHeader title={copy.title} lead={copy.lead} />
 
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
         <div className="grid gap-12 lg:grid-cols-[1fr_22rem] lg:gap-16">
@@ -86,7 +86,7 @@ export function Android({ lang }: { lang: Lang }) {
                     {date ? <Row label={copy.dateLabel} value={date} /> : null}
                   </dl>
                   <p className="mt-4 text-xs text-cream/50">{copy.requirement}</p>
-                  <p className="mt-4 break-all font-mono text-[0.65rem] leading-relaxed text-cream/40">
+                  <p className="mt-4 break-all font-mono text-[0.75rem] leading-relaxed text-cream/40">
                     {copy.checksumLabel}: {rel.sha256}
                   </p>
                 </>

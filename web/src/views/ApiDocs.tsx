@@ -77,7 +77,7 @@ export function ApiDocs({ lang }: { lang: Lang }) {
   return (
     <>
       <Header lang={lang} current="api" />
-      <PageHeader index="13 — API" title={copy.title} lead={copy.lead} />
+      <PageHeader title={copy.title} lead={copy.lead} />
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
         <section className="max-w-4xl">
           <h2 className="marginal">{copy.endpointsTitle}</h2>

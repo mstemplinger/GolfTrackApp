@@ -22,9 +22,9 @@ import { PrintRequestForm } from "@/views/PrintRequestForm";
  */
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "GolfTrack auf Ihrem Golfplatz · Werbesäulen und Bauzaunplane",
+  title: "GolfTrack auf deinem Golfplatz · Werbesäulen und Bauzaunplane",
   description:
-    "Werbesäulen fürs Clubhaus, eine Plane für den ersten Abschlag und Minigolf-Säulen im Schwarzlicht- oder Abenteuer-Look: Ihre Gäste scannen den Code und haben die Zählkarte auf dem Handy. Unverbindlich anfragen.",
+    "Werbesäulen fürs Clubhaus, eine Plane für den ersten Abschlag und Minigolf-Säulen im Schwarzlicht- oder Abenteuer-Look: Deine Gäste scannen den Code und haben die Zählkarte auf dem Handy. Unverbindlich anfragen.",
   alternates: { canonical: "/werbung/golfplatz" },
 };
 
@@ -36,7 +36,7 @@ const COLUMNS = [
 
 const STEPS = [
   { index: "01", title: "Anfragen", text: "Formular unten ausfüllen: welche Werbemittel, wohin, wie viele." },
-  { index: "02", title: "Vorschlag", text: "Wir melden uns mit Motiv, Lieferzeit und Konditionen – auf Wunsch mit Ihrem Platznamen." },
+  { index: "02", title: "Vorschlag", text: "Wir melden uns mit Motiv, Lieferzeit und Konditionen – auf Wunsch mit deinem Platznamen." },
   { index: "03", title: "Aufstellen", text: "Säulen stehen ohne Sockel, die Plane kommt mit Ösen an den Zaun. Fertig." },
 ];
 
@@ -50,9 +50,9 @@ export default async function Page() {
     <>
       <Header lang="de" current="advertise" />
       <PageHeader
-        index="14 — Werbung · Golfplätze"
-        title="GolfTrack auf Ihrem Platz"
-        lead="Werbesäulen fürs Clubhaus und eine Plane für den ersten Abschlag. Ihre Spieler scannen den Code und haben die Scorekarte auf dem Handy – Schläge, Putts, Entfernung zur Fahne."
+        index="Werbung · Golfplätze"
+        title="GolfTrack auf deinem Platz"
+        lead="Werbesäulen fürs Clubhaus und eine Plane für den ersten Abschlag. Deine Spieler scannen den Code und haben die Scorekarte auf dem Handy – Schläge, Putts, Entfernung zur Fahne."
       />
 
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
@@ -72,7 +72,7 @@ export default async function Page() {
           <p className="mt-4 mb-6 max-w-2xl leading-relaxed text-cream/75">
             Jedes Werbemittel gibt es als 3D-Modell in Originalgröße. Am iPhone oder Android-Handy
             antippen, Kamera auf den Boden richten – und die Säule steht im Clubhaus, die Plane am
-            Zaun. So sehen Sie vor der Anfrage, wie groß es wirklich wird und wo es Platz hat.
+            Zaun. So siehst du vor der Anfrage, wie groß es wirklich wird und wo es Platz hat.
           </p>
           <ArModels models={AR_MODELS} siteUrl={SITE_URL} pageUrl={pageUrl} qrSvg={qrSvg} />
         </section>
@@ -128,7 +128,7 @@ export default async function Page() {
 
         <section className="mt-20 border-t rule pt-14" aria-labelledby="looks">
           <h2 id="looks" className="marginal">
-            Für Minigolfanlagen: im Look Ihrer Anlage
+            Für Minigolfanlagen: im Look deiner Anlage
           </h2>
           <figure className="mt-5 overflow-hidden rounded-[4px] bg-[#0E2718]">
             <Image
@@ -142,8 +142,8 @@ export default async function Page() {
           </figure>
           <p className="mt-8 max-w-2xl leading-relaxed text-cream/75">
             Die Zählkarte gibt es in drei Looks – Klassisch, Schwarzlicht und Abenteuer. Die
-            Minigolf-Säule passt sich an: gleiche Farben, gleiche Schrift wie auf dem Handy Ihrer
-            Gäste. Der QR-Code führt direkt in die Zählkarte Ihrer Anlage, ohne Installation, auf
+            Minigolf-Säule passt sich an: gleiche Farben, gleiche Schrift wie auf dem Handy deiner
+            Gäste. Der QR-Code führt direkt in die Zählkarte deiner Anlage, ohne Installation, auf
             iPhone und Android. 60 × 180 cm, vorne und hinten bedruckt.
           </p>
 
@@ -289,7 +289,7 @@ export default async function Page() {
                 </a>
               ) : null}
               <p className="mt-6 text-xs leading-relaxed text-cream/55">
-                Sie möchten stattdessen in der App werben, bei den Spielern der Plätze ringsum?
+                Du möchtest stattdessen in der App werben, bei den Spielern der Plätze ringsum?
               </p>
               <Link href="/werbung" className="btn-ghost mt-3 w-full">
                 Werbeplatz in der App

@@ -43,11 +43,11 @@ export async function Download({ note }: { note: string }) {
       <Header lang="de" />
       <main className="mx-auto max-w-xl px-5 py-16 text-center sm:px-8 sm:py-20">
         <p className="marginal">Download</p>
-        <h1 className="mt-4 font-display text-[clamp(2rem,5.5vw,3rem)] leading-[1.05] tracking-[-0.02em]">
+        <h1 className="mt-4 h-page font-display tracking-[-0.02em]">
           GolfTrack laden
         </h1>
         <p className="mx-auto mt-4 max-w-md text-cream/65">
-          Kostenlos. Wähle dein Gerät.
+          Kostenlos. Wähl dein Gerät.
         </p>
 
         <div className="mt-10 grid gap-4 text-left">

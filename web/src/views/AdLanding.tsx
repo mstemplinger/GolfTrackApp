@@ -21,17 +21,17 @@ const TEXT = {
     visit: "Zur Website",
     noLink: "Diese Anzeige verweist auf keine Website.",
     ended: "Diese Anzeige läuft nicht mehr.",
-    why: "Warum sehe ich diese Anzeige?",
+    why: "Warum siehst du diese Anzeige?",
     course: (name: string) =>
       `Sie ist für die Anlage „${name}“ gebucht und steht nur in deren Zählkarte.`,
     radius: (km: number, place: string) =>
-      `Sie ist für die Golf- und Minigolfplätze im Umkreis von ${km} km${place ? ` um ${place}` : ""} gebucht. Liegt der Platz, auf dem Sie spielen, darin, steht sie in Ihrer Zählkarte.`,
+      `Sie ist für die Golf- und Minigolfplätze im Umkreis von ${km} km${place ? ` um ${place}` : ""} gebucht. Liegt der Platz, auf dem du spielst, darin, steht sie in deiner Zählkarte.`,
     nearest:
       "Liegt ein Platz in keinem gebuchten Umkreis, zeigt GolfTrack dort die Anzeigen des nächstgelegenen Umkreises – damit auch dort keine leere Fläche steht.",
     everywhere: "Sie ist für alle Plätze gebucht, für die es keine Anzeige aus der Region gibt.",
     privacy: "Was dabei nicht passiert",
     privacyItems: [
-      "Die Auswahl trifft Ihr Gerät anhand des Platzes – Ihr Standort verlässt es dafür nicht.",
+      "Die Auswahl trifft dein Gerät anhand des Platzes – dein Standort verlässt es dafür nicht.",
       "Kein Werbenetzwerk, keine Gerätekennung, kein Profil.",
       "Gezählt wird nur, wie oft die Anzeige zu sehen war und wie oft jemand darauf getippt hat.",
     ],
@@ -104,7 +104,7 @@ export function AdLanding({
               </span>
             )}
             <div className="min-w-0">
-              <span className="rounded-[3px] bg-white/10 px-1.5 py-px font-mono text-[0.6rem] uppercase tracking-[0.12em] text-white/60">
+              <span className="rounded-[3px] bg-white/10 px-1.5 py-px text-[0.75rem] uppercase tracking-[0.12em] text-white/60">
                 {t.badge}
               </span>
               <h1 className="mt-1.5 font-display text-2xl leading-tight tracking-tight text-white sm:text-3xl">

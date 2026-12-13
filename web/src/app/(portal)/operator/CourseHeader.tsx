@@ -8,6 +8,8 @@ const TABS: { id: CourseTab; path: string }[] = [
   { id: "stats", path: "" },
   // Wer gerade spielt + Nachrichten – nur mit Freigabe im Adminpanel.
   { id: "players", path: "/players" },
+  // Dankeschön-Codes live – das Dankeschön gibt es nur bei Minigolf.
+  { id: "live", path: "/live" },
   { id: "sign", path: "/sign" },
   { id: "ads", path: "/ads" },
   { id: "print", path: "/print" },
@@ -18,7 +20,7 @@ const TABS: { id: CourseTab; path: string }[] = [
 ];
 
 /** Reiter, die es nur bei Minigolfanlagen gibt. */
-const MINIGOLF_ONLY: CourseTab[] = ["rules", "look"];
+const MINIGOLF_ONLY: CourseTab[] = ["live", "rules", "look"];
 /** Reiter, die das Adminpanel dem Konto erst freigeben muss. */
 const NEEDS_FEATURE: Partial<Record<CourseTab, "auf-dem-platz">> = { players: "auf-dem-platz" };
 

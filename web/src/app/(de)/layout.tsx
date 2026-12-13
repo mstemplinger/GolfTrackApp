@@ -3,13 +3,12 @@ import { Document, pageMetadata } from "@/components/Shell";
 
 export const metadata: Metadata = pageMetadata("de", "home");
 /**
- * `viewportFit: "cover"` lässt die Seite bis in die sicheren Bereiche reichen –
- * unter die Statusleiste und über den Home-Balken. Ohne das endet eine Fläche
- * mit `position: fixed; inset: 0` vor diesen Streifen, und dort scheint der
- * Inhalt dahinter durch (sichtbar geworden am Vollbild-Zähler auf dem iPhone).
- * Kopfzeile und Fuß gleichen das mit `env(safe-area-inset-*)` wieder aus.
+ * Bewusst ohne `viewportFit: "cover"`: Mit `cover` färbt Safari (iPhone, ab
+ * iOS 26) die Zone hinter seinen schwebenden Leisten nicht ein, und der
+ * gescrollte Inhalt scheint durch. Die Farbe dort kommt von der festen
+ * Kopfleiste (`.safari-bar` in globals.css).
  */
-export const viewport: Viewport = { themeColor: "#08180f", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#08180f" };
 
 export default function GermanRootLayout({ children }: { children: React.ReactNode }) {
   return <Document lang="de">{children}</Document>;

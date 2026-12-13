@@ -48,7 +48,7 @@ export function AdPartners({
                 <span className="block truncate text-sm text-white/65">
                   {ad.advertiser ? ad.title : ad.subtitle}
                 </span>
-                <span className="mt-1 block truncate font-mono text-[0.65rem] uppercase tracking-[0.1em] text-white/45">
+                <span className="mt-1 block truncate font-mono text-[0.75rem] uppercase tracking-[0.1em] text-white/45">
                   {region(ad, courseNames)}
                 </span>
               </span>

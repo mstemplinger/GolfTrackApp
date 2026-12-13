@@ -54,6 +54,19 @@ export function EditForm({ course }: { course: CourseRecord }) {
       return cells;
     }),
   );
+  // Knickpunkte der Spiellinie je Loch (Dogleg), unabhängig von der Abschlagfarbe.
+  const [paths, setPaths] = useState<HolePoint[][]>(() =>
+    Array.from({ length: 36 }, (_, index) => (holeAt(index)?.path ?? []).map((p) => ({ lat: p.lat, lon: p.lon }))),
+  );
+  const setPath = useCallback(
+    (index: number, path: HolePoint[]) =>
+      setPaths((previous) =>
+        previous.map((row, i) =>
+          i === index ? path.map((p) => ({ lat: Number(p.lat.toFixed(6)), lon: Number(p.lon.toFixed(6)) })) : row,
+        ),
+      ),
+    [],
+  );
   /** Welcher Abschlag auf der Karte gesetzt wird – „standard" = teeLat/teeLon. */
   const [mapTee, setMapTee] = useState<TeeColor | "standard">("standard");
   const activeMapTee = mapTee !== "standard" && tees.some((tee) => tee.color === mapTee) ? mapTee : "standard";
@@ -106,9 +119,10 @@ export function EditForm({ course }: { course: CourseRecord }) {
         return {
           tee: activeMapTee === "standard" ? toPoint(row.teeLat, row.teeLon) : toPoint(cell?.lat ?? "", cell?.lon ?? ""),
           flag: toPoint(row.flagLat, row.flagLon),
+          path: paths[index],
         };
       }),
-    [coords, holes, activeMapTee, teeData],
+    [coords, holes, activeMapTee, teeData, paths],
   );
 
   // Für die Server-Action: Abschläge des Platzes und je Loch als JSON.
@@ -241,6 +255,7 @@ export function EditForm({ course }: { course: CourseRecord }) {
       ) : null}
       <input type="hidden" name="tees" value={teesJson} />
       <input type="hidden" name="holeTees" value={holeTeesJson} />
+      <input type="hidden" name="holePaths" value={JSON.stringify(paths.slice(0, holes))} />
 
       <div className="mt-6 grid gap-4">
         <TextArea label="Platzinfos" name="facilityNotes" defaultValue={course.facilityNotes} />
@@ -315,6 +330,7 @@ export function EditForm({ course }: { course: CourseRecord }) {
             positions={positions}
             centre={centre}
             onChange={setPosition}
+            onPathChange={setPath}
             teeSwatch={activeMapTee === "standard" ? undefined : TEE_META[activeMapTee].swatch}
           />
         </div>

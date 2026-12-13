@@ -17,6 +17,11 @@ import type { Lang } from "@/i18n/routes";
  * Bedienung: Bahn wählen, in die Karte klicken. Der erste Klick setzt den
  * Abschlag, der zweite das Grün, danach springt die Auswahl zur nächsten Bahn.
  * Gesetzte Punkte lassen sich verschieben.
+ *
+ * Knickpunkte (nur mit `onPathChange`, Adminpanel): Geht die Bahn um die
+ * Kurve, zieht oder klickt man den „+“-Griff in der Mitte eines Linienstücks
+ * – oder klickt direkt auf die Linie – und bekommt einen weiteren Punkt, an
+ * dem die Linie abknickt. Doppelklick oder Rechtsklick entfernt ihn wieder.
  */
 
 export interface HolePoint {
@@ -27,6 +32,8 @@ export interface HolePoint {
 export interface HolePositions {
   tee: HolePoint | null;
   flag: HolePoint | null;
+  /** Knickpunkte zwischen Abschlag und Grün, in Spielrichtung. */
+  path?: HolePoint[];
 }
 
 export type PointKind = "tee" | "flag";
@@ -43,6 +50,11 @@ interface Props {
    * wird (Adminpanel). Ohne Angabe weiß wie bisher.
    */
   teeSwatch?: string;
+  /**
+   * Knickpunkte einer Bahn ändern. Ohne Angabe gibt es keine Knickpunkte
+   * (öffentliches Formular).
+   */
+  onPathChange?: (index: number, path: HolePoint[]) => void;
 }
 
 const GERMANY: L.LatLngTuple = [50.6, 10.4];
@@ -64,10 +76,14 @@ const TEXT = {
     cup: "Loch",
     next: "Klick in die Karte setzt",
     clear: "Punkte dieser Bahn löschen",
-    locate: "Mein Standort",
+    locate: "Dein Standort",
     distance: "Entfernung",
     hint: "Erster Klick Abschlag, zweiter Klick Grün, dann geht es mit der nächsten Bahn weiter. Punkte lassen sich verschieben.",
     hintMinigolf: "Erster Klick Start, zweiter Klick Loch, dann geht es mit der nächsten Bahn weiter. Punkte lassen sich verschieben.",
+    bendHint: "Geht die Bahn um die Kurve: „+“ auf der Linie ziehen oder anklicken setzt einen Knickpunkt. Doppelklick oder Rechtsklick entfernt ihn.",
+    bend: "Knickpunkt",
+    clearBends: "Knickpunkte entfernen",
+    alongPath: "entlang der Linie",
   },
   en: {
     title: "Set tees and greens on the map",
@@ -88,6 +104,10 @@ const TEXT = {
     distance: "Distance",
     hint: "First click sets the tee, second the green, then it moves on to the next hole. Points can be dragged.",
     hintMinigolf: "First click sets the start, second the hole, then it moves on to the next lane. Points can be dragged.",
+    bendHint: "If the hole bends: drag or click the “+” on the line to add a bend point. Double-click or right-click removes it.",
+    bend: "Bend point",
+    clearBends: "Remove bend points",
+    alongPath: "along the line",
   },
 } as const;
 
@@ -97,6 +117,13 @@ export function distanceMetres(a: HolePoint, b: HolePoint): number {
   const dLon = toRad(b.lon - a.lon);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 6_371_000 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Gesamtlänge Abschlag → Knickpunkte → Grün. */
+export function pathMetres(points: HolePoint[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) total += distanceMetres(points[i - 1], points[i]);
+  return total;
 }
 
 export function HolePositionsMap(props: Props) {
@@ -127,7 +154,7 @@ export function HolePositionsMap(props: Props) {
   return <LiveMap {...props} onFail={() => setFailed(true)} />;
 }
 
-function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail }: Props & { onFail: () => void }) {
+function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onPathChange, onFail }: Props & { onFail: () => void }) {
   const text = TEXT[lang];
   const element = useRef<HTMLDivElement>(null);
   const leaflet = useRef<typeof L | null>(null);
@@ -136,12 +163,14 @@ function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail 
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState(0);
   const [kind, setKind] = useState<PointKind>("tee");
+  /** Zählt Zoomstufen mit, damit die „+“-Griffe kurzer Linienstücke verschwinden. */
+  const [zoom, setZoom] = useState(0);
 
   // Zustand für die Kartenereignisse, ohne sie bei jedem Rendern neu zu binden.
-  const live = useRef({ selected, kind, positions, onChange });
+  const live = useRef({ selected, kind, positions, onChange, onPathChange });
   useEffect(() => {
-    live.current = { selected, kind, positions, onChange };
-  }, [selected, kind, positions, onChange]);
+    live.current = { selected, kind, positions, onChange, onPathChange };
+  }, [selected, kind, positions, onChange, onPathChange]);
 
   const teeLabel = isGolf ? text.tee : text.start;
   const flagLabel = isGolf ? text.flag : text.cup;
@@ -197,6 +226,7 @@ function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail 
         instance.on("click", (event: L.LeafletMouseEvent) => {
           placeRef.current({ lat: event.latlng.lat, lon: event.latlng.lng });
         });
+        instance.on("zoomend", () => setZoom(instance.getZoom()));
         layer.current = lib.layerGroup().addTo(instance);
         map.current = instance;
         setReady(true);
@@ -231,22 +261,99 @@ function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail 
 
     positions.forEach((hole, index) => {
       const active = index === selected;
+      const bends = hole.path ?? [];
       if (hole.tee && hole.flag) {
+        const line = [hole.tee, ...bends, hole.flag];
+        const latLngs = line.map((p) => [p.lat, p.lon] as L.LatLngTuple);
         lib
-          .polyline(
-            [
-              [hole.tee.lat, hole.tee.lon],
-              [hole.flag.lat, hole.flag.lon],
-            ],
-            {
-              color: active ? COLOURS.active : COLOURS.line,
-              weight: active ? 3 : 2,
-              opacity: active ? 0.95 : 0.6,
-              dashArray: active ? undefined : "4 6",
-              interactive: false,
-            },
-          )
+          .polyline(latLngs, {
+            color: active ? COLOURS.active : COLOURS.line,
+            weight: active ? 3 : 2,
+            opacity: active ? 0.95 : 0.6,
+            dashArray: active ? undefined : "4 6",
+            interactive: false,
+          })
           .addTo(group);
+
+        if (active && onPathChange) {
+          const setBends = (next: HolePoint[]) => live.current.onPathChange?.(index, next);
+          const insertAt = (segment: number, point: HolePoint) => {
+            const next = [...bends];
+            next.splice(segment, 0, point);
+            setBends(next);
+          };
+
+          // Unsichtbare, breite Linie als Klickfläche: Klick setzt dort einen Knickpunkt.
+          lib
+            .polyline(latLngs, { color: "#000", opacity: 0, weight: 18, bubblingMouseEvents: false })
+            .on("click", (event: L.LeafletMouseEvent) => {
+              const instance = map.current;
+              if (!instance) return;
+              const at = instance.latLngToLayerPoint(event.latlng);
+              let best = 0;
+              let bestDistance = Infinity;
+              for (let i = 1; i < line.length; i += 1) {
+                const a = instance.latLngToLayerPoint([line[i - 1].lat, line[i - 1].lon]);
+                const b = instance.latLngToLayerPoint([line[i].lat, line[i].lon]);
+                const d = lib.LineUtil.pointToSegmentDistance(at, a, b);
+                if (d < bestDistance) {
+                  bestDistance = d;
+                  best = i - 1;
+                }
+              }
+              insertAt(best, { lat: event.latlng.lat, lon: event.latlng.lng });
+            })
+            .addTo(group);
+
+          // „+“-Griffe in der Mitte jedes Linienstücks.
+          for (let i = 1; i < line.length; i += 1) {
+            const a = line[i - 1];
+            const b = line[i];
+            // Zu kurz auf dem Bildschirm: der Griff läge auf den Punkten.
+            const instance = map.current;
+            if (
+              instance &&
+              instance.latLngToLayerPoint([a.lat, a.lon]).distanceTo(instance.latLngToLayerPoint([b.lat, b.lon])) < 56
+            ) {
+              continue;
+            }
+            const handle = lib.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], {
+              draggable: true,
+              icon: addHandle(lib),
+              zIndexOffset: 500,
+              title: text.bend,
+            });
+            const segment = i - 1;
+            handle.on("click", () => insertAt(segment, { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 }));
+            handle.on("dragend", () => {
+              const position = handle.getLatLng();
+              insertAt(segment, { lat: position.lat, lon: position.lng });
+            });
+            handle.addTo(group);
+          }
+        }
+      }
+
+      if (active && onPathChange) {
+        bends.forEach((point, bendIndex) => {
+          const marker = lib.marker([point.lat, point.lon], {
+            draggable: true,
+            icon: bendPin(lib),
+            zIndexOffset: 900,
+            title: `${text.bend} ${bendIndex + 1}`,
+          });
+          const remove = () => live.current.onPathChange?.(index, bends.filter((_, i) => i !== bendIndex));
+          marker.on("dragend", () => {
+            const position = marker.getLatLng();
+            live.current.onPathChange?.(
+              index,
+              bends.map((p, i) => (i === bendIndex ? { lat: position.lat, lon: position.lng } : p)),
+            );
+          });
+          marker.on("dblclick", remove);
+          marker.on("contextmenu", remove);
+          marker.addTo(group);
+        });
       }
       for (const pointKind of ["tee", "flag"] as const) {
         const point = hole[pointKind];
@@ -268,10 +375,14 @@ function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail 
         marker.addTo(group);
       }
     });
-  }, [ready, positions, selected, unit, teeLabel, flagLabel, teeSwatch]);
+    // text.bend hängt nur an lang; onPathChange entscheidet, ob Griffe erscheinen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, positions, selected, unit, teeLabel, flagLabel, teeSwatch, Boolean(onPathChange), zoom]);
 
-  const current = positions[selected] ?? { tee: null, flag: null };
-  const metres = current.tee && current.flag ? Math.round(distanceMetres(current.tee, current.flag)) : null;
+  const current: HolePositions = positions[selected] ?? { tee: null, flag: null };
+  const currentBends = current.path ?? [];
+  const metres =
+    current.tee && current.flag ? Math.round(pathMetres([current.tee, ...currentBends, current.flag])) : null;
 
   const select = (index: number) => {
     setSelected(index);
@@ -337,7 +448,7 @@ function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail 
         ))}
         {metres !== null ? (
           <span className="font-mono text-ink/75">
-            {text.distance}: {metres} m
+            {text.distance}: {metres} m{currentBends.length ? ` ${text.alongPath}` : ""}
           </span>
         ) : null}
       </div>
@@ -350,8 +461,20 @@ function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail 
       />
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/65">
-        <span>{isGolf ? text.hint : text.hintMinigolf}</span>
+        <span>
+          {isGolf ? text.hint : text.hintMinigolf}
+          {onPathChange ? <> {text.bendHint}</> : null}
+        </span>
         <span className="flex gap-3">
+          {onPathChange && currentBends.length ? (
+            <button
+              type="button"
+              onClick={() => onPathChange(selected, [])}
+              className="underline underline-offset-4 hover:text-ink"
+            >
+              {text.clearBends}
+            </button>
+          ) : null}
           <button type="button" onClick={locate} className="underline underline-offset-4 hover:text-ink">
             {text.locate}
           </button>
@@ -361,6 +484,7 @@ function LiveMap({ lang, isGolf, positions, centre, onChange, teeSwatch, onFail 
               onClick={() => {
                 onChange(selected, "tee", null);
                 onChange(selected, "flag", null);
+                onPathChange?.(selected, []);
                 setKind("tee");
               }}
               className="underline underline-offset-4 hover:text-ink"
@@ -383,4 +507,16 @@ function pin(lib: typeof L, kind: PointKind, number: number, active: boolean, te
       ? `<span style="display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:${teeSwatch ?? COLOURS.tee};border:2px solid ${ring};font:600 11px/1 ui-monospace,monospace;color:${dark ? "#ffffff" : "#1a1f1c"};box-shadow:0 1px 3px rgba(0,0,0,.4)">${number}</span>`
       : `<span style="display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:${COLOURS.flag};border:2px solid ${ring};box-shadow:0 1px 3px rgba(0,0,0,.4)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#1a1f1c" stroke-width="2.4" stroke-linecap="round"><path d="M7 21V4"/><path d="M7 4h10l-3 4 3 4H7" fill="#1a1f1c"/></svg></span>`;
   return lib.divIcon({ html, className: "", iconSize: [24, 24], iconAnchor: [12, 12] });
+}
+
+/** Knickpunkt: kleine weiße Raute mit grünem Rand. */
+function bendPin(lib: typeof L): L.DivIcon {
+  const html = `<span style="display:block;width:14px;height:14px;transform:rotate(45deg);background:#ffffff;border:2px solid ${COLOURS.active};box-shadow:0 1px 3px rgba(0,0,0,.45);cursor:move"></span>`;
+  return lib.divIcon({ html, className: "", iconSize: [14, 14], iconAnchor: [7, 7] });
+}
+
+/** „+“-Griff in der Mitte eines Linienstücks: ziehen oder klicken setzt einen Knickpunkt. */
+function addHandle(lib: typeof L): L.DivIcon {
+  const html = `<span style="display:grid;place-items:center;width:18px;height:18px;border-radius:999px;background:rgba(255,255,255,.75);border:1.5px solid ${COLOURS.active};box-shadow:0 1px 2px rgba(0,0,0,.35)"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="${COLOURS.active}" stroke-width="2.2" stroke-linecap="round"><path d="M6 1.5v9M1.5 6h9"/></svg></span>`;
+  return lib.divIcon({ html, className: "", iconSize: [18, 18], iconAnchor: [9, 9] });
 }

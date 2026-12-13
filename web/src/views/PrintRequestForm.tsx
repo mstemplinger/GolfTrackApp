@@ -82,7 +82,7 @@ export function PrintRequestForm({ email, preselect = [] }: { email: string | nu
         </span>
         <h2 className="mt-5 font-display text-3xl tracking-tight">Anfrage ist da</h2>
         <p className="mx-auto mt-3 max-w-md leading-relaxed text-ink/70">
-          Wir melden uns per Mail – meist innerhalb von zwei Tagen – mit einem Vorschlag für Ihren
+          Wir melden uns per Mail – meist innerhalb von zwei Tagen – mit einem Vorschlag für deinen
           Platz.
         </p>
       </div>
@@ -127,7 +127,7 @@ export function PrintRequestForm({ email, preselect = [] }: { email: string | nu
         </fieldset>
       </Section>
 
-      <Section title="Ihr Platz">
+      <Section title="Dein Platz">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Golfplatz / Club" required htmlFor="club" error={fieldErrors.club}>
             <input

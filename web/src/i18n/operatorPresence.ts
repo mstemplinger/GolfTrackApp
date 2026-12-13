@@ -53,11 +53,11 @@ export interface OperatorPresenceCopy {
 const de: OperatorPresenceCopy = {
   metaTitle: "Auf dem Platz",
   intro:
-    "Hier siehst du, wer gerade auf deinem Platz spielt und an welchem Loch. Es erscheinen nur Spieler, die in der GolfTrack-App zugestimmt haben. Allen kannst du eine Nachricht schicken, sie kommt als Mitteilung aufs Handy.",
+    "Hier sehen Sie, wer gerade auf Ihrem Platz spielt und an welchem Loch. Es erscheinen nur Spieler, die in der GolfTrack-App zugestimmt haben. Allen können Sie eine Nachricht schicken, sie kommt als Mitteilung aufs Handy.",
   offTitle: "So funktioniert es",
   offPoints: [
-    "Vor der Runde fragt die App, ob der Spieler für euren Club sichtbar sein möchte. Ohne „Ja“ erscheint niemand.",
-    "Du siehst den Namen, den der Spieler angibt, und sein aktuelles Loch. Mitspieler erscheinen nur als Anzahl.",
+    "Vor der Runde fragt die App, ob der Spieler für Ihren Club sichtbar sein möchte. Ohne „Ja“ erscheint niemand.",
+    "Sie sehen den Namen, den der Spieler angibt, und sein aktuelles Loch. Mitspieler erscheinen nur als Anzahl.",
     "Nachrichten gehen an alle, die gerade auf dem Platz sind. Gedacht für den Spielbetrieb, etwa Gewitter, Platzsperrung oder Verzögerungen, nicht für Werbung.",
     "Mit dem Rundenende verschwindet der Eintrag. Beim Ausschalten werden alle Einträge sofort gelöscht.",
   ],

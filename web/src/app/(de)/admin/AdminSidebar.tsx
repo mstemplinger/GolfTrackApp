@@ -106,8 +106,9 @@ export function AdminSidebar({ footer }: { footer: React.ReactNode }) {
         {nav}
       </aside>
 
-      {/* Schmal: Kopfzeile mit Menüknopf, Leiste als Schublade */}
-      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-white/10 bg-night/95 px-4 py-3 backdrop-blur lg:hidden">
+      {/* Schmal: Kopfzeile mit Menüknopf, Leiste als Schublade. Am Handy fest und deckend (`.safari-bar`), davor ihr Platzhalter. */}
+      <div aria-hidden className="safari-bar-slot lg:hidden" />
+      <div className="safari-bar sticky top-0 z-30 flex items-center gap-3 border-b border-white/10 bg-night/95 px-4 py-3 backdrop-blur [--safari-bar-bg:var(--color-night)] [--safari-bar-line:color-mix(in_srgb,white_10%,var(--color-night))] lg:hidden">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -122,7 +123,7 @@ export function AdminSidebar({ footer }: { footer: React.ReactNode }) {
         </span>
       </div>
       {open ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-[60] lg:hidden">
           <button
             type="button"
             className="absolute inset-0 bg-black/60"

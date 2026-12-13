@@ -72,7 +72,7 @@ export function RadiusMap(props: Props) {
           <p className="font-display text-lg tracking-tight">Standort auf der Karte setzen</p>
           <p className="mt-2 text-xs leading-relaxed text-ink/65">
             Die Karte kommt von OpenStreetMap, das Luftbild von Esri. Erst mit dem Klick wird sie
-            geladen – dabei erfahren diese Dienste Ihre IP-Adresse. Ohne Karte gehen die Felder
+            geladen – dabei erfahren diese Dienste deine IP-Adresse. Ohne Karte gehen die Felder
             darunter genauso.
           </p>
           <button type="button" onClick={() => setConsented(true)} className="btn-ghost mt-4 !py-2.5 text-sm">

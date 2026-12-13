@@ -3,11 +3,55 @@
 import { useState } from "react";
 import type { OperatorLang } from "@/i18n/operator";
 import { operatorToolsCopy } from "@/i18n/operatorTools";
-import type { GameRules } from "@/lib/gameRules";
+import { REWARD_VALID_MINUTES, type GameRules, type RewardValidity } from "@/lib/gameRules";
 import { saveCourseRules } from "../actions";
 import { Field, PORTAL_FIELD, Section } from "../formParts";
+import { UnsavedBar } from "../../../UnsavedBar";
 
 type Initial = { maxStrokes: number | null; pars: (number | null)[]; rules: GameRules };
+
+/** Alle Eingaben des Formulars – zum Vergleich mit dem gespeicherten Stand. */
+type Snapshot = {
+  maxStrokes: string;
+  pars: string[];
+  closed: number[];
+  startAnyLane: boolean;
+  maxPlayers: string;
+  tieBreak: GameRules["tieBreak"];
+  playMinutes: string;
+  houseRules: string;
+  rewardOn: boolean;
+  rewardText: string;
+  /** Wert des Auswahlfelds: "" = ohne Ablauf, "day" oder Minuten als Text. */
+  rewardValid: string;
+};
+
+/** Gültigkeit ↔ Wert im Auswahlfeld. */
+function validityValue(validity: RewardValidity): string {
+  return validity === null ? "" : String(validity);
+}
+
+function validityOf(value: string): RewardValidity {
+  if (value === "day") return "day";
+  const minutes = Number.parseInt(value, 10);
+  return Number.isFinite(minutes) ? minutes : null;
+}
+
+function snapshotOf(initial: Initial): Snapshot {
+  return {
+    maxStrokes: initial.maxStrokes?.toString() ?? "",
+    pars: initial.pars.map((par) => par?.toString() ?? ""),
+    closed: [...initial.rules.closedLanes].sort((a, b) => a - b),
+    startAnyLane: initial.rules.startAnyLane,
+    maxPlayers: initial.rules.maxPlayers?.toString() ?? "",
+    tieBreak: initial.rules.tieBreak,
+    playMinutes: initial.rules.playMinutes?.toString() ?? "",
+    houseRules: initial.rules.houseRules,
+    rewardOn: initial.rules.reward.enabled,
+    rewardText: initial.rules.reward.text,
+    rewardValid: validityValue(initial.rules.reward.validFor),
+  };
+}
 
 /** Zahl aus einem Feld – leer oder unsinnig = `null`. */
 function toNumber(value: string): number | null {
@@ -41,9 +85,44 @@ export function RulesForm({
   const [houseRules, setHouseRules] = useState(initial.rules.houseRules);
   const [rewardOn, setRewardOn] = useState(initial.rules.reward.enabled);
   const [rewardText, setRewardText] = useState(initial.rules.reward.text);
+  const [rewardValid, setRewardValid] = useState(validityValue(initial.rules.reward.validFor));
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  // Zuletzt gespeicherter Stand: Daraus ergibt sich das Pop-up „Nicht
+  // gespeicherte Änderungen“, und „Rückgängig“ kehrt dorthin zurück.
+  const [saved, setSaved] = useState<Snapshot>(() => snapshotOf(initial));
+  const current: Snapshot = {
+    maxStrokes,
+    pars,
+    closed: [...closed].sort((a, b) => a - b),
+    startAnyLane,
+    maxPlayers,
+    tieBreak,
+    playMinutes,
+    houseRules,
+    rewardOn,
+    rewardText,
+    rewardValid,
+  };
+  const dirty = JSON.stringify(current) !== JSON.stringify(saved);
+
+  function undo() {
+    setMaxStrokes(saved.maxStrokes);
+    setPars(saved.pars);
+    setClosed(new Set(saved.closed));
+    setStartAnyLane(saved.startAnyLane);
+    setMaxPlayers(saved.maxPlayers);
+    setTieBreak(saved.tieBreak);
+    setPlayMinutes(saved.playMinutes);
+    setHouseRules(saved.houseRules);
+    setRewardOn(saved.rewardOn);
+    setRewardText(saved.rewardText);
+    setRewardValid(saved.rewardValid);
+    setInvalid(new Set());
+    setError(null);
+    setState("idle");
+  }
 
   function toggleLane(lane: number) {
     setClosed((current) => {
@@ -59,6 +138,7 @@ export function RulesForm({
     event.preventDefault();
     setState("saving");
     setError(null);
+    const submitted = current;
     const result = await saveCourseRules(slug, {
       maxStrokes: maxStrokes.trim() ? toNumber(maxStrokes) : null,
       pars: pars.map((par) => (par.trim() ? toNumber(par) : null)),
@@ -69,12 +149,13 @@ export function RulesForm({
         tieBreak,
         houseRules,
         playMinutes: playMinutes.trim() ? toNumber(playMinutes) : null,
-        reward: { enabled: rewardOn, text: rewardText },
+        reward: { enabled: rewardOn, text: rewardText, validFor: validityOf(rewardValid) },
       },
     }).catch(() => ({ ok: false as const, error: "unavailable" as const }));
     if (result.ok) {
       setState("saved");
       setInvalid(new Set());
+      setSaved(submitted);
       return;
     }
     setState("idle");
@@ -90,7 +171,7 @@ export function RulesForm({
   const check = "h-5 w-5 shrink-0 accent-[#c9a035]";
 
   return (
-    <form onSubmit={save} onChange={changed} className="mt-2">
+    <form id="rules-form" onSubmit={save} onChange={changed} className="mt-2">
       <Section title={t.sectionScoring}>
         <Field label={t.maxStrokes} htmlFor="maxStrokes" hint={t.maxStrokesHint}>
           <input
@@ -213,25 +294,46 @@ export function RulesForm({
         </Field>
       </Section>
 
-      <Section title={t.sectionReward}>
-        <p className="text-sm leading-relaxed text-cream/65">{t.rewardIntro}</p>
-        <label className="flex items-center gap-3">
-          <input type="checkbox" className={check} checked={rewardOn} onChange={(e) => setRewardOn(e.target.checked)} />
-          <span className="text-sm text-cream/85">{t.rewardEnabled}</span>
-        </label>
-        {rewardOn ? (
-          <Field label={t.rewardText} htmlFor="rewardText" hint={t.rewardHint}>
-            <input
-              id="rewardText"
-              maxLength={120}
-              className={PORTAL_FIELD}
-              placeholder={t.rewardPlaceholder}
-              value={rewardText}
-              onChange={(e) => setRewardText(e.target.value)}
-            />
-          </Field>
-        ) : null}
-      </Section>
+      {/* Sprungziel für den Hinweis auf der Codes-Seite (/live → /rules#dankeschoen). */}
+      <div id="dankeschoen" className="scroll-mt-24">
+        <Section title={t.sectionReward}>
+          <p className="text-sm leading-relaxed text-cream/65">{t.rewardIntro}</p>
+          <label className="flex items-center gap-3">
+            <input type="checkbox" className={check} checked={rewardOn} onChange={(e) => setRewardOn(e.target.checked)} />
+            <span className="text-sm text-cream/85">{t.rewardEnabled}</span>
+          </label>
+          {rewardOn ? (
+            <Field label={t.rewardText} htmlFor="rewardText" hint={t.rewardHint}>
+              <input
+                id="rewardText"
+                maxLength={120}
+                className={PORTAL_FIELD}
+                placeholder={t.rewardPlaceholder}
+                value={rewardText}
+                onChange={(e) => setRewardText(e.target.value)}
+              />
+            </Field>
+          ) : null}
+          {rewardOn ? (
+            <Field label={t.rewardValid} htmlFor="rewardValid" hint={t.rewardValidHint}>
+              <select
+                id="rewardValid"
+                className={`${PORTAL_FIELD} max-w-xs`}
+                value={rewardValid}
+                onChange={(e) => setRewardValid(e.target.value)}
+              >
+                <option value="">{t.rewardValidNone}</option>
+                {REWARD_VALID_MINUTES.map((minutes) => (
+                  <option key={minutes} value={String(minutes)}>
+                    {t.rewardValidMinutes(minutes)}
+                  </option>
+                ))}
+                <option value="day">{t.rewardValidDay}</option>
+              </select>
+            </Field>
+          ) : null}
+        </Section>
+      </div>
 
       <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-white/10 pt-6">
         <button
@@ -248,6 +350,13 @@ export function RulesForm({
           </p>
         ) : null}
       </div>
+      <UnsavedBar
+        show={dirty}
+        saving={state === "saving"}
+        formId="rules-form"
+        onUndo={undo}
+        text={operatorToolsCopy(lang).unsaved}
+      />
     </form>
   );
 }

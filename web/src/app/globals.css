@@ -20,8 +20,17 @@
   --color-muted: #a9bcae;
 
   --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-dm-mono), ui-monospace, "SF Mono", monospace;
+
+  /* Abstände aus der φ-Reihe (10 · 16 · 26 · 42 · 68 · 110 px), als
+     Klassen `mt-phi-l`, `gap-phi-m` usw. Siehe Block „Playbook“ am Ende. */
+  --spacing-phi-xs: 0.618rem;
+  --spacing-phi-s: 1rem;
+  --spacing-phi-m: 1.618rem;
+  --spacing-phi-l: 2.618rem;
+  --spacing-phi-xl: 4.236rem;
+  --spacing-phi-xxl: 6.854rem;
 }
 
 @layer base {
@@ -332,16 +341,16 @@
     font-family: var(--font-mono);
     /* Eigenes Gewicht: sonst erbt eine Marginalie in einem h2 die fetten 700. */
     font-weight: 400;
-    font-size: 0.7rem;
-    letter-spacing: 0.22em;
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--color-brass) 78%, transparent);
+    color: var(--color-brass);
   }
 }
 
 @layer utilities {
   .reveal {
-    animation: reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   @keyframes reveal {
@@ -393,6 +402,83 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
+}
+
+/*
+  Kopfleiste am Handy, passend zu Safaris schwebenden Leisten (iOS 26).
+
+  Safari legt Adress- und Statusleiste über die Seite und färbt die Zone
+  dahinter nur ein, wenn es dort ein passendes deckendes Element findet –
+  sonst scheint der gescrollte Text durch. Es zählt das Element in der
+  Bildschirmmitte am oberen Rand, und das muss alles zugleich erfüllen:
+  echtes Element (kein ::before/::after), `position: fixed` über die volle
+  Breite, 100 % deckende Hintergrundfarbe, kein `backdrop-filter`, und im
+  Viewport kein `viewport-fit=cover`. Ein festes, durchsichtiges Element mit
+  höherem z-index darüber macht alles zunichte (deshalb fällt hier auch der
+  Kornschleier weg – `opacity: 0` hätte nicht gereicht).
+
+  `.safari-bar` macht die Zeile mit Logo und Knöpfen zu dieser Leiste.
+  `.safari-bar-slot` hält ihr im Fluss den Platz frei (oder ist das äußere
+  Element, das am Desktop klebt). Knöpfe auf halber Höhe dürfen über die
+  Mitte reichen – Safari schaut auf den oberen Rand (im Simulator mit
+  iOS 26.2 geprüft).
+
+  Bewusst außerhalb jeder `@layer`: So schlagen die Regeln `sticky`,
+  `bg-…/95` und `backdrop-blur` der Klassen am Element, ohne `!important`.
+  Farbe und Linie je Leiste über `--safari-bar-bg` und `--safari-bar-line`,
+  die Höhe über `--safari-bar-h` (sonst 4rem).
+*/
+@media (width < 48rem) {
+  .safari-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+    height: var(--safari-bar-h, 4rem);
+    padding-block: 0;
+    z-index: 50;
+    background-color: var(--safari-bar-bg, #0a1d12);
+    background-image: var(--safari-bar-image, none);
+    border-bottom: 1px solid
+      var(--safari-bar-line, color-mix(in srgb, var(--color-brass) 26%, #0a1d12));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .safari-bar-slot {
+    position: static;
+    flex-shrink: 0;
+    height: var(--safari-bar-h, 4rem);
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .grain::after {
+    display: none;
+  }
+}
+
+/* QR-Seite /p/<kennung>: statt der Kopfzeile nur die Sprachleiste, etwas flacher. */
+.play-lang-bar {
+  --safari-bar-h: 3.25rem;
+}
+
+/* Anlagen-Themes färben die Kopfzeile um – am Handy also auch die Leiste. */
+.theme-neon {
+  --safari-bar-bg: #07050f;
+  --safari-bar-line: color-mix(in srgb, white 9%, #07050f);
+}
+.theme-adventure {
+  --safari-bar-bg: #4a2f17;
+  --safari-bar-line: #3e2612;
+  --safari-bar-image: repeating-linear-gradient(0deg, transparent 0 7px, rgba(0, 0, 0, 0.09) 7px 8px);
 }
 
 /*
@@ -1015,4 +1101,175 @@
   .nav-menu-ball {
     opacity: 0;
   }
+}
+
+
+/* ==========================================================================
+   Playbook-Block (13.12.2026)
+
+   Regeln aus ~/Websiten/REDESIGN-PLAYBOOK.md (φ-Abschnitt) und
+   ~/Websiten/KI-SPUREN-VERMEIDEN.md (Abschnitt 6). Bewusst als ein Block am
+   Ende und außerhalb jeder @layer: so schlägt er die Utility-Klassen, und
+   zum Rückgängigmachen reicht es, ihn zu löschen.
+
+   Gilt nur für die Seiten mit der öffentlichen Kopfleiste (`.site-head`,
+   Chrome.tsx). Admin und Betreiberportal behalten ihre Werte.
+   ========================================================================== */
+
+/*
+  Schriftstaffel: Quarte 1,333 ab 16 px, sechs Stufen
+  12 · 16 · 21,3 · 28,4 · 37,9 · 50,5 px, dazu 67,3 px nur für den Titel der
+  Startseite ab 64rem. Die Tailwind-Stufen dazwischen fallen auf die nächste
+  Stufe. Fließtext mit Zeilenhöhe φ.
+*/
+html:has(.site-head) {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.618;
+  --text-base: 1rem;
+  --text-base--line-height: 1.618;
+  --text-lg: 1.333rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.333rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.777rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.777rem;
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 2.369rem;
+  --text-4xl--line-height: 1.1;
+  --text-5xl: 3.157rem;
+  --text-5xl--line-height: 1.05;
+  --text-6xl: 4.209rem;
+  --text-6xl--line-height: 1;
+
+  /*
+    Zwei Radien statt sechs: klein für Linienkästen, 0,75 rem für Karten,
+    Felder und Knöpfe. Runde Punkte und Kapseln (`rounded-full`) bleiben.
+  */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
+
+  /* Abschnittsabstand fest je Breite (42 / 68 / 110 px), nicht in vw. */
+  --sect: var(--spacing-phi-l);
+}
+@media (min-width: 48rem) {
+  html:has(.site-head) {
+    --sect: var(--spacing-phi-xl);
+  }
+}
+@media (min-width: 90rem) {
+  html:has(.site-head) {
+    --sect: var(--spacing-phi-xxl);
+  }
+}
+
+.sect {
+  padding-block: var(--sect, 4.236rem);
+}
+
+/* Überschriften in festen Stufen je Breite statt clamp() in vw. */
+.h-hero {
+  font-size: var(--text-4xl);
+  line-height: 1;
+}
+.h-page {
+  font-size: var(--text-4xl);
+  line-height: 1.05;
+}
+@media (min-width: 40rem) {
+  .h-hero,
+  .h-page {
+    font-size: var(--text-5xl);
+  }
+}
+@media (min-width: 64rem) {
+  .h-hero {
+    font-size: var(--text-6xl);
+  }
+}
+
+/* Etiketten: normale Schrift statt Mono-Versalien. */
+.marginal {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--text-xs, 0.75rem);
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+/*
+  Knöpfe geben beim Drücken nach (Bewegungsregel 2): 0,97, 150 ms.
+  Nur `scale`, kein `top`/`left`.
+*/
+.btn-brass,
+.btn-ghost {
+  font-size: 1rem;
+  border-radius: 0.75rem;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    scale 0.15s ease-out;
+}
+.btn-brass:active:not(:disabled),
+.btn-ghost:active {
+  scale: 0.97;
+}
+
+/*
+  Aufklapp-Fragen (Support) öffnen weich statt zu springen. Braucht
+  `interpolate-size`; wo der Browser es nicht kann, springt es wie vorher.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  .faq::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.25s ease-out,
+      content-visibility 0.25s allow-discrete;
+  }
+  .faq[open]::details-content {
+    height: auto;
+  }
+}
+
+/*
+  Markenzeichen: Der Golfball im „o“ der Wortmarke rollt beim Scrollen ein
+  Stück. Nur die Dellen drehen sich, Licht und Umriss bleiben stehen. Ohne
+  Scroll-Zeitachse oder bei „Bewegung reduzieren“ steht er still.
+*/
+.ball-spin {
+  transform-box: view-box;
+  transform-origin: 212.53px 111.7px;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ball-spin {
+      animation: ball-roll linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes ball-roll {
+  to {
+    transform: rotate(-150deg);
+  }
+}
+
+/*
+  `divide-y rule`: Tailwind zieht die Trennlinien an den Kindern, `.rule`
+  färbt aber nur die Liste. Ohne diese Regel standen im Fuß und bei den
+  Preisen weiße Linien statt der Messing-Haarlinie.
+*/
+.divide-y.rule > * {
+  border-color: inherit;
 }

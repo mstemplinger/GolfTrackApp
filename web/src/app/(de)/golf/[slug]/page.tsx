@@ -69,7 +69,7 @@ export default async function GolfLandingPage({ params }: PageProps<"/golf/[slug
       <Header lang="de" />
       <main className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8">
         <p className="marginal">Golfplatz</p>
-        <h1 className="mt-4 font-display text-[clamp(2.2rem,6vw,3.6rem)] leading-[1.03] tracking-[-0.02em]">
+        <h1 className="mt-4 h-page font-display tracking-[-0.02em]">
           {course.name}
         </h1>
         {course.location ? <p className="mt-3 text-cream/55">{course.location}</p> : null}

@@ -25,7 +25,7 @@ const COPY = {
   de: {
     tag: "Bald verfügbar",
     title: "Die neue Website kommt.",
-    text: "Scorekarte, Platzverzeichnis und QR-Codes für Minigolfanlagen – alles an einem Ort. Bis zur Freischaltung erreichst du uns per E-Mail, und die App gibt es schon jetzt im App Store – und als APK für Android.",
+    text: "Hier stehen bald die Scorekarte, das Platzverzeichnis und die QR-Codes für Minigolfanlagen. Bis dahin erreichst du uns per E-Mail. Die App gibt es schon jetzt im App Store, für Android als APK.",
     scene: "Ein Golfball mit Augen rollt übers Grün ins Loch.",
     when: "Freischaltung am Freitag, 1. Januar 2027 um 00:00 Uhr",
     app: "Zur App im App Store",
@@ -38,7 +38,7 @@ const COPY = {
   en: {
     tag: "Coming soon",
     title: "The new website is on its way.",
-    text: "Scorecard, course directory and QR codes for mini golf venues – all in one place. Until launch you can reach us by e-mail, and the app is already on the App Store – and as an APK for Android.",
+    text: "The scorecard, the course directory and the QR codes for mini golf venues will be here soon. Until then you can reach us by e-mail. The app is already on the App Store, and on Android as an APK.",
     scene: "A golf ball with eyes rolls across the green into the hole.",
     when: "Launching Friday, 1 January 2027 at 00:00 (CET)",
     app: "Get the app on the App Store",
@@ -53,8 +53,10 @@ const COPY = {
 export function ComingSoon({ lang, now }: { lang: Lang; now: number }) {
   const c = COPY[lang];
   return (
-    <div className="flex min-h-dvh flex-col px-4 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between py-4">
+    <div className="flex min-h-dvh flex-col px-4">
+      {/* Am Handy feste Leiste für Safaris schwebende Leisten (`.safari-bar`), davor ihr Platzhalter. */}
+      <div aria-hidden className="safari-bar-slot" />
+      <header className="safari-bar mx-auto flex w-full max-w-5xl items-center justify-between py-4 max-md:px-4">
         <span className="flex items-center gap-2.5">
           <LogoLockup />
         </span>

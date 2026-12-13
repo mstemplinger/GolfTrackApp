@@ -48,7 +48,7 @@ export async function Directory({ lang }: { lang: Lang }) {
   return (
     <>
       <Header lang={lang} current="directory" />
-      <PageHeader index="10 — Katalog" title={copy.title} lead={copy.lead} />
+      <PageHeader title={copy.title} lead={copy.lead} />
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
         {courses.length === 0 ? (
           <div className="rounded-sm border rule bg-black/20 p-10 text-center">
@@ -71,7 +71,7 @@ export async function Directory({ lang }: { lang: Lang }) {
                   href="/api/v1/courses"
                   target="_blank"
                   rel="noreferrer"
-                  className="tap font-mono text-brass underline underline-offset-4"
+                  className="tap tabular-nums text-brass underline underline-offset-4"
                 >
                   /api/v1/courses
                 </a>

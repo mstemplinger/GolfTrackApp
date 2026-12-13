@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Footer, Header } from "@/components/Chrome";
+import { Footer } from "@/components/Chrome";
 import { CourseHintList } from "@/components/CourseHintList";
 import { PlayLangPicker } from "@/components/PlayLangPicker";
 import { WebScorecard } from "@/components/WebScorecard";
@@ -27,9 +27,13 @@ import { playLang } from "@/lib/playLang";
  * Verzeichnis. Ein Schild am Abschlag soll nicht davon abhängen, ob jemand
  * „golf" oder „minigolf" richtig abschreibt.
  *
- * Die Seite spricht sieben Sprachen (`i18n/play.ts`) – oben steht die
- * Sprachleiste. Begrüßung und Hinweise schreibt der Betreiber selbst; die
- * bleiben in seiner Sprache.
+ * Die Seite spricht sieben Sprachen (`i18n/play.ts`) – ganz oben steht die
+ * Sprachleiste, sonst keine Kopfzeile. Begrüßung und Hinweise schreibt der
+ * Betreiber selbst; die bleiben in seiner Sprache.
+ *
+ * Bewusst so schlicht wie möglich: Name der Anlage, Begrüßung, ein großer
+ * Knopf „Starten“. Dahinter folgen Namen, die Frage nach der anonymen
+ * Statistik und die Zählkarte (`WebScorecard`).
  */
 
 const APP_STORE_ID = "6767996957";
@@ -65,16 +69,18 @@ export async function generateMetadata({
 }
 
 /**
- * Safari tönt Statusleiste und Adressleiste in dieser Farbe. Im Neon-Theme
- * fast Schwarz – ein grüner Streifen über der Schwarzlicht-Seite fiele auf –,
- * im Abenteuer-Theme das Holz der Kopfzeile.
+ * Farbe für Browser, die `theme-color` noch auswerten. Im Neon-Theme fast
+ * Schwarz – ein grüner Streifen über der Schwarzlicht-Seite fiele auf –, im
+ * Abenteuer-Theme das Holz der Kopfzeile. Safari ab iOS 26 färbt stattdessen
+ * nach dem festen Element am oberen Rand; dafür darf hier kein
+ * `viewportFit: "cover"` stehen (siehe `.safari-bar` in globals.css).
  */
 export async function generateViewport({ params }: PageProps<"/p/[slug]">): Promise<Viewport> {
   const { slug } = await params;
   const course = await getCourse(slug);
   const theme = course?.status === "approved" && course.kind === "minigolf" ? course.theme : "classic";
   const themeColor = theme === "neon" ? "#07050F" : theme === "adventure" ? "#4A2F17" : "#08180f";
-  return { themeColor, viewportFit: "cover" };
+  return { themeColor };
 }
 
 export default async function PlayPage({ params, searchParams }: PageProps<"/p/[slug]">) {
@@ -86,7 +92,6 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
   if (!course || course.status !== "approved") notFound();
 
   const isGolf = course.kind === "golf";
-  const deepLink = `golftrack://${course.kind}?platz=${encodeURIComponent(course.slug)}`;
   const detailPath = `/${course.kind}/${course.slug}`;
   const pars = course.holeData
     .map((hole) => hole.par)
@@ -98,61 +103,48 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
 
   const page = (
     <>
-      <Header lang={site} langSwitch={false} />
-      <main lang={lang} className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8 sm:py-20">
-        <PlayLangPicker lang={lang} label={copy.langLabel} />
-        <p className="marginal mt-8">{isGolf ? copy.kindGolf : copy.kindMinigolf}</p>
+      {/*
+        Statt der Kopfzeile mit Logo, Menü und Download-Knöpfen nur die
+        Sprachleiste. Wer am Abschlag scannt, will spielen – nicht die Website
+        erkunden. Am Handy ist sie die feste, deckende Leiste, nach der Safari
+        seine schwebenden Leisten färbt (`.safari-bar` in globals.css); ohne sie
+        schiene beim Scrollen Text hinter der Statusleiste durch.
+      */}
+      <div className="safari-bar-slot play-lang-bar">
+        <div className="safari-bar flex items-center justify-center px-2 py-3">
+          <PlayLangPicker lang={lang} label={copy.langLabel} />
+        </div>
+      </div>
+
+      <main lang={lang} className="mx-auto max-w-3xl px-5 pb-16 pt-6 text-center sm:px-8 sm:pt-10">
         {neon ? (
           // Schwarzlicht: der Name als Leuchtröhre in einem Neonrahmen (globals.css, .theme-neon).
-          <div className="neon-frame mx-auto mt-5 max-w-lg rounded-[1.6rem] px-4 py-6">
-            <h1 className="neon-tube text-[clamp(2.1rem,8vw,3.2rem)] leading-[1.05]">{course.name}</h1>
+          <div className="neon-frame mx-auto max-w-lg rounded-[1.6rem] px-4 py-5">
+            <h1 className="neon-tube text-[clamp(2rem,8vw,3.2rem)] leading-[1.05]">{course.name}</h1>
           </div>
         ) : adventure ? (
           // Abenteuer: der Name als Holzschild mit Nägeln (globals.css, .theme-adventure).
-          <div className="wood-sign mx-auto mt-6 max-w-lg px-5 py-6">
+          <div className="wood-sign mx-auto max-w-lg px-5 py-5">
             <h1 className="wood-title text-[clamp(1.9rem,7.5vw,2.9rem)] leading-[1.1]">{course.name}</h1>
           </div>
         ) : (
-          <h1 className="mt-4 font-display text-[clamp(2rem,5.5vw,3.2rem)] leading-[1.05] tracking-[-0.02em]">
+          <h1 className="font-display text-[clamp(2rem,5.5vw,3.2rem)] leading-[1.05] tracking-[-0.02em]">
             {course.name}
           </h1>
         )}
         {course.location ? <p className="mt-3 text-cream/55">{course.location}</p> : null}
 
-        <p className="mx-auto mt-7 max-w-lg text-lg leading-relaxed text-cream/75">
+        <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-cream/75">
           {course.welcome || (isGolf ? copy.welcomeGolf : copy.welcomeMinigolf)}
         </p>
 
         {/*
-          Der Knopf hilft nur, wenn die App schon installiert ist. Sie fängt
-          diese Adresse dann ohnehin selbst ab – dieser Weg bleibt für den
-          Fall, dass jemand den Link weitergeschickt hat.
+          Ein einziger großer Knopf „Starten“ – er führt zur Namensseite, von
+          dort geht es in die Runde. Wer die App hat, landet gar nicht hier:
+          iOS fängt die Adresse dann selbst ab. Der Anker `#zaehlkarte` bleibt
+          für ältere Links.
         */}
-        {/*
-          Der große Knopf ist der Weg, den die meisten hier brauchen: Wer die
-          App hätte, wäre gar nicht auf dieser Seite gelandet. Er springt nur
-          zur Zählkarte weiter unten – deshalb ein Anker, kein neuer Schritt.
-        */}
-        <a
-          href="#zaehlkarte"
-          className="btn-brass mx-auto mt-9 flex w-full max-w-lg flex-col gap-0.5 rounded-2xl py-4 text-lg shadow-[0_10px_30px_-10px_var(--color-brass)]"
-        >
-          <span>{copy.playNoApp} ↓</span>
-          <span className="text-xs font-medium opacity-70">{copy.playNoAppHint}</span>
-        </a>
-
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <a href={deepLink} className="btn-ghost">
-            {copy.openInApp}
-          </a>
-          <a href={`${SITE_URL}/laden`} className="btn-ghost">
-            {copy.getApp}
-          </a>
-        </div>
-
-        <CourseHintList hints={course.facilityHints} lang={lang} />
-
-        <div id="zaehlkarte" className="scroll-mt-6">
+        <div id="zaehlkarte" className="scroll-mt-20">
           <WebScorecard
             slug={course.slug}
             kind={course.kind}
@@ -160,16 +152,22 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/p/[
             pars={pars}
             maxStrokes={course.kind === "minigolf" ? course.maxStrokes : null}
             rules={course.kind === "minigolf" ? course.gameRules : undefined}
+            hints={course.facilityHints}
             theme={theme}
             lang={lang}
           />
         </div>
 
-        <p className="mx-auto mt-8 max-w-lg text-sm leading-relaxed text-cream/45">
-          {copy.playFootnote}
+        <CourseHintList hints={course.facilityHints} lang={lang} />
+
+        <p className="mx-auto mt-12 max-w-lg text-sm leading-relaxed text-cream/45">
+          {copy.playFootnote}{" "}
+          <a href={`${SITE_URL}/laden`} className="whitespace-nowrap underline underline-offset-4">
+            {copy.getApp}
+          </a>
         </p>
 
-        <p className="mt-10 text-sm">
+        <p className="mt-6 text-sm">
           <Link href={detailPath} className={`${neon ? "text-[#2EF2FF]" : adventure ? "font-bold text-[#2F5D3A]" : "text-brass"} underline underline-offset-4`}>
             {copy.moreAbout(course.name)}
           </Link>

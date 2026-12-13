@@ -18,6 +18,7 @@ export function mapHoles(holeData: Hole[], holes: number): MapHole[] {
       length: hole?.length ?? null,
       tee: hole ? point(hole.teeLat, hole.teeLon) : null,
       flag: hole ? point(hole.flagLat, hole.flagLon) : null,
+      path: (hole?.path ?? []).map((p) => ({ lat: p.lat, lon: p.lon })),
       tees: (hole?.tees ?? []).flatMap((tee) => {
         const at = point(tee.lat, tee.lon);
         return at ? [{ color: tee.color, point: at, length: tee.length }] : [];

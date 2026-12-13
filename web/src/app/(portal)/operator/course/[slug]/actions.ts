@@ -135,7 +135,7 @@ export async function saveCourseTheme(slug: string, payload: unknown): Promise<T
 }
 
 function emptyHole(number: number) {
-  return { number, par: null, hcp: null, length: null, teeLat: null, teeLon: null, flagLat: null, flagLon: null, tees: [] };
+  return { number, par: null, hcp: null, length: null, teeLat: null, teeLon: null, flagLat: null, flagLon: null, tees: [], path: [] };
 }
 
 /**

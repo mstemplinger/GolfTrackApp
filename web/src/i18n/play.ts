@@ -66,14 +66,11 @@ export interface PlayCopy {
   searchNone: string;
   searchNoneAfter: string;
   // QR-Ziel
-  kindGolf: string;
-  kindMinigolf: string;
   welcomeGolf: string;
   welcomeMinigolf: string;
-  openInApp: string;
   getApp: string;
-  playNoApp: string;
-  playNoAppHint: string;
+  /** Der eine große Knopf auf der QR-Seite – führt zur Namensseite. */
+  startPlay: string;
   playFootnote: string;
   moreAbout: (name: string) => string;
   playMetaTitle: (name: string) => string;
@@ -103,17 +100,39 @@ export interface PlayCopy {
   consentYes: string;
   consentNo: string;
   consentPrivacy: string;
+  /** Nur mit Dankeschön der Anlage: wie man es bekommt (Code am Ende, an der Kasse zeigen). */
+  consentRewardHow: string;
   /** Hausregel der Anlage, unter der Bahnnummer: „Max. 6 Schläge, dann 7“. */
   maxStrokesRule: (max: number) => string;
   /** Spielregeln der Anlage (Betreiber-Portal). */
   startLane: string;
   houseRules: string;
+  /** Überschrift über den Hinweisen der Anlage während der Runde. */
+  goodToKnow: string;
   timeLeft: (minutes: number) => string;
   timeUp: string;
   /** Dankeschön fürs Teilen: Ankündigung, Überschrift und Hinweis zum Code. */
   rewardOffer: (text: string) => string;
   rewardTitle: string;
   rewardShow: string;
+  /** Frist des Codes vor der Runde – Minuten oder `"day"` (bis Tagesende). */
+  rewardValid: (validFor: number | "day") => string;
+  /** Unter dem Code: „Gültig bis 15:30“ */
+  rewardValidUntil: (time: string) => string;
+  rewardExpired: string;
+  /** „Auf dem Platz“: Frage, ob der Betreiber Name und Loch sehen darf. */
+  presenceTitle: (club: string) => string;
+  presenceText: (club: string, golf: boolean) => string;
+  presenceNameLabel: string;
+  presenceYes: string;
+  presenceNo: string;
+  /** Im Browser gibt es keine Push-Mitteilungen – das muss man vorher wissen. */
+  presenceWebNote: string;
+  presenceVisible: (club: string) => string;
+  presenceStop: string;
+  messageFrom: (club: string) => string;
+  messageSent: (time: string) => string;
+  messageOk: string;
   discard: string;
   result: string;
   total: (n: number) => string;
@@ -134,6 +153,12 @@ export interface PlayCopy {
   noStrokesYet: string;
   /** Weiter-Knopf, wenn bei jemandem noch Schläge fehlen. */
   nextAnyway: string;
+  /** Gesperrte Bahnen (Minigolf): „Die Bahnen 3 und 7 sind gerade nicht verfügbar.“ */
+  closedLanes: (lanes: number[]) => string;
+  /** Unter dem Hinweis auf einer gesperrten Bahn mitten in der Runde. */
+  laneClosedNext: string;
+  /** Kurz für die Bahnleiste (Vorlesen): „nicht verfügbar“. */
+  laneUnavailable: string;
   trophies: string;
   nobody: string;
   newRound: string;
@@ -147,6 +172,32 @@ export interface PlayCopy {
   stillOpen: string;
   contestsTeaser: string;
   challenges: Record<ChallengeId, ChallengeCopy>;
+}
+
+/**
+ * Zeitspanne der Code-Frist in einer Sprache: Minuten unter einer Stunde,
+ * sonst ganze Stunden. `forms` = [Minuten(n), eine Stunde, Stunden(n)].
+ */
+function validSpan(
+  minutes: number,
+  forms: [(n: number) => string, string, (n: number) => string],
+): string {
+  if (minutes < 60) return forms[0](minutes);
+  return minutes === 60 ? forms[1] : forms[2](Math.round(minutes / 60));
+}
+
+/** Polnisch/Tschechisch: 1 – 2 bis 4 – ab 5 (pl: auch 22–24 wie 2–4). */
+function slavic(n: number, few: string, many: string, pl: boolean): string {
+  const last = n % 10;
+  const teen = n % 100 >= 12 && n % 100 <= 14;
+  const isFew = pl ? last >= 2 && last <= 4 && !teen : n >= 2 && n <= 4;
+  return `${n} ${isFew ? few : many}`;
+}
+
+/** „3“, „3 und 7“, „3, 7 und 12“ – mit dem „und“ der jeweiligen Sprache. */
+function joinLanes(lanes: number[], and: string): string {
+  if (lanes.length < 2) return String(lanes[0] ?? "");
+  return `${lanes.slice(0, -1).join(", ")} ${and} ${lanes[lanes.length - 1]}`;
 }
 
 const de: PlayCopy = {
@@ -170,26 +221,21 @@ const de: PlayCopy = {
   searchNone:
     "Kein Platz gefunden. Steht deiner noch nicht im Verzeichnis, kann ihn der Betreiber unter",
   searchNoneAfter: "eintragen.",
-  kindGolf: "Golfplatz",
-  kindMinigolf: "Minigolf",
   welcomeGolf: "Schön, dass du da bist! Ab jetzt zählen wir für dich mit – Loch für Loch.",
   welcomeMinigolf: "Schön, dass du da bist! Ab jetzt zählen wir für dich mit – Bahn für Bahn.",
-  openInApp: "In der App öffnen",
   getApp: "GolfTrack laden",
-  playNoApp: "Ohne App mitzählen",
-  playNoAppHint: "Direkt hier im Browser – nichts installieren",
+  startPlay: "Starten",
   playFootnote:
     "Die Zählkarte hier reicht für die Runde. Laufspur, Schlagweiten, Handicap und die Auswertung über alle Runden gibt es in der App.",
   moreAbout: (name) => `Mehr zu ${name}`,
   playMetaTitle: (name) => `${name} · Runde mitzählen`,
   playMetaDescription: (name) =>
-    `Zähle deine Runde auf ${name} mit – mit der App, ohne Installation oder direkt im Browser.`,
+    `Zähl deine Runde auf ${name} mit – mit der App, ohne Installation oder direkt im Browser.`,
   notFound: "Platz nicht gefunden · GolfTrack",
   holesUnit: (kind) => (kind === "golf" ? "Löcher" : "Bahnen"),
   holeUnit: (kind) => (kind === "golf" ? "Loch" : "Bahn"),
-  setupTitle: "Ohne App mitzählen",
-  setupText:
-    "Direkt im Browser, ohne Anmeldung. Der Stand bleibt auf diesem Gerät – auch wenn du das Fenster schließt.",
+  setupTitle: "Wer spielt mit?",
+  setupText: "Namen eintragen – oder die Felder einfach leer lassen.",
   player: (n) => `Spieler ${n}`,
   playerName: (n) => `Name von Spieler ${n}`,
   addPlayer: "+ Hinzufügen",
@@ -208,14 +254,34 @@ const de: PlayCopy = {
   consentYes: "Ja",
   consentNo: "Nein",
   consentPrivacy: "Datenschutz",
+  consentRewardHow: "Sagst du Ja, bekommst du am Ende der Runde einen Code. Den zeigst du an der Kasse.",
   maxStrokesRule: (max) => `Max. ${max} Schläge, dann ${max + 1}`,
   startLane: "Startbahn",
   houseRules: "Hausregeln",
+  goodToKnow: "Gut zu wissen",
   timeLeft: (minutes) => `Noch ${minutes} Min. Spielzeit`,
   timeUp: "Spielzeit vorbei",
   rewardOffer: (text) => `Als Dankeschön: ${text}`,
   rewardTitle: "Dein Dankeschön",
   rewardShow: "Zeig diesen Code an der Kasse.",
+  rewardValid: (validFor) =>
+    validFor === "day"
+      ? "Der Code gilt bis zum Ende des Tages."
+      : `Der Code gilt ${validSpan(validFor, [(n) => `${n} Minuten`, "eine Stunde", (n) => `${n} Stunden`])} nach der Runde.`,
+  rewardValidUntil: (time) => `Gültig bis ${time}`,
+  rewardExpired: "Dieser Code ist abgelaufen.",
+  presenceTitle: (club) => `Für ${club} sichtbar sein?`,
+  presenceText: (club, golf) =>
+    `${club} möchte sehen, wer gerade ${golf ? "auf dem Platz" : "auf der Anlage"} ist. Der Betreiber sieht deinen Namen und ${golf ? "dein aktuelles Loch" : "deine aktuelle Bahn"}, solange die Runde läuft, und kann dir Nachrichten zum Spielbetrieb schicken (z. B. Gewitterwarnung, Sperrung). Mitspieler erscheinen nur als Anzahl.`,
+  presenceNameLabel: "Dein Name",
+  presenceYes: "Sichtbar sein",
+  presenceNo: "Nicht teilen",
+  presenceWebNote: "Nachrichten erscheinen hier, solange die Zählkarte offen ist. Beenden kannst du das jederzeit während der Runde.",
+  presenceVisible: (club) => `Sichtbar für ${club}`,
+  presenceStop: "Nicht mehr teilen",
+  messageFrom: (club) => `Nachricht von ${club}`,
+  messageSent: (time) => `Gesendet um ${time}`,
+  messageOk: "OK",
   discard: "Verwerfen",
   result: "Ergebnis",
   total: (n) => `Gesamt: ${n}`,
@@ -230,6 +296,12 @@ const de: PlayCopy = {
   plusHint: "Bei jedem Schlag einmal auf + tippen. Vertippt? Mit − zurück.",
   noStrokesYet: "Noch keine Schläge",
   nextAnyway: "Trotzdem weiter ›",
+  closedLanes: (lanes) =>
+    lanes.length === 1
+      ? `Bahn ${lanes[0]} ist gerade nicht verfügbar.`
+      : `Die Bahnen ${joinLanes(lanes, "und")} sind gerade nicht verfügbar.`,
+  laneClosedNext: "Einfach weiter zur nächsten Bahn – diese zählt nicht.",
+  laneUnavailable: "nicht verfügbar",
   trophies: "Pokale",
   nobody: "niemand",
   newRound: "Neue Runde",
@@ -293,14 +365,10 @@ const en: PlayCopy = {
   courseCountFiltered: (shown, total) => `${shown} of ${total}`,
   searchNone: "No course found. If yours isn't listed yet, the operator can add it at",
   searchNoneAfter: ".",
-  kindGolf: "Golf course",
-  kindMinigolf: "Mini golf",
   welcomeGolf: "Great to have you here! From now on we keep score for you – hole by hole.",
   welcomeMinigolf: "Great to have you here! From now on we keep score for you – hole by hole.",
-  openInApp: "Open in the app",
   getApp: "Get GolfTrack",
-  playNoApp: "Keep score without the app",
-  playNoAppHint: "Right here in your browser – nothing to install",
+  startPlay: "Start",
   playFootnote:
     "The scorecard here is all you need for the round. Shot tracking, distances, handicap and stats across all your rounds are in the app.",
   moreAbout: (name) => `More about ${name}`,
@@ -310,9 +378,8 @@ const en: PlayCopy = {
   notFound: "Course not found · GolfTrack",
   holesUnit: () => "holes",
   holeUnit: () => "Hole",
-  setupTitle: "Keep score without the app",
-  setupText:
-    "Right in the browser, no sign-up. The score stays on this device – even if you close the window.",
+  setupTitle: "Who's playing?",
+  setupText: "Enter the names – or just leave the fields empty.",
   player: (n) => `Player ${n}`,
   playerName: (n) => `Name of player ${n}`,
   addPlayer: "+ Add",
@@ -331,14 +398,34 @@ const en: PlayCopy = {
   consentYes: "Yes",
   consentNo: "No",
   consentPrivacy: "Privacy",
+  consentRewardHow: "Say yes and you'll get a code at the end of the round. Just show it at the till.",
   maxStrokesRule: (max) => `Max. ${max} strokes, then ${max + 1}`,
   startLane: "Starting hole",
   houseRules: "House rules",
+  goodToKnow: "Good to know",
   timeLeft: (minutes) => `${minutes} min of playing time left`,
   timeUp: "Playing time is up",
   rewardOffer: (text) => `As a thank-you: ${text}`,
   rewardTitle: "Your thank-you",
   rewardShow: "Show this code at the till.",
+  rewardValid: (validFor) =>
+    validFor === "day"
+      ? "The code is valid until the end of the day."
+      : `The code is valid for ${validSpan(validFor, [(n) => `${n} minutes`, "one hour", (n) => `${n} hours`])} after the round.`,
+  rewardValidUntil: (time) => `Valid until ${time}`,
+  rewardExpired: "This code has expired.",
+  presenceTitle: (club) => `Be visible to ${club}?`,
+  presenceText: (club) =>
+    `${club} would like to see who is playing right now. The operator sees your name and your current hole while the round is running and can send you messages about play (e.g. storm warning, closure). Other players only appear as a number.`,
+  presenceNameLabel: "Your name",
+  presenceYes: "Be visible",
+  presenceNo: "Don't share",
+  presenceWebNote: "Messages appear here while the scorecard is open. You can stop sharing at any time during the round.",
+  presenceVisible: (club) => `Visible to ${club}`,
+  presenceStop: "Stop sharing",
+  messageFrom: (club) => `Message from ${club}`,
+  messageSent: (time) => `Sent at ${time}`,
+  messageOk: "OK",
   discard: "Discard",
   result: "Result",
   total: (n) => `Total: ${n}`,
@@ -353,6 +440,12 @@ const en: PlayCopy = {
   plusHint: "Tap + once for every stroke. Mistake? Tap − to undo.",
   noStrokesYet: "No strokes yet",
   nextAnyway: "Continue anyway ›",
+  closedLanes: (lanes) =>
+    lanes.length === 1
+      ? `Hole ${lanes[0]} is currently unavailable.`
+      : `Holes ${joinLanes(lanes, "and")} are currently unavailable.`,
+  laneClosedNext: "Just move on to the next hole – this one doesn't count.",
+  laneUnavailable: "unavailable",
   trophies: "Trophies",
   nobody: "nobody",
   newRound: "New round",
@@ -417,14 +510,10 @@ const fr: PlayCopy = {
   searchNone:
     "Aucun parcours trouvé. Si le tien n'est pas encore dans l'annuaire, l'exploitant peut l'ajouter sur",
   searchNoneAfter: ".",
-  kindGolf: "Parcours de golf",
-  kindMinigolf: "Minigolf",
   welcomeGolf: "Ravi de te voir ! Désormais, on compte pour toi – trou après trou.",
   welcomeMinigolf: "Ravi de te voir ! Désormais, on compte pour toi – piste après piste.",
-  openInApp: "Ouvrir dans l'app",
   getApp: "Télécharger GolfTrack",
-  playNoApp: "Compter sans l'app",
-  playNoAppHint: "Directement dans le navigateur – rien à installer",
+  startPlay: "Commencer",
   playFootnote:
     "La carte de score ici suffit pour la partie. Le tracé, les distances, le handicap et les statistiques de toutes tes parties sont dans l'app.",
   moreAbout: (name) => `En savoir plus sur ${name}`,
@@ -434,9 +523,8 @@ const fr: PlayCopy = {
   notFound: "Parcours introuvable · GolfTrack",
   holesUnit: (kind) => (kind === "golf" ? "trous" : "pistes"),
   holeUnit: (kind) => (kind === "golf" ? "Trou" : "Piste"),
-  setupTitle: "Compter sans l'app",
-  setupText:
-    "Directement dans le navigateur, sans inscription. Le score reste sur cet appareil – même si tu fermes la fenêtre.",
+  setupTitle: "Qui joue ?",
+  setupText: "Saisis les noms – ou laisse simplement les champs vides.",
   player: (n) => `Joueur ${n}`,
   playerName: (n) => `Nom du joueur ${n}`,
   addPlayer: "+ Ajouter",
@@ -455,14 +543,34 @@ const fr: PlayCopy = {
   consentYes: "Oui",
   consentNo: "Non",
   consentPrivacy: "Confidentialité",
+  consentRewardHow: "Si tu dis oui, tu reçois un code à la fin de la partie. Montre-le à la caisse.",
   maxStrokesRule: (max) => `${max} coups max., puis ${max + 1}`,
   startLane: "Piste de départ",
   houseRules: "Règles de la maison",
+  goodToKnow: "Bon à savoir",
   timeLeft: (minutes) => `Encore ${minutes} min de jeu`,
   timeUp: "Temps de jeu écoulé",
   rewardOffer: (text) => `En remerciement : ${text}`,
   rewardTitle: "Votre remerciement",
   rewardShow: "Montrez ce code à la caisse.",
+  rewardValid: (validFor) =>
+    validFor === "day"
+      ? "Le code est valable jusqu'à la fin de la journée."
+      : `Le code est valable ${validSpan(validFor, [(n) => `${n} minutes`, "une heure", (n) => `${n} heures`])} après la partie.`,
+  rewardValidUntil: (time) => `Valable jusqu'à ${time}`,
+  rewardExpired: "Ce code a expiré.",
+  presenceTitle: (club) => `Être visible pour ${club} ?`,
+  presenceText: (club, golf) =>
+    `${club} souhaite voir qui joue en ce moment. L'exploitant voit ton nom et ${golf ? "ton trou actuel" : "ta piste actuelle"} pendant la partie et peut t'envoyer des messages sur le jeu (p. ex. alerte orage, fermeture). Les autres joueurs n'apparaissent que sous forme de nombre.`,
+  presenceNameLabel: "Ton nom",
+  presenceYes: "Être visible",
+  presenceNo: "Ne pas partager",
+  presenceWebNote: "Les messages s'affichent ici tant que la carte de score est ouverte. Tu peux arrêter le partage à tout moment pendant la partie.",
+  presenceVisible: (club) => `Visible pour ${club}`,
+  presenceStop: "Arrêter le partage",
+  messageFrom: (club) => `Message de ${club}`,
+  messageSent: (time) => `Envoyé à ${time}`,
+  messageOk: "OK",
   discard: "Abandonner",
   result: "Résultat",
   total: (n) => `Total : ${n}`,
@@ -477,6 +585,12 @@ const fr: PlayCopy = {
   plusHint: "Touchez + à chaque coup. Une erreur ? Corrigez avec −.",
   noStrokesYet: "Aucun coup saisi",
   nextAnyway: "Continuer quand même ›",
+  closedLanes: (lanes) =>
+    lanes.length === 1
+      ? `La piste ${lanes[0]} est actuellement indisponible.`
+      : `Les pistes ${joinLanes(lanes, "et")} sont actuellement indisponibles.`,
+  laneClosedNext: "Passe simplement à la piste suivante – celle-ci ne compte pas.",
+  laneUnavailable: "indisponible",
   trophies: "Trophées",
   nobody: "personne",
   newRound: "Nouvelle partie",
@@ -541,14 +655,10 @@ const it: PlayCopy = {
   searchNone:
     "Nessun campo trovato. Se il tuo non è ancora nell'elenco, il gestore può aggiungerlo su",
   searchNoneAfter: ".",
-  kindGolf: "Campo da golf",
-  kindMinigolf: "Minigolf",
   welcomeGolf: "Che bello averti qui! Da ora contiamo noi per te – buca dopo buca.",
   welcomeMinigolf: "Che bello averti qui! Da ora contiamo noi per te – pista dopo pista.",
-  openInApp: "Apri nell'app",
   getApp: "Scarica GolfTrack",
-  playNoApp: "Conta senza app",
-  playNoAppHint: "Direttamente nel browser – niente da installare",
+  startPlay: "Inizia",
   playFootnote:
     "Lo segnapunti qui basta per il giro. Tracciato, distanze, handicap e statistiche su tutti i giri sono nell'app.",
   moreAbout: (name) => `Di più su ${name}`,
@@ -558,9 +668,8 @@ const it: PlayCopy = {
   notFound: "Campo non trovato · GolfTrack",
   holesUnit: (kind) => (kind === "golf" ? "buche" : "piste"),
   holeUnit: (kind) => (kind === "golf" ? "Buca" : "Pista"),
-  setupTitle: "Segna i colpi senza app",
-  setupText:
-    "Direttamente nel browser, senza registrazione. Il punteggio resta su questo dispositivo – anche se chiudi la finestra.",
+  setupTitle: "Chi gioca?",
+  setupText: "Inserisci i nomi – oppure lascia semplicemente i campi vuoti.",
   player: (n) => `Giocatore ${n}`,
   playerName: (n) => `Nome del giocatore ${n}`,
   addPlayer: "+ Aggiungi",
@@ -579,14 +688,34 @@ const it: PlayCopy = {
   consentYes: "Sì",
   consentNo: "No",
   consentPrivacy: "Privacy",
+  consentRewardHow: "Se dici sì, alla fine del giro ricevi un codice. Mostralo alla cassa.",
   maxStrokesRule: (max) => `Max. ${max} colpi, poi ${max + 1}`,
   startLane: "Buca di partenza",
   houseRules: "Regole della casa",
+  goodToKnow: "Buono a sapersi",
   timeLeft: (minutes) => `Ancora ${minutes} min di gioco`,
   timeUp: "Tempo di gioco scaduto",
   rewardOffer: (text) => `Come ringraziamento: ${text}`,
   rewardTitle: "Il tuo ringraziamento",
   rewardShow: "Mostra questo codice alla cassa.",
+  rewardValid: (validFor) =>
+    validFor === "day"
+      ? "Il codice è valido fino a fine giornata."
+      : `Il codice è valido per ${validSpan(validFor, [(n) => `${n} minuti`, "un'ora", (n) => `${n} ore`])} dopo il giro.`,
+  rewardValidUntil: (time) => `Scade: ${time}`,
+  rewardExpired: "Questo codice è scaduto.",
+  presenceTitle: (club) => `Essere visibile per ${club}?`,
+  presenceText: (club, golf) =>
+    `${club} vuole vedere chi sta giocando in questo momento. Il gestore vede il tuo nome e ${golf ? "la buca" : "la pista"} in cui ti trovi finché la partita è in corso e può mandarti messaggi sul gioco (ad es. allerta temporale, chiusura). Gli altri giocatori compaiono solo come numero.`,
+  presenceNameLabel: "Il tuo nome",
+  presenceYes: "Essere visibile",
+  presenceNo: "Non condividere",
+  presenceWebNote: "I messaggi compaiono qui finché lo score è aperto. Puoi smettere di condividere in qualsiasi momento durante la partita.",
+  presenceVisible: (club) => `Visibile per ${club}`,
+  presenceStop: "Smetti di condividere",
+  messageFrom: (club) => `Messaggio da ${club}`,
+  messageSent: (time) => `Inviato alle ${time}`,
+  messageOk: "OK",
   discard: "Scarta",
   result: "Risultato",
   total: (n) => `Totale: ${n}`,
@@ -601,6 +730,12 @@ const it: PlayCopy = {
   plusHint: "Tocca + a ogni colpo. Errore? Correggi con −.",
   noStrokesYet: "Nessun colpo",
   nextAnyway: "Continua comunque ›",
+  closedLanes: (lanes) =>
+    lanes.length === 1
+      ? `La pista ${lanes[0]} al momento non è disponibile.`
+      : `Le piste ${joinLanes(lanes, "e")} al momento non sono disponibili.`,
+  laneClosedNext: "Passa alla pista successiva – questa non conta.",
+  laneUnavailable: "non disponibile",
   trophies: "Trofei",
   nobody: "nessuno",
   newRound: "Nuovo giro",
@@ -665,14 +800,10 @@ const es: PlayCopy = {
   searchNone:
     "No se encontró ningún campo. Si el tuyo aún no está en el directorio, el operador puede añadirlo en",
   searchNoneAfter: ".",
-  kindGolf: "Campo de golf",
-  kindMinigolf: "Minigolf",
   welcomeGolf: "¡Qué bien que estés aquí! A partir de ahora contamos por ti – hoyo a hoyo.",
   welcomeMinigolf: "¡Qué bien que estés aquí! A partir de ahora contamos por ti – pista a pista.",
-  openInApp: "Abrir en la app",
   getApp: "Descargar GolfTrack",
-  playNoApp: "Contar sin la app",
-  playNoAppHint: "Directamente en el navegador – sin instalar nada",
+  startPlay: "Empezar",
   playFootnote:
     "La tarjeta de aquí basta para la vuelta. El recorrido, las distancias, el hándicap y las estadísticas de todas tus vueltas están en la app.",
   moreAbout: (name) => `Más sobre ${name}`,
@@ -682,9 +813,8 @@ const es: PlayCopy = {
   notFound: "Campo no encontrado · GolfTrack",
   holesUnit: (kind) => (kind === "golf" ? "hoyos" : "pistas"),
   holeUnit: (kind) => (kind === "golf" ? "Hoyo" : "Pista"),
-  setupTitle: "Contar sin la app",
-  setupText:
-    "Directamente en el navegador, sin registro. La puntuación se queda en este dispositivo – aunque cierres la ventana.",
+  setupTitle: "¿Quién juega?",
+  setupText: "Escribe los nombres – o deja los campos vacíos.",
   player: (n) => `Jugador ${n}`,
   playerName: (n) => `Nombre del jugador ${n}`,
   addPlayer: "+ Añadir",
@@ -703,14 +833,34 @@ const es: PlayCopy = {
   consentYes: "Sí",
   consentNo: "No",
   consentPrivacy: "Privacidad",
+  consentRewardHow: "Si dices que sí, al final de la ronda recibes un código. Enséñalo en caja.",
   maxStrokesRule: (max) => `Máx. ${max} golpes, luego ${max + 1}`,
   startLane: "Hoyo de salida",
   houseRules: "Normas de la casa",
+  goodToKnow: "Información útil",
   timeLeft: (minutes) => `Quedan ${minutes} min de juego`,
   timeUp: "Se acabó el tiempo de juego",
   rewardOffer: (text) => `Como agradecimiento: ${text}`,
   rewardTitle: "Tu agradecimiento",
   rewardShow: "Enseña este código en caja.",
+  rewardValid: (validFor) =>
+    validFor === "day"
+      ? "El código es válido hasta el final del día."
+      : `El código es válido durante ${validSpan(validFor, [(n) => `${n} minutos`, "una hora", (n) => `${n} horas`])} después de la ronda.`,
+  rewardValidUntil: (time) => `Válido hasta: ${time}`,
+  rewardExpired: "Este código ha caducado.",
+  presenceTitle: (club) => `¿Ser visible para ${club}?`,
+  presenceText: (club, golf) =>
+    `${club} quiere ver quién está jugando ahora. El operador ve tu nombre y ${golf ? "el hoyo" : "la pista"} en que estás mientras dura la vuelta y puede enviarte mensajes sobre el juego (p. ej. aviso de tormenta, cierre). Los demás jugadores solo aparecen como número.`,
+  presenceNameLabel: "Tu nombre",
+  presenceYes: "Ser visible",
+  presenceNo: "No compartir",
+  presenceWebNote: "Los mensajes aparecen aquí mientras la tarjeta esté abierta. Puedes dejar de compartir en cualquier momento durante la vuelta.",
+  presenceVisible: (club) => `Visible para ${club}`,
+  presenceStop: "Dejar de compartir",
+  messageFrom: (club) => `Mensaje de ${club}`,
+  messageSent: (time) => `Enviado a las ${time}`,
+  messageOk: "OK",
   discard: "Descartar",
   result: "Resultado",
   total: (n) => `Total: ${n}`,
@@ -725,6 +875,12 @@ const es: PlayCopy = {
   plusHint: "Toca + en cada golpe. ¿Error? Corrige con −.",
   noStrokesYet: "Sin golpes",
   nextAnyway: "Seguir de todos modos ›",
+  closedLanes: (lanes) =>
+    lanes.length === 1
+      ? `La pista ${lanes[0]} no está disponible en este momento.`
+      : `Las pistas ${joinLanes(lanes, "y")} no están disponibles en este momento.`,
+  laneClosedNext: "Pasa a la siguiente pista – esta no cuenta.",
+  laneUnavailable: "no disponible",
   trophies: "Trofeos",
   nobody: "nadie",
   newRound: "Nueva vuelta",
@@ -805,14 +961,10 @@ const pl: PlayCopy = {
   searchNone:
     "Nie znaleziono pola. Jeśli twojego jeszcze nie ma w katalogu, zarządca może je dodać na",
   searchNoneAfter: ".",
-  kindGolf: "Pole golfowe",
-  kindMinigolf: "Minigolf",
   welcomeGolf: "Miło, że jesteś! Od teraz liczymy za ciebie – dołek po dołku.",
   welcomeMinigolf: "Miło, że jesteś! Od teraz liczymy za ciebie – tor po torze.",
-  openInApp: "Otwórz w aplikacji",
   getApp: "Pobierz GolfTrack",
-  playNoApp: "Licz bez aplikacji",
-  playNoAppHint: "Prosto w przeglądarce – bez instalowania",
+  startPlay: "Rozpocznij",
   playFootnote:
     "Ta karta wyników wystarczy na rundę. Ślad gry, odległości, handicap i statystyki ze wszystkich rund są w aplikacji.",
   moreAbout: (name) => `Więcej o ${name}`,
@@ -822,9 +974,8 @@ const pl: PlayCopy = {
   notFound: "Nie znaleziono pola · GolfTrack",
   holesUnit: (kind) => (kind === "golf" ? "dołków" : "torów"),
   holeUnit: (kind) => (kind === "golf" ? "Dołek" : "Tor"),
-  setupTitle: "Licz bez aplikacji",
-  setupText:
-    "Prosto w przeglądarce, bez logowania. Wynik zostaje na tym urządzeniu – nawet jeśli zamkniesz okno.",
+  setupTitle: "Kto gra?",
+  setupText: "Wpisz imiona – albo po prostu zostaw pola puste.",
   player: (n) => `Gracz ${n}`,
   playerName: (n) => `Imię gracza ${n}`,
   addPlayer: "+ Dodaj",
@@ -843,14 +994,34 @@ const pl: PlayCopy = {
   consentYes: "Tak",
   consentNo: "Nie",
   consentPrivacy: "Prywatność",
+  consentRewardHow: "Jeśli się zgodzisz, na koniec rundy dostaniesz kod. Pokaż go przy kasie.",
   maxStrokesRule: (max) => `Maks. ${max} uderzeń, potem ${max + 1}`,
   startLane: "Dołek startowy",
   houseRules: "Zasady obiektu",
+  goodToKnow: "Dobrze wiedzieć",
   timeLeft: (minutes) => `Zostało ${minutes} min gry`,
   timeUp: "Czas gry minął",
   rewardOffer: (text) => `W podziękowaniu: ${text}`,
   rewardTitle: "Twoje podziękowanie",
   rewardShow: "Pokaż ten kod przy kasie.",
+  rewardValid: (validFor) =>
+    validFor === "day"
+      ? "Kod jest ważny do końca dnia."
+      : `Kod jest ważny przez ${validSpan(validFor, [(n) => slavic(n, "minuty", "minut", true), "godzinę", (n) => slavic(n, "godziny", "godzin", true)])} po zakończeniu rundy.`,
+  rewardValidUntil: (time) => `Ważny do ${time}`,
+  rewardExpired: "Ten kod wygasł.",
+  presenceTitle: (club) => `Być widocznym dla ${club}?`,
+  presenceText: (club, golf) =>
+    `${club} chce widzieć, kto teraz gra. Operator widzi twoje imię i ${golf ? "dołek" : "tor"}, na którym jesteś, dopóki trwa runda, i może wysyłać ci wiadomości o grze (np. ostrzeżenie przed burzą, zamknięcie). Współgracze widoczni są tylko jako liczba.`,
+  presenceNameLabel: "Twoje imię",
+  presenceYes: "Bądź widoczny",
+  presenceNo: "Nie udostępniaj",
+  presenceWebNote: "Wiadomości pojawiają się tutaj, dopóki karta wyników jest otwarta. Udostępnianie możesz wyłączyć w każdej chwili w trakcie rundy.",
+  presenceVisible: (club) => `Widoczny dla ${club}`,
+  presenceStop: "Przestań udostępniać",
+  messageFrom: (club) => `Wiadomość od ${club}`,
+  messageSent: (time) => `Wysłano o ${time}`,
+  messageOk: "OK",
   discard: "Odrzuć",
   result: "Wynik",
   total: (n) => `Razem: ${n}`,
@@ -866,6 +1037,12 @@ const pl: PlayCopy = {
   plusHint: "Przy każdym uderzeniu dotknij +. Pomyłka? Popraw przyciskiem −.",
   noStrokesYet: "Brak uderzeń",
   nextAnyway: "Mimo to dalej ›",
+  closedLanes: (lanes) =>
+    lanes.length === 1
+      ? `Tor ${lanes[0]} jest obecnie niedostępny.`
+      : `Tory ${joinLanes(lanes, "i")} są obecnie niedostępne.`,
+  laneClosedNext: "Przejdź do następnego toru – ten się nie liczy.",
+  laneUnavailable: "niedostępny",
   trophies: "Puchary",
   nobody: "nikt",
   newRound: "Nowa runda",
@@ -930,14 +1107,10 @@ const cs: PlayCopy = {
   searchNone:
     "Hřiště nenalezeno. Pokud tvoje ještě není v adresáři, provozovatel ho může přidat na",
   searchNoneAfter: ".",
-  kindGolf: "Golfové hřiště",
-  kindMinigolf: "Minigolf",
   welcomeGolf: "Vítej! Od teď počítáme za tebe – jamku po jamce.",
   welcomeMinigolf: "Vítej! Od teď počítáme za tebe – dráhu po dráze.",
-  openInApp: "Otevřít v aplikaci",
   getApp: "Stáhnout GolfTrack",
-  playNoApp: "Počítat bez aplikace",
-  playNoAppHint: "Přímo v prohlížeči – nic neinstaluješ",
+  startPlay: "Začít",
   playFootnote:
     "Tahle karta na kolo stačí. Záznam trasy, vzdálenosti, handicap a statistiky ze všech kol najdeš v aplikaci.",
   moreAbout: (name) => `Více o ${name}`,
@@ -947,9 +1120,8 @@ const cs: PlayCopy = {
   notFound: "Hřiště nenalezeno · GolfTrack",
   holesUnit: (kind) => (kind === "golf" ? "jamek" : "drah"),
   holeUnit: (kind) => (kind === "golf" ? "Jamka" : "Dráha"),
-  setupTitle: "Počítat bez aplikace",
-  setupText:
-    "Přímo v prohlížeči, bez přihlášení. Stav zůstane na tomto zařízení – i když okno zavřeš.",
+  setupTitle: "Kdo hraje?",
+  setupText: "Zadej jména – nebo pole prostě nech prázdná.",
   player: (n) => `Hráč ${n}`,
   playerName: (n) => `Jméno hráče ${n}`,
   addPlayer: "+ Přidat",
@@ -968,14 +1140,34 @@ const cs: PlayCopy = {
   consentYes: "Ano",
   consentNo: "Ne",
   consentPrivacy: "Ochrana soukromí",
+  consentRewardHow: "Když řekneš ano, dostaneš na konci hry kód. Ukaž ho u pokladny.",
   maxStrokesRule: (max) => `Max. ${max} úderů, pak ${max + 1}`,
   startLane: "Startovní jamka",
   houseRules: "Pravidla hřiště",
+  goodToKnow: "Dobré vědět",
   timeLeft: (minutes) => `Zbývá ${minutes} min hry`,
   timeUp: "Čas hry vypršel",
   rewardOffer: (text) => `Jako poděkování: ${text}`,
   rewardTitle: "Tvoje poděkování",
   rewardShow: "Ukaž tento kód u pokladny.",
+  rewardValid: (validFor) =>
+    validFor === "day"
+      ? "Kód platí do konce dne."
+      : `Kód platí ${validSpan(validFor, [(n) => slavic(n, "minuty", "minut", false), "hodinu", (n) => slavic(n, "hodiny", "hodin", false)])} po skončení hry.`,
+  rewardValidUntil: (time) => `Platí do ${time}`,
+  rewardExpired: "Platnost tohoto kódu vypršela.",
+  presenceTitle: (club) => `Být viditelný pro ${club}?`,
+  presenceText: (club, golf) =>
+    `${club} chce vidět, kdo právě hraje. Provozovatel vidí tvé jméno a ${golf ? "jamku" : "dráhu"}, na které jsi, dokud hra probíhá, a může ti posílat zprávy o provozu (např. varování před bouřkou, uzavření). Spoluhráči se zobrazí jen jako počet.`,
+  presenceNameLabel: "Tvoje jméno",
+  presenceYes: "Být viditelný",
+  presenceNo: "Nesdílet",
+  presenceWebNote: "Zprávy se zobrazí tady, dokud je karta otevřená. Sdílení můžeš kdykoli během hry ukončit.",
+  presenceVisible: (club) => `Viditelný pro ${club}`,
+  presenceStop: "Přestat sdílet",
+  messageFrom: (club) => `Zpráva od ${club}`,
+  messageSent: (time) => `Odesláno v ${time}`,
+  messageOk: "OK",
   discard: "Zahodit",
   result: "Výsledek",
   total: (n) => `Celkem: ${n}`,
@@ -990,6 +1182,12 @@ const cs: PlayCopy = {
   plusHint: "Při každém úderu klepněte na +. Překlep? Opravte tlačítkem −.",
   noStrokesYet: "Žádné údery",
   nextAnyway: "Přesto pokračovat ›",
+  closedLanes: (lanes) =>
+    lanes.length === 1
+      ? `Dráha ${lanes[0]} momentálně není k dispozici.`
+      : `Dráhy ${joinLanes(lanes, "a")} momentálně nejsou k dispozici.`,
+  laneClosedNext: "Pokračuj na další dráhu – tahle se nepočítá.",
+  laneUnavailable: "není k dispozici",
   trophies: "Poháry",
   nobody: "nikdo",
   newRound: "Nové kolo",

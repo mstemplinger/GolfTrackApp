@@ -63,7 +63,7 @@ export default async function MinigolfLandingPage({ params }: PageProps<"/minigo
       <Header lang="de" />
       <main className="mx-auto max-w-3xl px-5 pt-12 pb-20 text-center sm:px-8 sm:pt-16">
         <p className="marginal">Minigolf · {course.holes} Bahnen</p>
-        <h1 className="mt-4 font-display text-[clamp(2.2rem,6vw,3.6rem)] leading-[1.03] tracking-[-0.02em]">
+        <h1 className="mt-4 h-page font-display tracking-[-0.02em]">
           {course.name}
         </h1>
         {course.location ? <p className="mt-3 text-cream/55">{course.location}</p> : null}

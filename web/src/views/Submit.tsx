@@ -8,7 +8,7 @@ export function Submit({ lang }: { lang: Lang }) {
   return (
     <>
       <Header lang={lang} current="submit" />
-      <PageHeader index="11 — Formular" title={copy.title} lead={copy.lead} />
+      <PageHeader title={copy.title} lead={copy.lead} />
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
         <SubmitForm lang={lang} />
       </main>

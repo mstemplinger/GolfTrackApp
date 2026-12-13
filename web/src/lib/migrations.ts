@@ -351,6 +351,36 @@ const STATEMENTS = [
   // vorher stehen muss. Wird ein Konto gelöscht, bleibt die Anzeige stehen.
   `ALTER TABLE ads ADD COLUMN IF NOT EXISTS operator_id uuid REFERENCES operators(id) ON DELETE SET NULL`,
   `CREATE INDEX IF NOT EXISTS ads_operator_idx ON ads (operator_id)`,
+  // Laufende Runden mit Dankeschön-Code (`lib/liveRounds.ts`): Der Betreiber
+  // sieht im Portal, welche Codes gerade spielen. Bewusst getrennt von
+  // `round_stats` und ohne jede Verbindung dazu – keine Namen, keine
+  // Netzadresse; Zeilen verschwinden nach 48 Stunden.
+  `CREATE TABLE IF NOT EXISTS live_rounds (
+     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     course_slug  text NOT NULL,
+     code         text NOT NULL,
+     players      smallint NOT NULL,
+     lanes        smallint NOT NULL,
+     lane         smallint NOT NULL DEFAULT 1,
+     started_at   timestamptz NOT NULL DEFAULT now(),
+     seen_at      timestamptz NOT NULL DEFAULT now(),
+     finished_at  timestamptz,
+     redeemed_at  timestamptz
+   )`,
+  `CREATE INDEX IF NOT EXISTS live_rounds_course_idx ON live_rounds (course_slug, started_at)`,
+  // Live angemeldet (Dauer vom Server gemessen) oder erst beim Teilen angelegt
+  // (Dauer vom Gerät, auf 15 Minuten gerundet) – wichtig für die Warnung
+  // „zu schnell“ im Portal.
+  `ALTER TABLE live_rounds ADD COLUMN IF NOT EXISTS tracked boolean NOT NULL DEFAULT true`,
+  // Nach wie vielen Minuten ohne Lebenszeichen eine laufende Runde im Portal
+  // als abgebrochen gilt – vom Betreiber auf der Codes-Seite gewählt.
+  // NULL = Standard (lib/liveRounds.ts, DEFAULT_ABANDON_MINUTES).
+  `ALTER TABLE courses ADD COLUMN IF NOT EXISTS live_abandon_minutes smallint`,
+  // Bis wann ein Dankeschön-Code eingelöst werden kann – beim Rundenende aus
+  // der Einstellung der Anlage (`game_rules.reward.validFor`) festgeschrieben,
+  // damit eine spätere Änderung schon ausgegebene Codes nicht verschiebt.
+  // NULL = ohne Ablauf.
+  `ALTER TABLE live_rounds ADD COLUMN IF NOT EXISTS expires_at timestamptz`,
   // „Auf dem Platz“ (`lib/presence.ts`): Der Betreiber schaltet es je Platz
   // ein (nur mit Freigabe im Adminpanel, Baustein `auf-dem-platz`).
   `ALTER TABLE courses ADD COLUMN IF NOT EXISTS presence_enabled boolean NOT NULL DEFAULT false`,

@@ -95,7 +95,7 @@ export function ArModels({ models, siteUrl, pageUrl, qrSvg }: { models: ArModel[
       <aside className={device === "ios" || device === "android" ? "hidden" : "lg:pt-1"}>
         <p className="marginal">Am Rechner?</p>
         <p className="mt-3 text-sm leading-relaxed text-cream/70">
-          Code mit dem Handy scannen und die Werbemittel in echter Größe in Ihren Raum oder auf den Platz
+          Code mit dem Handy scannen und die Werbemittel in echter Größe in deinen Raum oder auf den Platz
           stellen – iPhone, iPad und Android mit ARCore.
         </p>
         <div

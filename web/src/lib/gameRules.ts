@@ -12,11 +12,26 @@ import { z } from "zod";
 export const TIE_BREAKS = ["shared", "aces"] as const;
 export type TieBreak = (typeof TIE_BREAKS)[number];
 
+/**
+ * Wie lange ein Dankeschön-Code nach Rundenende gilt – zur Auswahl im Portal,
+ * in Minuten. Dazu kommen „bis Tagesende“ (`"day"`, 23:59 deutscher Zeit) und
+ * „ohne Ablauf“ (`null`; dann verschwindet der Code erst mit der Runde nach
+ * 48 Stunden, siehe `lib/liveRounds.ts`).
+ */
+export const REWARD_VALID_MINUTES = [15, 30, 60, 120, 240, 1440] as const;
+
+export const rewardValiditySchema = z
+  .union([z.literal("day"), z.number().int().refine((n) => (REWARD_VALID_MINUTES as readonly number[]).includes(n))])
+  .nullable();
+export type RewardValidity = z.infer<typeof rewardValiditySchema>;
+
 export const rewardSchema = z.object({
-  /** Dankeschön fürs anonyme Teilen der Runde – an der Kasse gegen Tagescode. */
+  /** Dankeschön fürs anonyme Teilen der Runde – an der Kasse gegen den Code der Runde. */
   enabled: z.boolean().default(false),
   /** Was es gibt, in den Worten des Betreibers: „Ein Lutscher an der Kasse“. */
   text: z.string().trim().max(120).default(""),
+  /** Gültigkeit des Codes ab Rundenende. `null` = ohne Ablauf (bisheriges Verhalten). */
+  validFor: rewardValiditySchema.default(null),
 });
 
 export const gameRulesSchema = z.object({
@@ -32,7 +47,7 @@ export const gameRulesSchema = z.object({
   houseRules: z.string().trim().max(500).default(""),
   /** Spielzeit in Minuten (Zeitfenster, etwa im Schwarzlicht). `null` = keine. */
   playMinutes: z.number().int().min(10).max(600).nullable().default(null),
-  reward: rewardSchema.default({ enabled: false, text: "" }),
+  reward: rewardSchema.default({ enabled: false, text: "", validFor: null }),
 });
 
 export type GameRules = z.infer<typeof gameRulesSchema>;

@@ -34,20 +34,20 @@ export function accessMail(r: Recipient, kind: "created" | "reset"): { subject: 
   const content: EmailContent = {
     lang: r.lang,
     preheader: de
-      ? "Deine Zugangsdaten zur Platz-Statistik – das Passwort folgt in einer zweiten E-Mail."
+      ? "Ihre Zugangsdaten zur Platz-Statistik – das Passwort folgt in einer zweiten E-Mail."
       : "Your access to the course statistics – the password follows in a second email.",
     title: created
       ? de
-        ? "Dein Zugang zu GolfTrack für Betreiber"
+        ? "Ihr Zugang zu GolfTrack für Betreiber"
         : "Your access to GolfTrack for operators"
       : de
-        ? "Neues Passwort für deinen Zugang"
+        ? "Neues Passwort für Ihren Zugang"
         : "New password for your account",
     paragraphs: created
       ? de
         ? [
-            `Für „${r.name}“ wurde ein Zugang zur anonymen Rundenstatistik von GolfTrack eingerichtet. Dort siehst du, wann auf deiner Anlage viel los ist, wie lange gespielt wird und welche Bahnen schwer sind.`,
-            "Das Passwort schicken wir dir aus Sicherheitsgründen in einer zweiten, separaten E-Mail.",
+            `Für „${r.name}“ wurde ein Zugang zur anonymen Rundenstatistik von GolfTrack eingerichtet. Dort sehen Sie, wann auf Ihrer Anlage viel los ist, wie lange gespielt wird und welche Bahnen schwer sind.`,
+            "Das Passwort schicken wir Ihnen aus Sicherheitsgründen in einer zweiten, separaten E-Mail.",
           ]
         : [
             `An account for the anonymous GolfTrack round statistics has been set up for “${r.name}”. It shows when your course is busy, how long rounds take and which holes are hard.`,
@@ -55,7 +55,7 @@ export function accessMail(r: Recipient, kind: "created" | "reset"): { subject: 
           ]
       : de
         ? [
-            `Für deinen Zugang („${r.name}“) wurde ein neues Passwort erzeugt. Das bisherige gilt nicht mehr, und alle laufenden Anmeldungen wurden beendet.`,
+            `Für Ihren Zugang („${r.name}“) wurde ein neues Passwort erzeugt. Das bisherige gilt nicht mehr, und alle laufenden Anmeldungen wurden beendet.`,
             "Das neue Passwort folgt in einer zweiten, separaten E-Mail.",
           ]
         : [
@@ -72,12 +72,12 @@ export function accessMail(r: Recipient, kind: "created" | "reset"): { subject: 
     ],
     button: { label: de ? "Zur Anmeldung" : "Go to sign in", url: login },
     note: de
-      ? `Fragen oder diese E-Mail nicht erwartet? Schreib an ${SUPPORT}.`
+      ? `Fragen oder diese E-Mail nicht erwartet? Schreiben Sie an ${SUPPORT}.`
       : `Questions, or didn’t expect this email? Write to ${SUPPORT}.`,
   };
   const subject = created
     ? de
-      ? "Dein Zugang zur Platz-Statistik von GolfTrack"
+      ? "Ihr Zugang zur Platz-Statistik von GolfTrack"
       : "Your access to GolfTrack course statistics"
     : de
       ? "Neues Passwort für GolfTrack für Betreiber"
@@ -89,14 +89,14 @@ export function accessMail(r: Recipient, kind: "created" | "reset"): { subject: 
 export function passwordMail(lang: "de" | "en", password: string): { subject: string; content: EmailContent } {
   const de = lang === "de";
   return {
-    subject: de ? "Dein Passwort (GolfTrack)" : "Your password (GolfTrack)",
+    subject: de ? "Ihr Passwort (GolfTrack)" : "Your password (GolfTrack)",
     content: {
       lang,
-      preheader: de ? "Das Passwort zu deinem Zugang." : "The password for your account.",
-      title: de ? "Dein Passwort" : "Your password",
+      preheader: de ? "Das Passwort zu Ihrem Zugang." : "The password for your account.",
+      title: de ? "Ihr Passwort" : "Your password",
       paragraphs: de
         ? [
-            "Hier ist das Passwort zu deinem Zugang. Adresse und Anmeldename stehen in der separaten E-Mail, die du gerade bekommen hast.",
+            "Hier ist das Passwort zu Ihrem Zugang. Adresse und Anmeldename stehen in der separaten E-Mail, die Sie gerade bekommen haben.",
           ]
         : [
             "Here is the password for your account. The address and username are in the separate email you just received.",
@@ -105,7 +105,7 @@ export function passwordMail(lang: "de" | "en", password: string): { subject: st
       codeStyle: "password",
       codeHint: de ? "Groß- und Kleinschreibung beachten" : "Case-sensitive",
       note: de
-        ? `Bitte bewahre das Passwort sicher auf und gib es nicht weiter. Diese E-Mail nicht erwartet? Schreib an ${SUPPORT}.`
+        ? `Bitte bewahren Sie das Passwort sicher auf und geben Sie es nicht weiter. Diese E-Mail nicht erwartet? Schreiben Sie an ${SUPPORT}.`
         : `Please keep this password safe and don’t share it. Didn’t expect this email? Write to ${SUPPORT}.`,
     },
   };
@@ -148,13 +148,13 @@ export async function sendEmailChangedNotice(
   const content: EmailContent = {
     lang,
     preheader: de
-      ? "Die Anmelde-E-Mail deines Zugangs wurde geändert."
+      ? "Die Anmelde-E-Mail Ihres Zugangs wurde geändert."
       : "The sign-in email of your account was changed.",
     title: de ? "Anmelde-E-Mail geändert" : "Sign-in email changed",
     paragraphs: de
       ? [
-          `Für deinen Zugang zu GolfTrack für Betreiber („${name}“) wurde die Anmelde-E-Mail geändert. Anmelden geht ab jetzt nur noch mit der neuen Adresse.`,
-          "Warst du das nicht? Dann melde dich bitte sofort bei uns – wir sperren den Zugang.",
+          `Für Ihren Zugang zu GolfTrack für Betreiber („${name}“) wurde die Anmelde-E-Mail geändert. Anmelden geht ab jetzt nur noch mit der neuen Adresse.`,
+          "Waren Sie das nicht? Dann melden Sie sich bitte sofort bei uns – wir sperren den Zugang.",
         ]
       : [
           `The sign-in email of your GolfTrack operator account (“${name}”) was changed. From now on you can only sign in with the new address.`,
@@ -169,7 +169,7 @@ export async function sendEmailChangedNotice(
   try {
     await sendMail(
       oldEmail,
-      de ? "Deine Anmelde-E-Mail wurde geändert (GolfTrack)" : "Your sign-in email was changed (GolfTrack)",
+      de ? "Ihre Anmelde-E-Mail wurde geändert (GolfTrack)" : "Your sign-in email was changed (GolfTrack)",
       renderText(content),
       renderEmail(content),
       { replyTo: SUPPORT },
@@ -198,13 +198,13 @@ export async function sendPasswordResetMail(
   const content: EmailContent = {
     lang,
     preheader: de
-      ? "Mit diesem Link legst du ein neues Passwort fest."
+      ? "Mit diesem Link legen Sie ein neues Passwort fest."
       : "Use this link to choose a new password.",
     title: de ? "Neues Passwort festlegen" : "Choose a new password",
     paragraphs: de
       ? [
-          `Für deinen Zugang zu GolfTrack für Betreiber („${name}“) wurde ein neues Passwort angefordert. Über den Knopf legst du es fest.`,
-          `Der Link gilt ${validMinutes} Minuten und nur einmal. Danach meldest du dich mit dem neuen Passwort an; alle anderen Anmeldungen werden beendet.`,
+          `Für Ihren Zugang zu GolfTrack für Betreiber („${name}“) wurde ein neues Passwort angefordert. Über den Knopf legen Sie es fest.`,
+          `Der Link gilt ${validMinutes} Minuten und nur einmal. Danach melden Sie sich mit dem neuen Passwort an; alle anderen Anmeldungen werden beendet.`,
         ]
       : [
           `A new password was requested for your GolfTrack operator account (“${name}”). Use the button to choose it.`,
@@ -212,7 +212,7 @@ export async function sendPasswordResetMail(
         ],
     button: { label: de ? "Neues Passwort festlegen" : "Choose new password", url },
     note: de
-      ? `Du hast das nicht angefordert? Dann ignoriere diese E-Mail – dein bisheriges Passwort bleibt gültig. Fragen: ${SUPPORT}`
+      ? `Sie haben das nicht angefordert? Dann ignorieren Sie diese E-Mail – Ihr bisheriges Passwort bleibt gültig. Fragen: ${SUPPORT}`
       : `Didn’t request this? Just ignore this email – your current password stays valid. Questions: ${SUPPORT}`,
   };
   try {

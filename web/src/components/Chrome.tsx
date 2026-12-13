@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { WordmarkSvg } from "@/components/WordmarkSvg";
 import { APP_STORE_URL, alternatePath, path, type Lang, type RouteKey } from "@/i18n/routes";
 import { t } from "@/i18n/content";
 import { outfit } from "@/lib/fonts";
@@ -27,15 +28,8 @@ export function LogoLockup() {
         className="h-9 w-9 shrink-0 rounded-[0.6rem]"
         priority
       />
-      <Image
-        src="/golftrack-wortmarke.svg"
-        alt="GolfTrack"
-        width={909}
-        height={166}
-        // Unter 360 px (iPhone SE 1) stieße der Schriftzug an die Knöpfe der Kopfleiste – dort nur das Icon.
-        className="h-[1.3rem] w-auto max-[359px]:hidden"
-        priority
-      />
+      {/* Unter 360 px (iPhone SE 1) stieße der Schriftzug an die Knöpfe der Kopfleiste – dort nur das Icon. */}
+      <WordmarkSvg className="max-[359px]:hidden" />
     </>
   );
 }
@@ -50,6 +44,7 @@ export function Wordmark({ lang, className = "" }: { lang: Lang; className?: str
 
 const NAV: { key: RouteKey; label: (l: Lang) => string; langs?: Lang[] }[] = [
   { key: "directory", label: (l) => t(l).nav.directory },
+  { key: "android", label: (l) => t(l).nav.android },
   { key: "submit", label: (l) => t(l).nav.submit },
   // Nur im deutschen Menü: die Seite dahinter gibt es nicht auf Englisch.
   { key: "advertise", label: (l) => t(l).nav.advertise, langs: ["de"] },
@@ -75,12 +70,12 @@ export function Header({
   const langHref = current ? alternatePath(current, lang) : alternatePath("home", lang);
 
   // Deckend, nicht durchscheinend: Bei 85 % Deckkraft lief der Inhalt beim
-  // Scrollen sichtbar hinter der Leiste durch. Das obere Polster reicht in die
-  // Statusleiste hinein, seit die Seite mit `viewport-fit=cover` bis dort
-  // hinaufgeht.
+  // Scrollen sichtbar hinter der Leiste durch. Am Handy wird die innere Zeile
+  // zur festen Leiste, nach der Safari seine schwebenden Leisten färbt, und
+  // `<header>` hält ihr den Platz frei (`.safari-bar` in globals.css).
   return (
-    <header className="sticky top-0 z-50 border-b rule bg-[#0a1d12] pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
+    <header className="site-head safari-bar-slot sticky top-0 z-50 border-b rule bg-[#0a1d12]">
+      <div className="safari-bar mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
         <Wordmark lang={lang} />
 
         <nav aria-label={copy.nav.menu} className="hidden items-center gap-7 whitespace-nowrap text-sm text-cream/75 lg:flex">
@@ -144,7 +139,7 @@ export function Header({
               </span>
             </summary>
             <div
-              className={`nav-menu-panel ${outfit.className} absolute right-0 top-[calc(100%+0.7rem)] z-50 w-60 overflow-hidden rounded-sm border rule bg-[#0a1d12]/97 p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md`}
+              className={`nav-menu-panel ${outfit.className} absolute right-0 top-[calc(100%+0.7rem)] z-50 w-60 overflow-hidden rounded-sm border rule bg-[#0a1d12] p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]`}
             >
               <ul className="divide-y divide-brass/15">
                 {[
@@ -199,7 +194,7 @@ export function Footer({ lang }: { lang: Lang }) {
   const copy = t(lang);
   const year = new Date().getFullYear();
   return (
-    <footer className="mt-24 border-t rule bg-black/20 pb-[env(safe-area-inset-bottom)]">
+    <footer className="mt-phi-xl bg-black/20 pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10">
         <div>
           <Wordmark lang={lang} />
@@ -223,7 +218,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <FooterLink href={path("privacy", lang)}>{copy.legal.privacyTitle}</FooterLink>
         </FooterColumn>
       </div>
-      <div className="border-t rule">
+      <div>
         <p className="mx-auto max-w-6xl px-5 py-5 text-xs text-cream/60 sm:px-8">
           © {year} Tobias Aufschläger · GolfTrack
         </p>
@@ -236,7 +231,7 @@ function FooterColumn({ title, children }: { title: string; children: React.Reac
   return (
     <div>
       <h2 className="marginal mb-1">{title}</h2>
-      <ul className="divide-y rule border-t rule md:divide-y-0 md:border-0">{children}</ul>
+      <ul>{children}</ul>
     </div>
   );
 }
@@ -278,18 +273,18 @@ export function PageHeader({
   title,
   lead,
 }: {
-  index: string;
+  index?: string;
   title: string;
   lead?: string;
 }) {
   return (
-    <div className="border-b rule">
-      <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
-        <p className="marginal">{index}</p>
-        <h1 className="mt-3 max-w-3xl font-display text-[clamp(2.1rem,5vw,3.4rem)] font-extrabold leading-[1.0] tracking-[-0.035em]">
+    <div>
+      <div className="sect mx-auto max-w-6xl px-5 sm:px-8">
+        {index ? <p className="marginal mb-phi-xs">{index}</p> : null}
+        <h1 className="h-page max-w-3xl font-display font-extrabold tracking-[-0.035em]">
           {title}
         </h1>
-        {lead ? <p className="mt-4 max-w-2xl leading-relaxed text-cream/70">{lead}</p> : null}
+        {lead ? <p className="mt-phi-s max-w-2xl leading-relaxed text-cream/70">{lead}</p> : null}
       </div>
     </div>
   );
@@ -307,7 +302,7 @@ export function SectionHeading({
   align = "left",
   className = "",
 }: {
-  index: string;
+  index?: string;
   title: string;
   lead?: string;
   align?: "left" | "center";
@@ -316,10 +311,10 @@ export function SectionHeading({
   const centred = align === "center";
   return (
     <div className={`${centred ? "mx-auto max-w-2xl text-center" : "max-w-2xl"} ${className}`}>
-      <p className="marginal">{index}</p>
-      <h2 className="mt-3 font-display text-3xl leading-[1.08] tracking-[-0.03em] sm:text-4xl">{title}</h2>
+      {index ? <p className="marginal mb-phi-xs">{index}</p> : null}
+      <h2 className="font-display text-3xl leading-[1.08] tracking-[-0.03em] sm:text-4xl">{title}</h2>
       {lead ? (
-        <p className="mt-4 leading-relaxed text-cream/70">
+        <p className="mt-phi-s leading-relaxed text-cream/70">
           <Sentences text={lead} />
         </p>
       ) : null}

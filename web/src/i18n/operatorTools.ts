@@ -7,7 +7,7 @@ import type { PrintItem } from "@/lib/printItems";
 import type { OperatorLang } from "./operator";
 import type { CourseTheme } from "@/lib/courseThemes";
 
-export type CourseTab = "stats" | "players" | "sign" | "ads" | "print" | "rules" | "look";
+export type CourseTab = "stats" | "players" | "live" | "sign" | "ads" | "print" | "rules" | "look";
 
 export interface FormCopy {
   contact: string;
@@ -159,6 +159,13 @@ export interface RulesCopy {
   rewardText: string;
   rewardPlaceholder: string;
   rewardHint: string;
+  /** Wie lange der Code nach Rundenende gilt – Auswahlfeld. */
+  rewardValid: string;
+  rewardValidHint: string;
+  rewardValidNone: string;
+  rewardValidDay: string;
+  /** Auswahl in Minuten: „15 Minuten“, „1 Stunde“, „24 Stunden“ */
+  rewardValidMinutes: (minutes: number) => string;
   todayCode: string;
   todayCodeHint: string;
   save: string;
@@ -205,10 +212,12 @@ export interface OperatorToolsCopy {
   titleRules: string;
   titleLook: string;
   toSign: string;
+  /** Pop-up unten rechts bei ungespeicherten Änderungen. */
+  unsaved: { message: string; undo: string; save: string; saving: string };
 }
 
 const de: OperatorToolsCopy = {
-  tabs: { stats: "Statistik", players: "Auf dem Platz", sign: "Aushang", ads: "Werbung", print: "Werbemittel", rules: "Spielregeln", look: "Erscheinungsbild" },
+  tabs: { stats: "Statistik", players: "Auf dem Platz", live: "Codes", sign: "Aushang", ads: "Werbung", print: "Werbemittel", rules: "Spielregeln", look: "Erscheinungsbild" },
   tabsLabel: "Bereiche dieses Platzes",
   form: {
     contact: "Kontakt",
@@ -226,20 +235,20 @@ const de: OperatorToolsCopy = {
   sign: {
     title: "Gäste-Aushang",
     intro:
-      "Ein Blatt für den ersten Abschlag, die Kasse oder den Eingang. Gäste scannen den Code und zählen ihre Runde – in der App, im App Clip ohne Installation oder direkt im Browser. Jede gemeldete Runde fließt in deine Statistik.",
+      "Ein Blatt für den ersten Abschlag, die Kasse oder den Eingang. Gäste scannen den Code und zählen ihre Runde – in der App, im App Clip ohne Installation oder direkt im Browser. Jede gemeldete Runde fließt in Ihre Statistik.",
     languages: "Sprachen auf dem Aushang",
     languagesHint:
       "Eine Sprache: A4 hoch. Zwei oder drei: A4 quer nebeneinander. Mehr: auf mehrere Blätter verteilt.",
     download: "PDF herunterladen",
     preparing: "PDF wird erstellt …",
-    codeTitle: "Dein QR-Code",
+    codeTitle: "Ihr QR-Code",
     codeLeadsTo: "Führt zu",
     tryIt: "Ausprobieren",
     codeSvg: "QR-Code als SVG",
     codePng: "QR-Code als PNG",
-    codeHint: "Für eigene Schilder, Flyer oder deine Website. Der Code bleibt immer gleich.",
+    codeHint: "Für eigene Schilder, Flyer oder Ihre Website. Der Code bleibt immer gleich.",
     notApproved:
-      "Dein Platz ist noch nicht freigegeben. Sobald er im Verzeichnis steht, gibt es hier Aushang und QR-Code.",
+      "Ihr Platz ist noch nicht freigegeben. Sobald er im Verzeichnis steht, gibt es hier Aushang und QR-Code.",
     tipsTitle: "So kommen mehr Runden zusammen",
     tips: [
       "Am ersten Abschlag bzw. an Bahn 1 aufhängen – dort, wo die Runde beginnt.",
@@ -260,7 +269,7 @@ const de: OperatorToolsCopy = {
     title: "Werbung in der Zählkarte",
     intro:
       "Während der ganzen Runde steht unter den Spielernamen eine Anzeige: Bild, Überschrift, eine Zeile Text und ein Ziel beim Antippen. Gut für Restaurant, Pro-Shop, Turniere oder Kurse.",
-    mine: "Deine Anzeigen",
+    mine: "Ihre Anzeigen",
     status: {
       draft: "In Prüfung",
       active: "Läuft",
@@ -275,20 +284,20 @@ const de: OperatorToolsCopy = {
     last30: "letzte 30 Tage",
     newTitle: "Neue Anzeige anfragen",
     newIntro:
-      "Als Platzbetreiber zahlst du nur die Hälfte. Unverbindlich – geschaltet wird erst, wenn wir Text, Laufzeit und Preis per Mail bestätigt haben.",
+      "Als Platzbetreiber zahlen Sie nur die Hälfte. Unverbindlich – geschaltet wird erst, wenn wir Text, Laufzeit und Preis per Mail bestätigt haben.",
     where: "Wo soll sie laufen?",
     targetCourse: (name) => `Nur auf ${name}`,
-    targetCourseHint: "Deine Gäste sehen sie während ihrer Runde.",
+    targetCourseHint: "Ihre Gäste sehen sie während ihrer Runde.",
     targetRadius: (name) => `Im Umkreis um ${name}`,
-    targetRadiusHint: "Auch Spieler auf den Plätzen ringsum sehen sie – damit sie mal bei dir vorbeikommen.",
-    noCoordinates: "Für deinen Platz ist keine Lage hinterlegt – der Umkreis geht deshalb nicht.",
+    targetRadiusHint: "Auch Spieler auf den Plätzen ringsum sehen sie – damit sie mal bei Ihnen vorbeikommen.",
+    noCoordinates: "Für Ihren Platz ist keine Lage hinterlegt – der Umkreis geht deshalb nicht.",
     radiusLabel: (km) => `Umkreis: ${km} km`,
     radiusAria: "Umkreis in Kilometern",
     reach: (n, km) => `${n} ${n === 1 ? "Platz" : "Plätze"} im Umkreis von ${km} km`,
     reachNone: (km) => `In ${km} km liegt kein eingetragener Platz – größeren Umkreis wählen.`,
     andMore: (n) => `und ${n} weitere`,
     split: (g, m) => `${g} Golf, ${m} Minigolf`,
-    ownCourse: "dein Platz",
+    ownCourse: "Ihr Platz",
     duration: "Laufzeit",
     months: (n) => (n === 1 ? "1 Monat" : `${n} Monate`),
     content: "Was in der Anzeige steht",
@@ -298,7 +307,7 @@ const de: OperatorToolsCopy = {
     link: "Ziel beim Antippen",
     linkHint: "Website, Speisekarte oder Turnieranmeldung. Leer lassen, wenn es nichts zu öffnen gibt.",
     image: "Bild",
-    imageHint: "Adresse eines quadratischen Bildes. Hast du keines, melden wir uns.",
+    imageHint: "Adresse eines quadratischen Bildes. Haben Sie keines, melden wir uns.",
     advertiser: "Wer wirbt",
     advertiserHint: "Der Name, der auf der Rechnung steht.",
     note: "Anmerkung",
@@ -314,7 +323,7 @@ const de: OperatorToolsCopy = {
     termsLink: "Bedingungen für Werbekunden",
     submit: "Anfrage schicken",
     done: "Anfrage ist da",
-    doneText: "Wir melden uns per Mail – meist innerhalb von zwei Tagen. Bis dahin steht sie unter „Deine Anzeigen“ als „In Prüfung“.",
+    doneText: "Wir melden uns per Mail – meist innerhalb von zwei Tagen. Bis dahin steht sie unter „Ihre Anzeigen“ als „In Prüfung“.",
     another: "Weitere Anzeige anfragen",
     preview: "So sieht es aus",
     previewHint:
@@ -323,16 +332,16 @@ const de: OperatorToolsCopy = {
     errTitle: "Mindestens 2 Zeichen.",
     errUrl: "Bitte eine vollständige Adresse mit https:// angeben.",
     errNoCourses: "In diesem Umkreis liegt noch kein Platz – bitte einen größeren wählen.",
-    errTooMany: "Es liegen schon mehrere offene Anfragen von dir vor. Wir melden uns – danach geht es weiter.",
-    errNoLocation: "Für deinen Platz ist keine Lage hinterlegt – bitte „Nur auf diesem Platz“ wählen.",
-    errNotApproved: "Dein Platz ist noch nicht freigegeben – Werbung gibt es erst danach.",
+    errTooMany: "Es liegen schon mehrere offene Anfragen von Ihnen vor. Wir melden uns – danach geht es weiter.",
+    errNoLocation: "Für Ihren Platz ist keine Lage hinterlegt – bitte „Nur auf diesem Platz“ wählen.",
+    errNotApproved: "Ihr Platz ist noch nicht freigegeben – Werbung gibt es erst danach.",
   },
   print: {
-    title: "Werbemittel für deinen Platz",
+    title: "Werbemittel für Ihren Platz",
     introGolf:
-      "Werbesäulen fürs Clubhaus, eine Plane für den Zaun am ersten Abschlag, Plakate und Flyer – alle mit dem QR-Code, der deine Spieler direkt zur Scorekarte bringt. Wir melden uns mit Vorschlag, Lieferzeit und Konditionen.",
+      "Werbesäulen fürs Clubhaus, eine Plane für den Zaun am ersten Abschlag, Plakate und Flyer – alle mit dem QR-Code, der Ihre Spieler direkt zur Scorekarte bringt. Wir melden uns mit Vorschlag, Lieferzeit und Konditionen.",
     introMinigolf:
-      "Eine Werbesäule für den Eingang im Look deiner Zählkarte (klassisch, Schwarzlicht oder Abenteuer), dazu Plakate und Flyer für die Kasse – alle mit dem QR-Code, der deine Gäste direkt zur Zählkarte bringt. Wir melden uns mit Vorschlag, Lieferzeit und Konditionen.",
+      "Eine Werbesäule für den Eingang im Look Ihrer Zählkarte (klassisch, Schwarzlicht oder Abenteuer), dazu Plakate und Flyer für die Kasse – alle mit dem QR-Code, der Ihre Gäste direkt zur Zählkarte bringt. Wir melden uns mit Vorschlag, Lieferzeit und Konditionen.",
     columns: "Werbesäulen",
     columnsText: "Stabile Wellpappe, vorne und hinten bedruckt. Stehen ohne Sockel und ohne Strom.",
     fenceTee: "Bauzaunplane Abschlag",
@@ -352,22 +361,22 @@ const de: OperatorToolsCopy = {
     },
     message: "Nachricht",
     messageHint: "Wo soll es stehen oder hängen? Stückzahl, Wunschtermin, Fragen.",
-    nonBinding: "Unverbindlich. Die Anfrage geht per Mail an uns, wir antworten an deine Adresse.",
+    nonBinding: "Unverbindlich. Die Anfrage geht per Mail an uns, wir antworten an Ihre Adresse.",
     submit: "Werbemittel anfragen",
     done: "Anfrage ist da",
-    doneText: "Wir melden uns per Mail – meist innerhalb von zwei Tagen – mit einem Vorschlag für deinen Platz.",
+    doneText: "Wir melden uns per Mail – meist innerhalb von zwei Tagen – mit einem Vorschlag für Ihren Platz.",
     another: "Noch etwas anfragen",
-    writeDirectly: (email) => `Bitte schreib uns direkt an ${email}.`,
+    writeDirectly: (email) => `Bitte schreiben Sie uns direkt an ${email}.`,
   },
   rules: {
     title: "Spielregeln",
-    intro: "So zählt die Zählkarte auf deiner Anlage. Änderungen gelten sofort für neue Runden im Browser; App und App Clip folgen mit dem nächsten Update.",
+    intro: "So zählt die Zählkarte auf Ihrer Anlage. Änderungen gelten sofort für neue Runden im Browser; App und App Clip folgen mit dem nächsten Update.",
     sectionScoring: "Wertung",
     maxStrokes: "Höchstschläge je Bahn",
     maxStrokesHint: "Wer dann nicht eingelocht hat, bekommt einen Punkt mehr – bei 6 also 7.",
     noLimit: "Keine Grenze",
     pars: "Par je Bahn",
-    parsHint: "Leer lassen, wenn deine Anlage kein Par hat. Mit Par sehen Gäste, wie sie zum Par liegen.",
+    parsHint: "Leer lassen, wenn Ihre Anlage kein Par hat. Mit Par sehen Gäste, wie sie zum Par liegen.",
     lane: (n) => `Bahn ${n}`,
     sectionLanes: "Bahnen",
     closedLanes: "Gesperrte Bahnen",
@@ -386,41 +395,48 @@ const de: OperatorToolsCopy = {
     houseRulesHint: "Kurz und klar – Gäste sehen den Text vor dem Start und jederzeit während der Runde.",
     housePlaceholder: "z. B. Ball eine Schlägerlänge vom Rand legen. Bei Aus: +1, weiter an der Austrittsstelle.",
     sectionReward: "Dankeschön fürs Teilen",
-    rewardIntro: "Wer seine Runde anonym mit dir teilt, bekommt in der Zählkarte einen Code. Zeigt er ihn an der Kasse, gibt es, was du hier einträgst.",
+    rewardIntro: "Wer seine Runde anonym mit Ihnen teilt, bekommt in der Zählkarte einen Code. Zeigt er ihn an der Kasse, gibt es, was Sie hier eintragen.",
     rewardEnabled: "Dankeschön anbieten",
     rewardText: "Was gibt es?",
     rewardPlaceholder: "z. B. Ein Lutscher an der Kasse",
     rewardHint: "Gäste sehen das schon bei der Frage, ob sie teilen möchten.",
-    todayCode: "Heutiger Code",
-    todayCodeHint: "Wechselt jeden Tag um Mitternacht. Stimmt der Code auf dem Handy mit diesem überein, gibt es das Dankeschön.",
+    rewardValid: "Code gilt nach Rundenende",
+    rewardValidHint:
+      "Gezählt ab dem Ende der Runde. Danach lässt sich der Code im Reiter „Codes“ nicht mehr einlösen. Gäste sehen die Frist vor der Runde und unter ihrem Code. Gilt für Codes, die ab jetzt ausgegeben werden.",
+    rewardValidNone: "Ohne Ablauf",
+    rewardValidDay: "Bis Tagesende (23:59 Uhr)",
+    rewardValidMinutes: (minutes) =>
+      minutes < 60 ? `${minutes} Minuten` : minutes === 60 ? "1 Stunde" : `${minutes / 60} Stunden`,
+    todayCode: "Codes an der Kasse",
+    todayCodeHint: "Jede Gruppe bekommt ihren eigenen Code. Welche Codes gerade spielen und welche fertig sind – mit Dauer und Spielerzahl –, sehen Sie live im Reiter „Codes“.",
     save: "Speichern",
     saving: "Speichert …",
     saved: "Gespeichert – gilt ab der nächsten Runde.",
-    failed: "Speichern hat nicht geklappt. Bitte versuch es noch einmal.",
-    invalid: "Bitte prüfe die markierten Angaben.",
+    failed: "Speichern hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+    invalid: "Bitte prüfen Sie die markierten Angaben.",
     liveNote: "Nur für Minigolfanlagen.",
     tryIt: "Zählkarte ansehen",
   },
   look: {
     title: "Erscheinungsbild der Zählkarte",
-    intro: "So sehen deine Gäste die Zählkarte – im Browser unter play.golftrack.app, in der App und im App Clip. Regeln, Hinweise und Statistik bleiben, wie sie sind.",
+    intro: "So sehen Ihre Gäste die Zählkarte – im Browser unter play.golftrack.app, in der App und im App Clip. Regeln, Hinweise und Statistik bleiben, wie sie sind.",
     choose: "Theme wählen",
     themes: {
       classic: { name: "Klassisch", text: "Grün und Gold wie GolfTrack. Passt zu jeder Anlage." },
       neon: { name: "Schwarzlicht", text: "Neon auf Schwarz für UV- und Schwarzlichthallen. Blendet im Dunkeln nicht." },
       adventure: { name: "Abenteuer", text: "Pergament, Holzschild und Schatzkarte für Abenteuer-, Piraten- und Dschungelanlagen." },
     },
-    active: "Aktiv bei deinen Gästen",
+    active: "Aktiv bei Ihren Gästen",
     preview: "Vorschau",
     previewTitle: (hole, holes) => `Bahn ${hole} / ${holes}`,
     previewTotal: (n) => `Gesamt: ${n}`,
     previewBack: "‹ Zurück",
     previewNext: "Weiter ›",
-    note: "Im Browser und auf dem Aushang gilt das Theme sofort – lade den Aushang danach einfach neu herunter. App und App Clip zeigen es ab ihrem nächsten Update.",
+    note: "Im Browser und auf dem Aushang gilt das Theme sofort – laden Sie den Aushang danach einfach neu herunter. App und App Clip zeigen es ab ihrem nächsten Update.",
     save: "Speichern",
     saving: "Speichert …",
     saved: "Gespeichert.",
-    failed: "Speichern hat nicht geklappt. Bitte versuch es noch einmal.",
+    failed: "Speichern hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
     tryIt: "Zählkarte ansehen",
   },
   titleRules: "Spielregeln · GolfTrack für Betreiber",
@@ -429,10 +445,11 @@ const de: OperatorToolsCopy = {
   titleAds: "Werbung · GolfTrack für Betreiber",
   titlePrint: "Werbemittel · GolfTrack für Betreiber",
   toSign: "Aushang herunterladen",
+  unsaved: { message: "Nicht gespeicherte Änderungen", undo: "Rückgängig", save: "Speichern", saving: "Speichert …" },
 };
 
 const en: OperatorToolsCopy = {
-  tabs: { stats: "Statistics", players: "On course", sign: "Sign", ads: "Advertising", print: "Print", rules: "Game rules", look: "Appearance" },
+  tabs: { stats: "Statistics", players: "On course", live: "Codes", sign: "Sign", ads: "Advertising", print: "Print", rules: "Game rules", look: "Appearance" },
   tabsLabel: "Sections for this course",
   form: {
     contact: "Contact",
@@ -612,8 +629,15 @@ const en: OperatorToolsCopy = {
     rewardText: "What do they get?",
     rewardPlaceholder: "e.g. A lollipop at the till",
     rewardHint: "Guests see this already when asked whether they want to share.",
-    todayCode: "Today's code",
-    todayCodeHint: "Changes every day at midnight. If the code on the phone matches this one, the thank-you is due.",
+    rewardValid: "Code valid after the round",
+    rewardValidHint:
+      "Counted from the end of the round. After that, the code can no longer be redeemed in the “Codes” tab. Guests see the deadline before the round and below their code. Applies to codes issued from now on.",
+    rewardValidNone: "Doesn't expire",
+    rewardValidDay: "Until the end of the day (23:59)",
+    rewardValidMinutes: (minutes) =>
+      minutes < 60 ? `${minutes} minutes` : minutes === 60 ? "1 hour" : `${minutes / 60} hours`,
+    todayCode: "Codes at the till",
+    todayCodeHint: "Every group gets its own code. Which codes are playing right now and which have finished – with duration and number of players – you can see live in the “Codes” tab.",
     save: "Save",
     saving: "Saving …",
     saved: "Saved – applies from the next round.",
@@ -650,6 +674,7 @@ const en: OperatorToolsCopy = {
   titleAds: "Advertising · GolfTrack for operators",
   titlePrint: "Print materials · GolfTrack for operators",
   toSign: "Download the sign",
+  unsaved: { message: "Unsaved changes", undo: "Undo", save: "Save", saving: "Saving …" },
 };
 
 const COPY: Record<OperatorLang, OperatorToolsCopy> = { de, en };

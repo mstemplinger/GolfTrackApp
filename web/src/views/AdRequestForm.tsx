@@ -194,7 +194,7 @@ export function AdRequestForm({ markers }: { markers: CourseMarker[] }) {
 
         <Section title="Wo und wie weit">
           <Field
-            label="Ihr Standort"
+            label="Dein Standort"
             htmlFor="placeName"
             hint="Nur zur Orientierung für uns – etwa „Kiosk am Seeufer, Musterdorf“."
             error={fieldErrors.placeName}
@@ -343,7 +343,7 @@ export function AdRequestForm({ markers }: { markers: CourseMarker[] }) {
             <Field
               label="Ziel beim Antippen"
               htmlFor="linkURL"
-              hint="Ihre Website oder Speisekarte. Leer lassen, wenn es nichts zu öffnen gibt."
+              hint="Deine Website oder Speisekarte. Leer lassen, wenn es nichts zu öffnen gibt."
               error={fieldErrors.linkURL}
             >
               <input
@@ -358,7 +358,7 @@ export function AdRequestForm({ markers }: { markers: CourseMarker[] }) {
             <Field
               label="Bild"
               htmlFor="imageURL"
-              hint="Adresse eines quadratischen Bildes. Haben Sie keines, schicken wir Ihnen einen Platz dafür."
+              hint="Adresse eines quadratischen Bildes. Hast du keines, schicken wir dir einen Platz dafür."
               error={fieldErrors.imageURL}
             >
               <input
@@ -502,7 +502,7 @@ export function AdRequestForm({ markers }: { markers: CourseMarker[] }) {
         </div>
         <p className="mt-3 text-xs leading-relaxed text-cream/60">
           So steht die Anzeige während der ganzen Runde unter den Spielernamen – auf jedem Gerät,
-          das den QR-Code Ihrer Anlage gescannt hat.
+          das den QR-Code deiner Anlage gescannt hat.
         </p>
       </aside>
     </div>

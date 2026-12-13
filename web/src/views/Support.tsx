@@ -16,7 +16,7 @@ export function Support({ lang }: { lang: Lang }) {
   return (
     <>
       <Header lang={lang} current="support" />
-      <PageHeader index="12 — Hilfe" title={copy.title} lead={copy.lead} />
+      <PageHeader title={copy.title} lead={copy.lead} />
 
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
         <div className="grid gap-12 lg:grid-cols-[1fr_20rem] lg:gap-16">
@@ -24,7 +24,7 @@ export function Support({ lang }: { lang: Lang }) {
             <h2 className="marginal">{copy.faqTitle}</h2>
             <div className="mt-4 divide-y rule border-y rule">
               {copy.faq.map((entry) => (
-                <details key={entry.q} className="group">
+                <details key={entry.q} className="faq group">
                   <summary className="tap w-full cursor-pointer items-start justify-between gap-4 py-4 text-left">
                     <span className="font-display text-lg leading-snug tracking-tight sm:text-xl">{entry.q}</span>
                     <span

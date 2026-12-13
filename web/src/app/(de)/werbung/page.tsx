@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Werbung in der GolfTrack-App · Umkreis buchen",
   description:
-    "Werben Sie bei den Gästen der Golf- und Minigolfplätze in Ihrer Nähe: Umkreis und Laufzeit wählen, der Rest läuft in der Zählkarte der App.",
+    "Wirb bei den Gästen der Golf- und Minigolfplätze in deiner Nähe: Umkreis und Laufzeit wählen, der Rest läuft in der Zählkarte der App.",
   alternates: { canonical: "/werbung" },
 };
 
@@ -40,12 +40,12 @@ const STEPS = [
   },
   {
     index: "02",
-    title: "Ihre Anzeige läuft mit",
+    title: "Deine Anzeige läuft mit",
     text: "Auf jeder dieser Anlagen steht sie während der ganzen Runde unter den Spielernamen: Bild, eine Zeile Text, ein Ziel beim Antippen.",
   },
   {
     index: "03",
-    title: "Sie sehen, was ankommt",
+    title: "Du siehst, was ankommt",
     text: "Wie oft die Anzeige zu sehen war und wie oft jemand darauf getippt hat – Tag für Tag. Ohne Nachverfolgung einzelner Gäste.",
   },
 ];
@@ -61,9 +61,8 @@ export default async function Page() {
     <>
       <Header lang="de" current="advertise" />
       <PageHeader
-        index="14 — Werbung"
-        title="Die Gäste der Plätze um Sie herum"
-        lead="Eine Runde dauert Stunden. So lange liegt die Zählkarte in der Hand – und darunter ist Platz für Sie. Sie wählen den Umkreis, wir zeigen Ihnen sofort, wie viele Anlagen darin liegen."
+        title="Die Gäste der Plätze um dich herum"
+        lead="Eine Runde dauert Stunden. So lange liegt die Zählkarte in der Hand – und darunter ist Platz für dich. Du wählst den Umkreis, wir zeigen dir sofort, wie viele Anlagen darin liegen."
       />
 
       <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
@@ -121,7 +120,7 @@ export default async function Page() {
               {formatEuro(MINIMUM_MONTHLY_CENTS)} – ab drei Monaten günstiger. Die Anfrage landet als
               Entwurf bei uns, nichts geht ungesehen in die App. Danach bestätigen wir per Mail und
               schalten. Keine Auktion, kein Werbenetzwerk. Plätze, die in keinem gebuchten Umkreis liegen,
-              zeigen die Anzeigen des nächstgelegenen Umkreises – ohne Aufpreis für Sie.
+              zeigen die Anzeigen des nächstgelegenen Umkreises – ohne Aufpreis für dich.
             </p>
 
             <h2 className="marginal mt-12">Was nicht passiert</h2>
@@ -152,7 +151,7 @@ export default async function Page() {
               Anlage zuerst eintragen
             </Link>
             <p className="mt-4 text-xs leading-relaxed text-cream/55">
-              Ihre Anlage muss auf golftrack.app eingetragen und freigegeben sein – erst dann gibt
+              Deine Anlage muss auf golftrack.app eingetragen und freigegeben sein – erst dann gibt
               es einen QR-Code und damit einen Werbeplatz.
             </p>
           </aside>
@@ -164,7 +163,7 @@ export default async function Page() {
             <div>
               <p className="max-w-2xl leading-relaxed text-cream/75">
                 Werbesäulen fürs Clubhaus und eine Plane für den Zaun am ersten Abschlag – mit
-                QR-Code, der Ihre Spieler direkt zur Scorekarte bringt.
+                QR-Code, der deine Spieler direkt zur Scorekarte bringt.
               </p>
               <Link href="/werbung/golfplatz" className="btn-ghost mt-5">
                 Werbemittel ansehen und anfragen

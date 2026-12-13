@@ -30,7 +30,7 @@ const de = {
   home: {
     eyebrow: "iPhone · Apple Watch · Android",
     title: "Deine Runde,\nLoch für Loch.",
-    lead: "Schläge zählen, Handicap ausrechnen lassen und hinterher sehen, wo der Drive gelandet ist. Ohne Konto und ohne Abo.",
+    lead: "Schläge zählen, Handicap ausrechnen lassen und hinterher sehen, wo der Drive gelandet ist. Kostenlos, ein Konto brauchst du nicht.",
     ctaPrimary: "Im App Store laden",
     ctaSecondary: "Anlage eintragen",
     heroShotAlt: "Startseite von GolfTrack mit Handicap-Index, letzter Runde und Wetter am Platz",
@@ -42,7 +42,7 @@ const de = {
       {
         shot: "18-neue-runde",
         title: "Anlegen",
-        body: "Platz wählen, Bag und Spielform einstellen, fertig. Wenn du schon am Platz stehst, schlägt GolfTrack ihn dir von selbst vor. Fast 1000 Plätze stehen in unserer Datenbank.",
+        body: "Platz wählen, Bag und Spielform einstellen, fertig. Wenn du schon am Platz stehst, schlägt GolfTrack ihn dir von selbst vor. Rund 900 Plätze stehen schon im Verzeichnis.",
         alt: "Neue Runde anlegen mit Platz, Bag, Datum und Spielform",
       },
       {
@@ -113,14 +113,14 @@ const de = {
     trackingEyebrow: "GPS",
     trackingTitle: "Dein Weg über den Platz",
     trackingBody:
-      "Wenn du willst, merkt sich GolfTrack während der Runde, wo du langgegangen bist. Nach ein paar Runden weiß die App daraus, wo Abschlag und Grün jedes Lochs liegen, und zeigt dir die Entfernung zur Fahne auch auf Plätzen ohne Längenangaben.",
+      "Wenn du möchtest, merkt sich GolfTrack während der Runde, wo du langgegangen bist. Nach ein paar Runden weiß die App daraus, wo Abschlag und Grün jedes Lochs liegen, und zeigt dir die Entfernung zur Fahne auch auf Plätzen ohne Längenangaben.",
     trackingPoints: [
       "Ab Werk ausgeschaltet",
       "Läuft nur während einer Runde",
       "Bleibt auf deinem iPhone",
       "Jederzeit löschbar",
     ],
-    trackingShotAlt: "Schlagkarte mit den Positionen aller Schläge eines Lochs",
+    trackingShotAlt: "Schlagkarte einer Runde im Golf- und Landclub Bayerwald, jeder Schlag als Punkt auf seiner Spielbahn",
 
     statsEyebrow: "Zahlen",
     statsTitle: "Handicap und Statistik",
@@ -171,10 +171,10 @@ const de = {
     priceEyebrow: "Kosten",
     priceTitle: "Was es kostet",
     priceFree:
-      "Scorekarte, Handicap, Statistik, Schlagkarte, Apple Watch, Minigolf, Regeln und Platzreife kosten nichts. Ein Konto brauchst du dafür nicht.",
+      "Scorekarte, Handicap, Statistik, Schlagkarte, Apple Watch, Minigolf, Regeln und Platzreife kosten nichts. Ein Konto brauchst du dafür nicht. In der kostenlosen Fassung blendet die App Werbung ein.",
     pricePlans: [
       { title: "Pro monatlich", body: "5 € im Monat. Alle 17 Audio-Lektionen von den Grundlagen bis zum Putten, nach der Runde die passende vorgeschlagen, und keine Werbung." },
-      { title: "Pro jährlich", body: "50 € im Jahr – dasselbe wie monatlich, gut zwei Monate günstiger." },
+      { title: "Pro jährlich", body: "50 € im Jahr. Gleicher Umfang wie monatlich, zwei Monate sind damit gratis." },
       { title: "Pro einmalig", body: "80 € einmal zahlen und für immer behalten, auch alle Lektionen, die noch dazukommen. Kein Abo." },
     ],
     priceNote: "Die Abos lassen sich jederzeit im App Store kündigen. Den genauen Preis in deiner Währung zeigt die App vor dem Kauf an.",
@@ -186,8 +186,9 @@ const de = {
       "Trag deine Anlage einmal ein: Löcher, Par, Stroke Index, Längen je Abschlagfarbe, Course und Slope Rating. Nach der Freigabe finden Gäste sie in der App und spielen mit den richtigen Daten.",
     coursesPoints: [
       { title: "Kostenlos", body: "Für die Anlage kostet der Eintrag nichts." },
-      { title: "Geprüft", body: "Ich sehe mir jede Einsendung an, bevor sie online geht." },
+      { title: "Geprüft", body: "Wir sehen uns jede Einsendung an, bevor sie online geht." },
       { title: "Änderbar", body: "Neue Längen oder ein neues Rating? Eine kurze Mail reicht." },
+      { title: "Werbung", body: "In der kostenlosen Fassung kann auf der Zählkarte die Anzeige eines Betriebs aus der Umgebung stehen. Selbst werben geht über „Werbung“, dort stehen auch die Bedingungen." },
       { title: "QR-Start für Minigolf", body: "Gäste scannen den Code am Eingang und zählen sofort, auch ohne die App. Den Aushang gibt es als PDF in sieben Sprachen." },
     ],
     coursesCta: "Anlage eintragen",
@@ -195,7 +196,7 @@ const de = {
 
     closingTitle: "Nimm GolfTrack mit auf die nächste Runde",
     closingBody: "Kostenlos im App Store und als APK zum Download.",
-    closingNote: "Ab iOS 17 und watchOS 11",
+    closingNote: "iPhone ab iOS 17, Apple Watch ab watchOS 11 (dafür braucht das iPhone iOS 18)",
   },
   directory: {
     title: "Eingetragene Plätze",
@@ -218,7 +219,7 @@ const de = {
     kindMinigolf: "Minigolf",
     allRegions: "Alle Regionen",
     otherRegions: "Weitere",
-    nearMe: "In meiner Nähe",
+    nearMe: "In deiner Nähe",
     nearMeBusy: "Standort wird ermittelt …",
     nearMeOn: "Nach Entfernung sortiert",
     nearMeError: "Standort nicht verfügbar – sortiert nach Name.",
@@ -229,7 +230,7 @@ const de = {
     report: {
       button: "Fehler melden",
       title: "Fehler melden",
-      lead: "Stimmt etwas an diesem Platz nicht? Schreib kurz, was falsch ist – die Meldung geht direkt an uns, und wir korrigieren es.",
+      lead: "Stimmt etwas an diesem Platz nicht? Schreib kurz, was falsch ist. Die Meldung geht direkt an uns, und wir korrigieren es.",
       category: "Was ist falsch?",
       categories: {
         name: "Name oder Ort",
@@ -266,7 +267,7 @@ const de = {
   },
   submit: {
     title: "Anlage eintragen",
-    lead: "Ein Formular, danach prüfe ich die Angaben von Hand und schalte den Platz frei. Pflichtfelder sind markiert, alles andere kann später nachgereicht werden.",
+    lead: "Ein Formular, danach prüfen wir die Angaben von Hand und schalten den Platz frei. Pflichtfelder sind markiert, alles andere kann später nachgereicht werden.",
     kindLabel: "Was für eine Anlage?",
     kindGolf: "Golfplatz",
     kindGolfHint: "Mit Par, Stroke Index und Platzbewertung",
@@ -325,10 +326,10 @@ const de = {
     facilityNotesHint: "Toiletten, Wasserstellen, Defibrillator, Gastronomie. Erscheint in der App unter dem Platz.",
     firstTee: "Standort des ersten Abschlags",
     firstTeeHint:
-      "Am besten direkt am Abschlag 1 aufnehmen. Daran erkennt die App, dass ein Gast wirklich am Platz steht – sie schlägt ihm dann von selbst die Runde vor.",
+      "Am besten direkt am Abschlag 1 aufnehmen. Daran erkennt die App, dass ein Gast wirklich am Platz steht, und schlägt ihm dann von selbst die Runde vor.",
     firstTeeMinigolf: "Standort der ersten Bahn",
     firstTeeMinigolfHint:
-      "Am besten direkt an Bahn 1 aufnehmen. Daran erkennt die App, dass ein Gast wirklich an der Anlage steht – sie schlägt ihm dann von selbst die Runde vor.",
+      "Am besten direkt an Bahn 1 aufnehmen. Daran erkennt die App, dass ein Gast wirklich an der Anlage steht, und schlägt ihm dann von selbst die Runde vor.",
     hints: "Hinweise für Gäste",
     hintsHint:
       "Je ein Hinweis pro Zeile, mit passendem Symbol. Gäste sehen sie beim Start und während der Runde. Über die Nadel bekommt ein Hinweis einen Standort – Koordinaten oder einen Kartenlink einfügen oder auf der Karte tippen. Gäste sehen ihn dann auf der Karte und bekommen eine Route dorthin. Links im Text (etwa zur Speisekarte) werden anklickbar.",
@@ -363,7 +364,7 @@ const de = {
     submitting: "Wird gesendet …",
     successTitle: "Angekommen.",
     successBody:
-      "Danke! Ich schaue mir die Angaben an und melde mich per E-Mail, sobald der Platz in der App steht. Das dauert in der Regel ein bis zwei Tage.",
+      "Danke! Wir schauen uns die Angaben an und melden uns per E-Mail, sobald der Platz in der App steht. Das dauert in der Regel ein bis zwei Tage.",
     successAgain: "Weitere Anlage eintragen",
     errorTitle: "Das hat nicht geklappt",
     errorGeneric: "Beim Senden ist etwas schiefgegangen. Bitte versuch es später noch einmal.",
@@ -374,29 +375,37 @@ const de = {
   },
   support: {
     title: "Hilfe & Kontakt",
-    lead: "Fragen zur App, zu einem Eintrag oder zu den Abos beantworte ich per Mail.",
+    lead: "Fragen zur App, zu einem Eintrag oder zu den Abos beantworten wir per Mail.",
     contactTitle: "Kontakt",
     faqTitle: "Häufige Fragen",
     faq: [
       {
         q: "Kostet die App etwas?",
-        a: "Runden aufzeichnen, Scorekarte, Handicap und Statistiken sind kostenlos. Die Audio-Trainings und eine App ohne Werbung gibt es mit GolfTrack Pro – monatlich, jährlich oder als Einmalkauf.",
+        a: "Runden aufzeichnen, Scorekarte, Handicap und Statistiken sind kostenlos. Die Audio-Trainings und eine App ohne Werbung gibt es mit GolfTrack Pro: monatlich, jährlich oder als Einmalkauf.",
+      },
+      {
+        q: "Wie kündigst du GolfTrack Pro?",
+        a: "Wie jedes Abo aus dem App Store: am iPhone in den Einstellungen auf deinen Namen tippen, dann „Abonnements“ und GolfTrack Pro. Der Einmalkauf läuft nicht ab und muss nicht gekündigt werden.",
+      },
+      {
+        q: "Wie kommt GolfTrack auf die Apple Watch?",
+        a: "Mit der App auf dem iPhone. Ist sie auf der Uhr nicht von selbst da, öffnest du am iPhone die App „Watch“ und tippst bei GolfTrack auf „Installieren“. Die Uhr braucht watchOS 11, das iPhone dafür iOS 18.",
       },
       {
         q: "Gibt es GolfTrack für Android?",
         a: "Ja, als APK zum direkten Herunterladen auf golftrack.app/android. Alles Kostenlose ist dabei; Training und Audiobooks folgen in einer späteren Version.",
       },
       {
-        q: "Wie kommt mein Platz in die App?",
-        a: "Über das Formular auf dieser Seite. Nach der Prüfung erscheint die Anlage in der Platzliste der App.",
+        q: "Wie kommt dein Platz in die App?",
+        a: "Über das Formular unter „Anlage eintragen“. Der Eintrag ist kostenlos. Nach der Prüfung erscheint die Anlage in der Platzliste der App.",
       },
       {
-        q: "Etwas an unserem Platz hat sich geändert.",
-        a: "Schreib mir eine kurze Mail mit den neuen Werten. Ich pflege sie ein, die Kennung des Platzes bleibt gleich.",
+        q: "Etwas an deinem Platz hat sich geändert.",
+        a: "Schreib uns eine kurze Mail mit den neuen Werten. Wir pflegen sie ein, die Kennung des Platzes bleibt gleich.",
       },
       {
-        q: "Werden meine Positionsdaten hochgeladen?",
-        a: "Die Laufspur nicht. Das Positions-Tracking ist standardmäßig aus, läuft nur während einer Runde und die Spur bleibt auf deinem iPhone. Nur wenn du „Positionen mit allen teilen“ einschaltest, schickt die App nach der Runde die abgeleiteten Abschlag- und Grünpunkte – ohne Name und ohne Geräte-ID –, damit die Entfernungen auf dem Platz für alle stimmen.",
+        q: "Werden deine Positionsdaten hochgeladen?",
+        a: "Die Laufspur nicht. Das Positions-Tracking ist standardmäßig aus, läuft nur während einer Runde und die Spur bleibt auf deinem iPhone. Nur wenn du „Positionen mit allen teilen“ einschalten, schickt die App nach der Runde die abgeleiteten Abschlag- und Grünpunkte – ohne Name und ohne Geräte-ID –, damit die Entfernungen auf dem Platz für alle stimmen.",
       },
       {
         q: "Wie funktioniert der QR-Code an der Minigolfanlage?",
@@ -418,7 +427,7 @@ const de = {
   },
   android: {
     title: "GolfTrack für Android",
-    lead: "Die erste Android-Fassung gibt es als APK direkt hier zum Herunterladen – ohne Play Store, ohne Konto.",
+    lead: "Die erste Android-Fassung gibt es als APK direkt hier zum Herunterladen. Den Play Store und ein Konto brauchst du dafür nicht.",
     download: "APK herunterladen",
     notYet: "Die APK wird gerade gebaut und steht in Kürze hier bereit.",
     versionLabel: "Version",
@@ -428,8 +437,8 @@ const de = {
     requirement: "Ab Android 8.0",
     includedTitle: "Was drin ist",
     included: [
-      "Golfrunden zählen – allein oder mit Mitspielern, alle Spielformen",
-      "Über 80 Plätze mit Par, HCP und Längen, plus alle Anlagen aus dem Verzeichnis",
+      "Golfrunden zählen, allein oder mit Mitspielern, in allen Spielformen",
+      "Alle Anlagen aus dem Verzeichnis, mit Par, HCP und Längen, wo sie eingetragen sind",
       "GPS-Distanzen, Schlag- und Laufspur auf dem Luftbild",
       "Handicap nach WHS, Verlauf und Statistiken",
       "Minigolf mit QR-Start, bis zu 8 Spielern und Wettkämpfen",
@@ -442,15 +451,15 @@ const de = {
     laterNote: "Auf dem iPhone gibt es sie mit GolfTrack Pro als Abo oder Einmalkauf. Auf Android folgt es mit einer späteren Version.",
     installTitle: "So installierst du die APK",
     install: [
-      "Tipp auf „APK herunterladen\" und öffne die Datei nach dem Download.",
+      "Tippe auf „APK herunterladen\" und öffne die Datei nach dem Download.",
       "Android fragt einmalig, ob dein Browser Apps installieren darf. Erlaube es unter „Unbekannte Apps installieren\".",
-      "Tipp auf „Installieren\". GolfTrack erscheint danach wie jede andere App.",
+      "Tippe auf „Installieren\". GolfTrack erscheint danach wie jede andere App.",
     ],
-    updateNote: "Updates kommen nicht automatisch: Neue Versionen lädst du hier und installierst sie über die alte – deine Runden bleiben erhalten.",
+    updateNote: "Updates kommen nicht automatisch: Neue Versionen lädst du hier und installierst sie über die alte. Deine Runden bleiben erhalten.",
     iphone: "Du hast ein iPhone?",
   },
   footer: {
-    tagline: "Scorekarte, Handicap und Schlagkarte für iPhone und Apple Watch.",
+    tagline: "Scorekarte, Handicap und Schlagkarte für iPhone, Apple Watch und Android.",
     legal: "Rechtliches",
     product: "Produkt",
     forCourses: "Für Anlagen",
@@ -484,7 +493,7 @@ const en: Content = {
   home: {
     eyebrow: "iPhone · Apple Watch · Android",
     title: "Your round,\nhole by hole.",
-    lead: "Count your strokes, let the app work out your handicap, and see afterwards where that drive actually went. No account, no subscription.",
+    lead: "Count your strokes, let the app work out your handicap, and see afterwards where that drive actually went. Free, and you need no account.",
     ctaPrimary: "Get it on the App Store",
     ctaSecondary: "List your venue",
     heroShotAlt: "GolfTrack home screen with handicap index, last round and weather at the course",
@@ -496,7 +505,7 @@ const en: Content = {
       {
         shot: "18-neue-runde",
         title: "Set up",
-        body: "Pick the course, set your bag and format, done. If you're already standing on a course, GolfTrack suggests it for you. Our database holds close to 1,000 venues.",
+        body: "Pick the course, set your bag and format, done. If you're already standing on a course, GolfTrack suggests it for you. Almost 900 golf courses are already in the directory.",
         alt: "Setting up a new round with course, bag, date and format",
       },
       {
@@ -574,7 +583,7 @@ const en: Content = {
       "Stays on your iPhone",
       "Delete it any time",
     ],
-    trackingShotAlt: "Shot map with the position of every shot on a hole",
+    trackingShotAlt: "Shot map of a round at Golf- und Landclub Bayerwald, every shot as a dot on its fairway",
 
     statsEyebrow: "Numbers",
     statsTitle: "Handicap and statistics",
@@ -625,10 +634,10 @@ const en: Content = {
     priceEyebrow: "Cost",
     priceTitle: "What it costs",
     priceFree:
-      "Scorecard, handicap, statistics, shot map, Apple Watch, minigolf, rules and theory test are free. You don't need an account for any of it.",
+      "Scorecard, handicap, statistics, shot map, Apple Watch, minigolf, rules and theory test are free. You don't need an account for any of it. The free version shows ads.",
     pricePlans: [
       { title: "Pro monthly", body: "€5 a month. All 17 audio lessons from the basics to putting, the right one suggested after each round, and no ads." },
-      { title: "Pro yearly", body: "€50 a year – the same as monthly, a good two months cheaper." },
+      { title: "Pro yearly", body: "€50 a year. Same as monthly, with two months free." },
       { title: "Pro one-time", body: "Pay €80 once and keep it forever, including every lesson still to come. No subscription." },
     ],
     priceNote: "Subscriptions can be cancelled any time in the App Store. The app shows the exact price in your currency before you buy.",
@@ -640,8 +649,9 @@ const en: Content = {
       "List your venue once: holes, par, stroke index, lengths per tee colour, course and slope rating. Once approved, visitors find it in the app and play with the right data.",
     coursesPoints: [
       { title: "Free", body: "Listing your venue costs nothing." },
-      { title: "Reviewed", body: "I look at every submission before it goes live." },
+      { title: "Reviewed", body: "We look at every submission before it goes live." },
       { title: "Editable", body: "New lengths or a new rating? A short email is enough." },
+      { title: "Ads", body: "In the free version, the scorecard can show an ad from a local business. To advertise yourself, use “Advertising”, where the terms are listed too." },
       { title: "QR start for minigolf", body: "Guests scan the code at the entrance and start counting, even without the app. The poster comes as a PDF in seven languages." },
     ],
     coursesCta: "List your venue",
@@ -649,7 +659,7 @@ const en: Content = {
 
     closingTitle: "Take GolfTrack along on your next round",
     closingBody: "Free on the App Store and as an APK download.",
-    closingNote: "iOS 17 and watchOS 11 or later",
+    closingNote: "iPhone with iOS 17 or later, Apple Watch with watchOS 11 or later (which needs iOS 18 on the iPhone)",
   },
   directory: {
     title: "Listed courses",
@@ -683,7 +693,7 @@ const en: Content = {
     report: {
       button: "Report an error",
       title: "Report an error",
-      lead: "Something wrong with this course? Tell us briefly what is incorrect – the report goes straight to us and we will fix it.",
+      lead: "Something wrong with this course? Tell us briefly what is incorrect. The report comes straight to us and we will fix it.",
       category: "What is wrong?",
       categories: {
         name: "Name or location",
@@ -720,7 +730,7 @@ const en: Content = {
   },
   submit: {
     title: "List a venue",
-    lead: "One form. I check the details by hand and publish the course. Required fields are marked, everything else can follow later.",
+    lead: "One form. We check the details by hand and publish the course. Required fields are marked, everything else can follow later.",
     kindLabel: "What kind of venue?",
     kindGolf: "Golf course",
     kindGolfHint: "With par, stroke index and course rating",
@@ -779,10 +789,10 @@ const en: Content = {
     facilityNotesHint: "Toilets, water points, defibrillator, catering. Shown in the app under the course.",
     firstTee: "Location of the first tee",
     firstTeeHint:
-      "Best recorded standing on tee 1. This is how the app recognises that a guest is actually at the course – it then offers them the round on its own.",
+      "Best recorded standing on tee 1. This is how the app recognises that a guest is actually at the course, and it then offers them the round on its own.",
     firstTeeMinigolf: "Location of the first lane",
     firstTeeMinigolfHint:
-      "Best recorded standing at lane 1. This is how the app recognises that a guest is actually at the venue – it then offers them the round on its own.",
+      "Best recorded standing at lane 1. This is how the app recognises that a guest is actually at the venue, and it then offers them the round on its own.",
     hints: "Notes for guests",
     hintsHint:
       "One note per line, each with a matching symbol. Guests see them at the start and during the round. Use the pin to give a note a location – paste coordinates or a map link, or tap the map. Guests then see it on a map and get directions to it. Links in the text (say, to your menu) become clickable.",
@@ -817,7 +827,7 @@ const en: Content = {
     submitting: "Sending …",
     successTitle: "Received.",
     successBody:
-      "Thank you! I will go through the details and email you as soon as the course is live in the app. That usually takes a day or two.",
+      "Thank you! We will go through the details and email you as soon as the course is live in the app. That usually takes a day or two.",
     successAgain: "List another venue",
     errorTitle: "That did not work",
     errorGeneric: "Something went wrong while sending. Please try again later.",
@@ -838,15 +848,23 @@ const en: Content = {
       },
       {
         q: "Does the app cost anything?",
-        a: "Recording rounds, the scorecard, handicap and statistics are free. The audio lessons and an ad-free app come with GolfTrack Pro – monthly, yearly or as a one-time purchase.",
+        a: "Recording rounds, the scorecard, handicap and statistics are free. The audio lessons and an ad-free app come with GolfTrack Pro: monthly, yearly or as a one-time purchase.",
+      },
+      {
+        q: "How do I cancel GolfTrack Pro?",
+        a: "Like any App Store subscription: on your iPhone open Settings, tap your name, then “Subscriptions” and GolfTrack Pro. The one-time purchase never expires and needs no cancelling.",
+      },
+      {
+        q: "How does GolfTrack get onto my Apple Watch?",
+        a: "Through the app on your iPhone. If it does not appear on the watch by itself, open the Watch app on your iPhone and tap Install next to GolfTrack. The watch needs watchOS 11, which requires iOS 18 on the iPhone.",
       },
       {
         q: "How does my course get into the app?",
-        a: "Through the form on this site. After review the venue appears in the app's course list.",
+        a: "Through the form under “List a venue”. Listing is free. After review the venue appears in the app's course list.",
       },
       {
         q: "Something about our course has changed.",
-        a: "Send me a short email with the new values. I will update them, and the course keeps its identifier.",
+        a: "Send us a short email with the new values. We will update them, and the course keeps its identifier.",
       },
       {
         q: "Is my location data uploaded?",
@@ -872,7 +890,7 @@ const en: Content = {
   },
   android: {
     title: "GolfTrack for Android",
-    lead: "The first Android version is available as an APK right here – no Play Store, no account.",
+    lead: "The first Android version is available as an APK right here. You need neither the Play Store nor an account.",
     download: "Download APK",
     notYet: "The APK is being built and will be available here shortly.",
     versionLabel: "Version",
@@ -882,8 +900,8 @@ const en: Content = {
     requirement: "Android 8.0 or later",
     includedTitle: "What's included",
     included: [
-      "Score golf rounds – solo or with others, every game format",
-      "80+ courses with par, stroke index and lengths, plus every course in the directory",
+      "Score golf rounds, solo or with others, in every game format",
+      "Every course in the directory, with par, stroke index and lengths where they are listed",
       "GPS distances, shot and walking track on satellite imagery",
       "WHS handicap, history and statistics",
       "Mini golf with QR start, up to 8 players and challenges",
@@ -900,11 +918,11 @@ const en: Content = {
       "Android asks once whether your browser may install apps. Allow it under “Install unknown apps”.",
       "Tap “Install”. GolfTrack then shows up like any other app.",
     ],
-    updateNote: "Updates are not automatic: download new versions here and install them over the old one – your rounds are kept.",
+    updateNote: "Updates are not automatic: download new versions here and install them over the old one. Your rounds are kept.",
     iphone: "Got an iPhone?",
   },
   footer: {
-    tagline: "Scorecard, handicap and shot map for iPhone and Apple Watch.",
+    tagline: "Scorecard, handicap and shot map for iPhone, Apple Watch and Android.",
     legal: "Legal",
     product: "Product",
     forCourses: "For venues",

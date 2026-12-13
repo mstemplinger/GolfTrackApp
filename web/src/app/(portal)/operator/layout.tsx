@@ -13,8 +13,9 @@ export default async function OperatorLayout({ children }: { children: React.Rea
 
   return (
     <div className="min-h-screen bg-night text-cream">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-night/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      {/* Am Handy wird die Zeile zur festen, deckenden Leiste für Safaris schwebende Leisten (`.safari-bar`). */}
+      <header className="safari-bar-slot sticky top-0 z-20 border-b border-white/10 bg-night/95 backdrop-blur">
+        <div className="safari-bar mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 [--safari-bar-bg:var(--color-night)] [--safari-bar-line:color-mix(in_srgb,white_10%,var(--color-night))] sm:px-8">
           <Link href="/" className="flex min-w-0 items-baseline gap-2">
             <span className="font-display text-xl font-semibold tracking-tight">
               Golf<span className="text-brass">Track</span>

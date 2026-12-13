@@ -534,7 +534,7 @@ export function SubmitForm({ lang }: { lang: Lang }) {
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[26rem] border-collapse">
             <thead>
-              <tr className="font-mono text-[0.6rem] uppercase tracking-[0.16em] text-ink/65">
+              <tr className="font-mono text-[0.75rem] uppercase tracking-[0.16em] text-ink/65">
                 <th scope="col" className="w-14 pb-2 text-left font-normal">
                   {isGolf ? copy.colHole : copy.colLane}
                 </th>
@@ -623,7 +623,7 @@ export function SubmitForm({ lang }: { lang: Lang }) {
             </tbody>
             <tfoot>
               <tr className="border-t border-ink/25 font-mono text-sm">
-                <th scope="row" className="pt-2 text-left text-[0.6rem] uppercase tracking-[0.16em] font-normal text-ink/65">
+                <th scope="row" className="pt-2 text-left text-[0.75rem] uppercase tracking-[0.16em] font-normal text-ink/65">
                   Σ
                 </th>
                 <td className="pt-2 pl-2 text-ink/70">{parSum || "–"}</td>

@@ -91,11 +91,11 @@ export function courseDescription(course: CourseRecord): string {
   if (course.welcome) return course.welcome;
   const where = course.location ? ` in ${course.location}` : "";
   if (course.kind === "minigolf") {
-    return `Minigolfanlage ${course.name}${where} mit ${course.holes} Bahnen. Zähle deine Runde mit GolfTrack – Bahn für Bahn, für die ganze Gruppe, mit App, App Clip oder im Browser.`;
+    return `Minigolfanlage ${course.name}${where} mit ${course.holes} Bahnen. Zähl deine Runde mit GolfTrack – Bahn für Bahn, für die ganze Gruppe, mit App, App Clip oder im Browser.`;
   }
   const par = totalPar(course);
   const facts = [`${course.holes} Löcher`, par ? `Par ${par}` : null].filter(Boolean).join(", ");
-  return `Golfplatz ${course.name}${where} (${facts}): Scorekarte, Abschläge und Bahnlängen in GolfTrack. Zähle deine Runde Loch für Loch, gegen Par und mit Handicap.`;
+  return `Golfplatz ${course.name}${where} (${facts}): Scorekarte, Abschläge und Bahnlängen in GolfTrack. Zähl deine Runde Loch für Loch, gegen Par und mit Handicap.`;
 }
 
 export function courseSchema(course: CourseRecord) {

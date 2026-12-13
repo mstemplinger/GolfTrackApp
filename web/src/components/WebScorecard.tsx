@@ -2,11 +2,30 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import type { CourseKind } from "@/lib/schema";
+import type { CourseHint, CourseKind } from "@/lib/schema";
 import { CHALLENGES, results as challengeResults, type ChallengeResult } from "@/lib/minigolfChallenges";
 import { playCopy, siteLang, type PlayCopy, type PlayLang } from "@/i18n/play";
-import { DEFAULT_GAME_RULES, laneOrder, type GameRules, type TieBreak } from "@/lib/gameRules";
+import {
+  DEFAULT_GAME_RULES,
+  laneOrder,
+  type GameRules,
+  type RewardValidity,
+  type TieBreak,
+} from "@/lib/gameRules";
 import { SCORECARD_LOOKS, type CourseTheme, type ScorecardLook } from "@/lib/courseThemes";
+import { reportLiveLane, startLiveRound } from "@/lib/liveRoundClient";
+import {
+  endPresence,
+  presenceOffer,
+  registerPresence,
+  updatePresence,
+  type PresenceMessage,
+} from "@/lib/presenceClient";
+import { linkifyHint } from "./CourseHintList";
+import { HintMap } from "./HintMap";
+import { HintRouteLink } from "./HintRoute";
+import { hintMapCopy } from "@/i18n/hintMap";
+import { HintIcon } from "./HintIcon";
 
 /**
  * Mitzählen im Browser – für alle, die weder App noch App Clip bekommen:
@@ -68,15 +87,29 @@ interface SavedRound {
   consent?: Consent | null;
   /** Gewählte Startbahn (0-basiert), wenn die Anlage freie Startbahn erlaubt. */
   startLane?: number;
-  /** Dankeschön mit Tagescode nach dem Teilen – bleibt bis zur nächsten Runde stehen. */
+  /** Dankeschön mit Code nach dem Teilen – bleibt bis zur nächsten Runde stehen. */
   prize?: Prize | null;
+  /**
+   * Geheime Kennung der beim Server angemeldeten Runde (Live-Anzeige im
+   * Betreiber-Portal). Nur mit „Ja“ und nur, wenn die Anlage ein Dankeschön hat.
+   */
+  liveId?: string | null;
+  /** „Auf dem Platz“: in dieser Runde schon gefragt – egal mit welcher Antwort. */
+  presenceAsked?: boolean;
+  /** Geheime Kennung der Anmeldung beim Betreiber – nur nach „Sichtbar sein“. */
+  presenceId?: string | null;
+  /** Name der Anlage, wie der Server ihn für Frage und Nachrichten liefert. */
+  presenceClub?: string | null;
 }
 
 /** Einwilligung in die anonyme Rundenstatistik – nie vorausgewählt (Planet49). */
 type Consent = "yes" | "no";
 
-/** Dankeschön des Betreibers: was es gibt und der Tagescode für die Kasse. */
-type Prize = { text: string; code: string };
+/**
+ * Dankeschön des Betreibers: was es gibt und der Code der Runde für die Kasse.
+ * `expiresAt` (ISO) nur, wenn die Anlage eine Frist eingestellt hat.
+ */
+type Prize = { text: string; code: string; expiresAt?: string | null };
 
 /** Uhrzeit für den Rundenbeginn – nur aus Ereignissen heraus aufgerufen, nie beim Rendern. */
 function jetzt(): number {
@@ -148,6 +181,7 @@ function ScorecardBody({
   pars,
   maxStrokes = null,
   rules = DEFAULT_GAME_RULES,
+  hints = [],
   lang,
 }: {
   slug: string;
@@ -162,6 +196,8 @@ function ScorecardBody({
   maxStrokes?: number | null;
   /** Spielregeln der Anlage aus dem Betreiber-Portal (nur Minigolf). */
   rules?: GameRules;
+  /** Hinweise der Anlage (Toiletten, Getränke …) – auch während der Runde zu sehen. */
+  hints?: CourseHint[];
   lang: PlayLang;
 }) {
   const copy = playCopy(lang);
@@ -195,14 +231,39 @@ function ScorecardBody({
   );
   /** Startbahn (0-basiert) – nur wählbar, wenn die Anlage es erlaubt. */
   const [startLane, setStartLane] = useState(() => saved?.startLane ?? 0);
-  /** Dankeschön mit Tagescode, kommt vom Server nach dem Teilen. */
+  /** Dankeschön mit Code, kommt vom Server nach dem Teilen. */
   const [prize, setPrize] = useState<Prize | null>(() => saved?.prize ?? null);
+  /** Kennung der angemeldeten Runde – für die Live-Anzeige im Betreiber-Portal. */
+  const [liveId, setLiveId] = useState<string | null>(() => saved?.liveId ?? null);
+  /** Namensseite offen – der Schritt zwischen „Starten“ und der ersten Bahn. */
+  const [naming, setNaming] = useState(false);
+  // „Auf dem Platz“ (lib/presenceClient.ts): Macht die Anlage mit, fragt die
+  // Karte einmal je Runde, ob der Betreiber Name und Loch sehen darf, und holt
+  // danach seine Nachrichten ab – Push gibt es im Browser nicht.
+  const [presenceAsked, setPresenceAsked] = useState(() => Boolean(saved?.presenceAsked));
+  const [presenceId, setPresenceId] = useState<string | null>(() => saved?.presenceId ?? null);
+  const [presenceClub, setPresenceClub] = useState<string | null>(() => saved?.presenceClub ?? null);
+  /** Die Anlage macht mit, die Frage steht noch aus. */
+  const [presenceOffered, setPresenceOffered] = useState(false);
+  /** Noch nicht bestätigte Nachrichten des Betreibers, älteste zuerst. */
+  const [inbox, setInbox] = useState<PresenceMessage[]>([]);
 
-  // Reihenfolge der Bahnen: ab Startbahn im Kreis, gesperrte übersprungen.
-  const order = laneOrder(holes, rules.closedLanes, rules.startAnyLane ? startLane : 0);
-  const lastLane = order[order.length - 1];
+  // Reihenfolge der Bahnen: ab Startbahn im Kreis. `order` sind die offenen
+  // Bahnen (Zählung, Ergebnis, Live-Anzeige), `route` alle Bahnen der Runde –
+  // gesperrte bleiben darin stehen und zeigen nur „nicht verfügbar“, statt
+  // einfach zu verschwinden.
+  const startAt = rules.startAnyLane ? startLane : 0;
+  const order = laneOrder(holes, rules.closedLanes, startAt);
+  const route = laneOrder(holes, [], startAt);
+  const closedSet = new Set(route.filter((lane) => !order.includes(lane)));
+  // Am Ende ist die Runde ab der letzten offenen Bahn – auch wenn danach noch gesperrte kommen.
+  const lastOpenPos = route.indexOf(order[order.length - 1]);
 
-  const running = Boolean(scores) && hydrated && !minimized;
+  // Vollbild: die laufende Runde oder schon die Namensseite davor.
+  const fullscreen = hydrated && (scores ? !minimized : naming);
+  // Wie vielte offene Bahn der Runde gerade dran ist (1 = erste) – für die Live-Anzeige.
+  const routePos = Math.max(route.indexOf(hole), 0);
+  const lanePos = Math.max(1, route.slice(0, routePos + 1).filter((lane) => !closedSet.has(lane)).length);
 
   // Stand sichern. Der Effekt schreibt nur nach außen und rührt keinen
   // Zustand an – genau wofür Effekte da sind.
@@ -223,12 +284,87 @@ function ScorecardBody({
         consent,
         startLane,
         prize,
+        liveId,
+        presenceAsked,
+        presenceId,
+        presenceClub,
       };
       window.localStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // Nicht speichern können ist ärgerlich, aber kein Grund abzubrechen.
     }
-  }, [storageKey, names, scores, hole, finished, challenges, startedAt, report, consent, startLane, prize]);
+  }, [
+    storageKey,
+    names,
+    scores,
+    hole,
+    finished,
+    challenges,
+    startedAt,
+    report,
+    consent,
+    startLane,
+    prize,
+    liveId,
+    presenceAsked,
+    presenceId,
+    presenceClub,
+  ]);
+
+  // „Auf dem Platz“: Macht die Anlage mit? Erst fragen, wenn eine Runde läuft
+  // und die Frage in dieser Runde noch nicht beantwortet ist.
+  const playing = scores !== null;
+  useEffect(() => {
+    if (!playing || finished || presenceAsked) return;
+    let cancelled = false;
+    void presenceOffer(slug).then((offer) => {
+      if (cancelled || !offer) return;
+      setPresenceClub(offer.courseName);
+      setPresenceOffered(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, playing, finished, presenceAsked]);
+
+  // Angemeldet: jedes Loch melden (zugleich Lebenszeichen) und dabei die
+  // Nachrichten des Betreibers abholen – außerdem jede Minute und sobald die
+  // Seite wieder sichtbar wird. Der Server gibt jede Nachricht nur einmal
+  // heraus, deshalb wird eine Antwort auch nach einem Lochwechsel noch
+  // ausgewertet.
+  const presenceHole = hole + 1;
+  useEffect(() => {
+    if (!presenceId || finished) return;
+    const poll = (body: { hole?: number }) => {
+      void updatePresence(slug, presenceId, body).then((result) => {
+        if (result === null) return;
+        if (result === "gone") {
+          setPresenceId(null);
+          return;
+        }
+        if (result.length === 0) return;
+        setInbox((current) => [...current, ...result.filter((m) => !current.some((c) => c.id === m.id))]);
+        navigator.vibrate?.([120, 80, 120]);
+      });
+    };
+    poll({ hole: presenceHole });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") poll({});
+    };
+    const timer = window.setInterval(onVisible, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [slug, presenceId, presenceHole, finished]);
+
+  // Live-Anzeige im Betreiber-Portal: jede Bahn meldet sich (zugleich das
+  // Lebenszeichen der Runde). Nur nach außen, kein Zustand.
+  useEffect(() => {
+    if (!liveId || finished) return;
+    reportLiveLane(slug, liveId, lanePos);
+  }, [slug, liveId, lanePos, finished]);
 
   // Solange der Zähler den Bildschirm füllt, gibt es die Seite darunter
   // nicht: `scorecard-open` blendet alles außer der Zählkarte aus (siehe
@@ -236,7 +372,7 @@ function ScorecardBody({
   // ließ sich die Seite trotzdem verschieben, und hinter der schwebenden
   // Adressleiste und der Statusleiste schien ihr Text durch.
   useEffect(() => {
-    if (!running) return;
+    if (!fullscreen) return;
     const root = document.documentElement;
     root.classList.add("scorecard-open");
     // Hintergrund hinter den Safari-Leisten in der Farbe des Themes.
@@ -246,7 +382,7 @@ function ScorecardBody({
       root.classList.remove("scorecard-open");
       root.style.removeProperty("--scorecard-bg");
     };
-  }, [running, look.bg]);
+  }, [fullscreen, look.bg]);
 
   function start() {
     const gefuellt = names.map((name, index) => name.trim() || copy.player(index + 1));
@@ -255,10 +391,55 @@ function ScorecardBody({
     setHole(order[0]);
     setFinished(false);
     setMinimized(false);
+    setNaming(false);
     setStartedAt(jetzt());
     setReport("idle");
     setConsent(null);
     setPrize(null);
+    setLiveId(null);
+    stopPresence();
+    setPresenceAsked(false);
+    setPresenceOffered(false);
+  }
+
+  /**
+   * „Auf dem Platz“: Antwort auf die Frage des Betreibers. Bei „Sichtbar sein“
+   * meldet sich die Runde mit dem angegebenen Namen und dem aktuellen Loch an,
+   * Mitspieler nur als Anzahl.
+   */
+  function answerPresence(allow: boolean, name: string) {
+    setPresenceAsked(true);
+    setPresenceOffered(false);
+    if (!allow || !scores) return;
+    void registerPresence(slug, {
+      name,
+      holes,
+      hole: hole + 1,
+      companions: Math.min(Math.max(scores.length - 1, 0), 7),
+      lang,
+    }).then((id) => {
+      if (id) setPresenceId(id);
+    });
+  }
+
+  /** Runde vorbei oder Zustimmung zurückgezogen: beim Betreiber abmelden. */
+  function stopPresence() {
+    if (presenceId) endPresence(slug, presenceId);
+    setPresenceId(null);
+    setInbox([]);
+  }
+
+  /**
+   * Antwort auf die Frage vor der ersten Bahn. Bei „Ja“ meldet sich die Runde
+   * an – der Server nimmt sie nur, wenn die Anlage ein Dankeschön hat. Dann
+   * sieht der Betreiber live Code, Dauer und Spielerzahl, nie Namen.
+   */
+  function answerConsent(answer: Consent) {
+    setConsent(answer);
+    if (answer !== "yes" || kind !== "minigolf" || !reward || !scores || liveId) return;
+    void startLiveRound(slug, scores.length, order.length).then((id) => {
+      if (id) setLiveId(id);
+    });
   }
 
   /**
@@ -268,7 +449,10 @@ function ScorecardBody({
    */
   function finish() {
     setFinished(true);
-    if (consent === "yes" && hole === lastLane) void sendReport();
+    if (routePos < lastOpenPos) return;
+    if (consent === "yes") void sendReport();
+    // Runde zu Ende – der Betreiber sieht den Spieler nicht mehr auf dem Platz.
+    stopPresence();
   }
 
   /** Anonyme Rundenstatistik – nur mit Einwilligung vor dem ersten Loch oder per Knopf am Ende. */
@@ -281,15 +465,18 @@ function ScorecardBody({
       const response = await fetch(`/api/v1/courses/${encodeURIComponent(slug)}/round-stats`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        // `round` verbindet nur mit der Live-Runde (Code) – die Statistik speichert es nicht.
+        body: JSON.stringify(liveId ? { ...body, round: liveId } : body),
       });
       // Ein 4xx wird auch beim zweiten Mal nicht besser – dann gilt es als erledigt.
       const final = response.ok || (response.status >= 400 && response.status < 500 && response.status !== 429);
       setReport(final ? "done" : "failed");
       if (response.ok) {
-        // Dankeschön des Betreibers: Text und Tagescode für die Kasse.
+        // Dankeschön des Betreibers: Text und Code der Runde für die Kasse.
         const data = (await response.json().catch(() => null)) as { reward?: Prize | null } | null;
-        if (data?.reward?.code) setPrize({ text: data.reward.text, code: data.reward.code });
+        if (data?.reward?.code) {
+          setPrize({ text: data.reward.text, code: data.reward.code, expiresAt: data.reward.expiresAt ?? null });
+        }
       }
     } catch {
       setReport("failed");
@@ -309,71 +496,105 @@ function ScorecardBody({
     setScores(null);
     setFinished(false);
     setMinimized(false);
+    setNaming(false);
     setHole(0);
     setNames(emptyNames(kind));
     setStartedAt(null);
     setReport("idle");
     setConsent(null);
     setPrize(null);
+    setLiveId(null);
+    stopPresence();
+    setPresenceAsked(false);
+    setPresenceOffered(false);
+  }
+
+  /**
+   * „Neue Runde“ im Ergebnis: gleich auf die Namensseite, dieselben Spieler
+   * schon eingetragen. Platzhalter wie „Spieler 1“ kommen nicht mit.
+   */
+  function newRound() {
+    const behalten = names.map((name, index) => (name === copy.player(index + 1) ? "" : name));
+    reset();
+    setNames(behalten);
+    setNaming(true);
   }
 
   // Der Server kennt den Speicher des Geräts nicht. Solange sein Markup noch
-  // nicht übernommen ist, zeigen beide Seiten dasselbe: die leere Aufstellung.
+  // nicht übernommen ist, zeigen beide Seiten dasselbe: den Start-Knopf. Ein
+  // Tipp darauf zählt schon jetzt – auf langsamen Handys ginge er sonst verloren.
   if (!hydrated) {
-    return (
-      <Setup
-        copy={copy}
-        kind={kind}
-        names={emptyNames(kind)}
-        setNames={() => {}}
-        onStart={() => {}}
-        holes={holes}
-        challenges={[]}
-        setChallenges={() => {}}
-        maxPlayers={maxPlayers}
-        rules={rules}
-        startLane={0}
-        setStartLane={() => {}}
-      />
-    );
+    return <StartButton copy={copy} onStart={() => setNaming(true)} />;
   }
 
   if (!scores) {
+    if (!naming) return <StartButton copy={copy} onStart={() => setNaming(true)} />;
     return (
-      <Setup
-        copy={copy}
-        kind={kind}
-        names={names}
-        setNames={setNames}
-        onStart={start}
-        holes={holes}
-        challenges={challenges}
-        setChallenges={setChallenges}
-        maxPlayers={maxPlayers}
-        rules={rules}
-        startLane={startLane}
-        setStartLane={setStartLane}
-      />
+      <FullScreen>
+        <Setup
+          copy={copy}
+          kind={kind}
+          names={names}
+          setNames={setNames}
+          onStart={start}
+          onBack={() => setNaming(false)}
+          holes={holes}
+          maxPlayers={maxPlayers}
+          rules={rules}
+          startLane={startLane}
+          setStartLane={setStartLane}
+        />
+      </FullScreen>
     );
   }
 
+  // Nachricht des Betreibers – über allem, auch über dem zugeklappten Zähler.
+  const message =
+    inbox.length > 0 ? (
+      <ClubMessage
+        copy={copy}
+        lang={lang}
+        club={presenceClub ?? ""}
+        message={inbox[0]}
+        onOk={() => setInbox((current) => current.slice(1))}
+      />
+    ) : null;
+
   if (minimized) {
     return (
-      <Resume
-        copy={copy}
-        kind={kind}
-        hole={hole}
-        holes={holes}
-        onResume={() => setMinimized(false)}
-        onDiscard={reset}
-      />
+      <>
+        <Resume
+          copy={copy}
+          kind={kind}
+          hole={hole}
+          holes={holes}
+          onResume={() => setMinimized(false)}
+          onDiscard={reset}
+        />
+        {message ? <FullScreen>{message}</FullScreen> : null}
+      </>
     );
   }
 
   return (
     <FullScreen>
       {consent === null && !finished ? (
-        <ConsentAsk copy={copy} lang={lang} reward={reward} onAnswer={setConsent} />
+        <ConsentAsk
+          copy={copy}
+          lang={lang}
+          reward={reward}
+          validFor={rules.reward.validFor ?? null}
+          onAnswer={answerConsent}
+        />
+      ) : presenceOffered && !presenceAsked && !finished ? (
+        <PresenceAsk
+          copy={copy}
+          lang={lang}
+          club={presenceClub ?? ""}
+          golf={kind === "golf"}
+          suggestedName={names[0] === copy.player(1) ? "" : names[0]}
+          onAnswer={answerPresence}
+        />
       ) : finished ? (
         <Result
           copy={copy}
@@ -385,15 +606,17 @@ function ScorecardBody({
           consent={consent}
           tieBreak={rules.tieBreak}
           prize={prize}
+          lang={lang}
           reward={reward}
           onReport={sendReport}
           onBack={() => setFinished(false)}
-          onReset={reset}
+          onReset={newRound}
           onClose={() => setMinimized(true)}
         />
       ) : (
         <Scoring
           copy={copy}
+          lang={lang}
           names={names}
           scores={scores}
           hole={hole}
@@ -401,9 +624,11 @@ function ScorecardBody({
           par={hasPar ? pars[hole] : null}
           cap={cap}
           rule={maxStrokes ? copy.maxStrokesRule(maxStrokes) : null}
-          order={order}
+          order={route}
+          closed={closedSet}
           tieBreak={rules.tieBreak}
           houseRules={rules.houseRules}
+          hints={hints}
           playMinutes={rules.playMinutes}
           startedAt={startedAt}
           kind={kind}
@@ -413,8 +638,10 @@ function ScorecardBody({
           onHole={setHole}
           onFinish={finish}
           onClose={() => setMinimized(true)}
+          presence={presenceId && presenceClub ? { club: presenceClub, onStop: stopPresence } : null}
         />
       )}
+      {message}
     </FullScreen>
   );
 }
@@ -443,17 +670,24 @@ function FullScreen({ children }: { children: React.ReactNode }) {
  * Vollbild-Frage zwischen Aufstellung und erstem Loch. Bewusst knapp:
  * was gesendet wird, an wen, ohne Namen. „Ja“ und „Nein“ gleich groß –
  * eine Einwilligung darf nicht leichter sein als die Ablehnung.
+ *
+ * Hat die Anlage ein Dankeschön eingestellt, steht hier offen, wie man es
+ * bekommt: Code am Ende der Runde, an der Kasse zeigen – und wie lange er
+ * gilt. Ohne Dankeschön gibt es keinen Code – dann fehlt auch der Hinweis.
  */
 function ConsentAsk({
   copy,
   lang,
   reward,
+  validFor,
   onAnswer,
 }: {
   copy: PlayCopy;
   lang: PlayLang;
   /** Dankeschön des Betreibers – offen angekündigt, nicht versteckt. */
   reward: string | null;
+  /** Frist des Codes nach der Runde; `null` = ohne Ablauf. */
+  validFor: RewardValidity;
   onAnswer: (answer: Consent) => void;
 }) {
   const APP = useLook();
@@ -463,9 +697,18 @@ function ConsentAsk({
       <h2 className="text-center text-2xl font-bold leading-snug">{copy.consentTitle}</h2>
       <p className="mt-3 text-center text-sm leading-relaxed text-cream/60">{copy.consentText}</p>
       {reward ? (
-        <p className="mt-4 text-center text-sm font-semibold" style={{ color: APP.gold }}>
-          🎁 {copy.rewardOffer(reward)}
-        </p>
+        <div
+          className="mt-6 rounded-2xl p-4 text-center"
+          style={{ backgroundColor: APP.card, boxShadow: `inset 0 0 0 1.5px ${APP.gold}` }}
+        >
+          <p className="text-base font-semibold" style={{ color: APP.gold }}>
+            🎁 {copy.rewardOffer(reward)}
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-cream/70">
+            {copy.consentRewardHow}
+            {validFor !== null ? ` ${copy.rewardValid(validFor)}` : null}
+          </p>
+        </div>
       ) : null}
       <div className="mt-8 grid grid-cols-2 gap-3">
         <button
@@ -497,17 +740,176 @@ function ConsentAsk({
   );
 }
 
-// MARK: – Aufstellung
+/**
+ * „Auf dem Platz“: Frage des Betreibers, ob er Name und aktuelles Loch sehen
+ * darf. Wie in der App zwei gleichwertige Knöpfe – keiner hervorgehoben oder
+ * vorausgewählt (aktive Einwilligung). Der Name ist vorbelegt mit dem ersten
+ * Spieler, Platzhalter wie „Spieler 1“ bleiben draußen.
+ */
+function PresenceAsk({
+  copy,
+  lang,
+  club,
+  golf,
+  suggestedName,
+  onAnswer,
+}: {
+  copy: PlayCopy;
+  lang: PlayLang;
+  club: string;
+  golf: boolean;
+  suggestedName: string;
+  onAnswer: (allow: boolean, name: string) => void;
+}) {
+  const APP = useLook();
+  const [name, setName] = useState(suggestedName);
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, 40);
+  const privacy = siteLang(lang) === "de" ? "/datenschutz" : "/en/privacy";
+  const knopf: React.CSSProperties = { backgroundColor: APP.cardAlt, boxShadow: `inset 0 0 0 1px ${APP.cardBorder}` };
+  return (
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-10 pt-16">
+      <h2 className="text-center text-2xl font-bold leading-snug">{copy.presenceTitle(club)}</h2>
+      <p className="mt-3 text-center text-sm leading-relaxed text-cream/70">{copy.presenceText(club, golf)}</p>
+      <label className="mt-6 block text-sm font-semibold">
+        {copy.presenceNameLabel}
+        <input
+          type="text"
+          value={name}
+          maxLength={40}
+          autoComplete="name"
+          autoCapitalize="words"
+          onChange={(event) => setName(event.target.value)}
+          className="mt-1.5 block w-full rounded-xl px-4 py-3 text-base font-normal outline-none"
+          style={{ backgroundColor: APP.card, color: APP.text, boxShadow: `inset 0 0 0 1.5px ${APP.cardBorder}` }}
+        />
+      </label>
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          className="rounded-xl py-3.5 text-base font-semibold"
+          style={knopf}
+          onClick={() => onAnswer(false, "")}
+        >
+          {copy.presenceNo}
+        </button>
+        <button
+          type="button"
+          className="rounded-xl py-3.5 text-base font-semibold disabled:opacity-40"
+          style={knopf}
+          disabled={!clean}
+          onClick={() => onAnswer(true, clean)}
+        >
+          {copy.presenceYes}
+        </button>
+      </div>
+      <p className="mt-5 text-center text-xs leading-relaxed text-cream/50">{copy.presenceWebNote}</p>
+      <a
+        href={privacy}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-4 self-center text-xs text-cream/40 underline underline-offset-4"
+      >
+        {copy.consentPrivacy}
+      </a>
+    </div>
+  );
+}
 
+/**
+ * Nachricht des Betreibers (Gewitterwarnung, Sperrung …) über der Karte. Text
+ * unverändert, darunter die Uhrzeit – eine Warnung von vor einer Stunde liest
+ * sich anders als eine von eben. Mehrere kommen nacheinander.
+ */
+function ClubMessage({
+  copy,
+  lang,
+  club,
+  message,
+  onOk,
+}: {
+  copy: PlayCopy;
+  lang: PlayLang;
+  club: string;
+  message: PresenceMessage;
+  onOk: () => void;
+}) {
+  const APP = useLook();
+  const sent = new Date(message.sentAt);
+  const time = Number.isNaN(sent.getTime())
+    ? null
+    : sent.toLocaleTimeString(timeLocale(lang), { hour: "2-digit", minute: "2-digit" });
+  return (
+    <div
+      className="absolute inset-0 z-[60] flex items-center justify-center p-6"
+      style={{ backgroundColor: "rgb(0 0 0 / 0.55)" }}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="club-message-title"
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl p-5"
+        style={{ backgroundColor: APP.card, color: APP.text, boxShadow: `inset 0 0 0 1.5px ${APP.gold}` }}
+      >
+        <h2 id="club-message-title" className="text-sm font-semibold" style={{ color: APP.gold }}>
+          {copy.messageFrom(club)}
+        </h2>
+        <p className="mt-2 whitespace-pre-line text-lg leading-snug">{message.text}</p>
+        {time ? <p className="mt-3 text-xs text-cream/50">{copy.messageSent(time)}</p> : null}
+        <button
+          type="button"
+          className="mt-5 w-full rounded-xl py-3 text-base font-semibold"
+          style={{ backgroundColor: APP.gold, color: APP.ink }}
+          onClick={onOk}
+          autoFocus
+        >
+          {copy.messageOk}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// MARK: – Start und Namen
+
+/**
+ * Der eine große Knopf auf der QR-Seite. Mehr soll dort nicht stehen – wer
+ * gescannt hat, muss sofort sehen, was zu tun ist. Die Farbe kommt aus dem
+ * Theme der Seite (`.btn-brass`, in Neon und Abenteuer umgefärbt).
+ */
+function StartButton({ copy, onStart }: { copy: PlayCopy; onStart: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onStart}
+      className="btn-brass mx-auto mt-8 flex w-full max-w-lg gap-3 rounded-2xl py-6 text-2xl shadow-[0_10px_30px_-10px_var(--color-brass)]"
+    >
+      {copy.startPlay}
+      <svg aria-hidden viewBox="0 0 16 16" className="h-5 w-5" fill="currentColor">
+        <path d="M4 2.5v11a.5.5 0 0 0 .77.42l8.5-5.5a.5.5 0 0 0 0-.84l-8.5-5.5A.5.5 0 0 0 4 2.5Z" />
+      </svg>
+    </button>
+  );
+}
+
+/** „‹ Zurück“ ohne Pfeil – für die Beschriftung des Zurück-Knopfs. */
+function backLabel(copy: PlayCopy): string {
+  return copy.back.replace(/[‹›]/g, "").trim();
+}
+
+/**
+ * Namensseite im Vollbild zwischen „Starten“ und der ersten Bahn. Nur das
+ * Nötigste: Namen (leer lassen geht auch), bei Bedarf Startbahn und
+ * Hausregeln der Anlage, dann der Knopf. Wettkämpfe lassen sich während der
+ * Runde dazunehmen – hier würden sie nur von den Namen ablenken.
+ */
 function Setup({
   copy,
   kind,
   names,
   setNames,
   onStart,
+  onBack,
   holes,
-  challenges,
-  setChallenges,
   maxPlayers,
   rules,
   startLane,
@@ -517,9 +919,9 @@ function Setup({
   names: string[];
   setNames: (next: string[]) => void;
   onStart: () => void;
+  /** Zurück zur QR-Seite mit dem Start-Knopf. */
+  onBack: () => void;
   holes: number;
-  challenges: string[];
-  setChallenges: (next: string[]) => void;
   /** Höchstens so viele Namen – Regel der Anlage, sonst 8. */
   maxPlayers: number;
   rules: GameRules;
@@ -531,107 +933,138 @@ function Setup({
   const closed = new Set(rules.closedLanes);
   const openLanes = Array.from({ length: holes }, (_, i) => i).filter((i) => !closed.has(i + 1));
   const playable = openLanes.length || holes;
+  // Gesperrte Bahnen (1-basiert, sortiert) – stehen unter dem Start-Knopf.
+  const closedList = openLanes.length
+    ? [...new Set(rules.closedLanes)].filter((lane) => lane >= 1 && lane <= holes).sort((a, b) => a - b)
+    : [];
+  const entfernen = copy.removePlayer.replace(/^[−-]\s*/, "");
+
+  /** Eingabetaste springt ins nächste Namensfeld, im letzten schließt sie die Tastatur. */
+  function weiter(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const felder = document.querySelectorAll<HTMLInputElement>("input[data-player-name]");
+    const naechstes = felder[index + 1];
+    if (naechstes) naechstes.focus();
+    else event.currentTarget.blur();
+  }
 
   return (
-    <section
-      className="mx-auto mt-12 max-w-lg rounded-2xl p-6 text-left sm:p-7"
-      style={cardStyle(APP)}
-    >
-      <h2 className="font-display text-xl">{copy.setupTitle}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-cream/55">{copy.setupText}</p>
+    <>
+      <TitleBar onClose={onBack} closeLabel={backLabel(copy)} />
 
-      <div className="mt-6 space-y-2">
-        {names.map((name, index) => (
-          <div
-            key={index}
-            className="flex items-center gap-3 rounded-xl px-3 py-2"
-            style={{ backgroundColor: APP.cardAlt }}
-          >
-            <span
-              className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-              style={{ backgroundColor: `${APP.gold}bf` }}
-            >
-              {index + 1}
-            </span>
-            <input
-              className="min-h-11 w-full bg-transparent text-[0.95rem] text-cream outline-none placeholder:text-cream/35"
-              value={name}
-              maxLength={24}
-              placeholder={copy.player(index + 1)}
-              aria-label={copy.playerName(index + 1)}
-              onChange={(event) => {
-                const next = [...names];
-                next[index] = event.target.value;
-                setNames(next);
-              }}
-            />
-          </div>
-        ))}
-      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-lg">
+          <h2 className="text-center text-2xl font-bold leading-snug" style={glowText(APP.title, APP.titleGlow, APP)}>
+            {copy.setupTitle}
+          </h2>
+          <p className="mt-2 text-center text-sm leading-relaxed text-cream/55">{copy.setupText}</p>
 
-      <div className="mt-3 flex gap-2">
-        {names.length < maxPlayers ? (
-          <button
-            type="button"
-            className="tap flex-1 justify-center rounded-xl py-2.5 text-sm font-semibold"
-            style={{ backgroundColor: `${APP.gold}1f`, color: APP.gold }}
-            onClick={() => setNames([...names, ""])}
-          >
-            {copy.addPlayer}
-          </button>
-        ) : null}
-        {names.length > 1 ? (
-          <button
-            type="button"
-            className="tap flex-1 justify-center rounded-xl bg-red-500/10 py-2.5 text-sm font-semibold text-red-400"
-            onClick={() => setNames(names.slice(0, -1))}
-          >
-            {copy.removePlayer}
-          </button>
-        ) : null}
-      </div>
-
-      {/* Wettkämpfe gibt es nur beim Minigolf – wie in der App. */}
-      {kind === "minigolf" ? (
-        <ChallengePicker copy={copy} challenges={challenges} setChallenges={setChallenges} />
-      ) : null}
-
-      {/* Startbahn wählen – nur wenn die Anlage freien Start erlaubt. */}
-      {rules.startAnyLane && openLanes.length > 1 ? (
-        <label className="mt-5 flex items-center justify-between gap-3 rounded-xl px-4 py-2" style={{ backgroundColor: APP.cardAlt }}>
-          <span className="text-sm font-semibold">{copy.startLane}</span>
-          <select
-            className="min-h-11 rounded-lg bg-transparent text-right text-[0.95rem] text-cream outline-none"
-            value={openLanes.includes(startLane) ? startLane : openLanes[0]}
-            onChange={(event) => setStartLane(Number(event.target.value))}
-          >
-            {openLanes.map((lane) => (
-              <option key={lane} value={lane} style={{ backgroundColor: APP.card }}>
-                {copy.holeUnit(kind)} {lane + 1}
-              </option>
+          <ul className="mt-5 flex flex-col gap-2.5">
+            {names.map((name, index) => (
+              <li
+                key={index}
+                className="flex items-center gap-3 rounded-2xl py-1.5 pl-4 pr-1.5"
+                style={cardStyle(APP)}
+              >
+                <span
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold"
+                  style={{ backgroundColor: APP.gold, color: APP.ink }}
+                >
+                  {index + 1}
+                </span>
+                <input
+                  data-player-name
+                  className="min-h-12 w-full min-w-0 flex-1 bg-transparent text-lg text-cream outline-none placeholder:text-cream/35"
+                  value={name}
+                  maxLength={24}
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  enterKeyHint={index < names.length - 1 ? "next" : "done"}
+                  placeholder={copy.player(index + 1)}
+                  aria-label={copy.playerName(index + 1)}
+                  onKeyDown={(event) => weiter(event, index)}
+                  onChange={(event) => {
+                    const next = [...names];
+                    next[index] = event.target.value;
+                    setNames(next);
+                  }}
+                />
+                {names.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-label={`${entfernen}: ${name.trim() || copy.player(index + 1)}`}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg text-cream/40"
+                    onClick={() => setNames(names.filter((_, i) => i !== index))}
+                  >
+                    ✕
+                  </button>
+                ) : null}
+              </li>
             ))}
-          </select>
-        </label>
-      ) : null}
+          </ul>
 
-      {rules.houseRules ? (
-        <div className="mt-5 rounded-xl px-4 py-3 text-sm leading-relaxed" style={{ backgroundColor: APP.cardAlt }}>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: APP.gold }}>
-            {copy.houseRules}
-          </p>
-          <p className="mt-1.5 whitespace-pre-line text-cream/75">{rules.houseRules}</p>
+          {names.length < maxPlayers ? (
+            <button
+              type="button"
+              className="mt-2.5 w-full rounded-2xl py-3.5 text-center text-base font-semibold"
+              style={{ border: `1.5px dashed ${APP.gold}99`, color: APP.gold }}
+              onClick={() => setNames([...names, ""])}
+            >
+              {copy.addPlayer}
+            </button>
+          ) : null}
+
+          {/* Startbahn wählen – nur wenn die Anlage freien Start erlaubt. */}
+          {rules.startAnyLane && openLanes.length > 1 ? (
+            <label className="mt-5 flex items-center justify-between gap-3 rounded-2xl px-4 py-2" style={cardStyle(APP)}>
+              <span className="text-sm font-semibold">{copy.startLane}</span>
+              <select
+                className="min-h-11 rounded-lg bg-transparent text-right text-[0.95rem] text-cream outline-none"
+                value={openLanes.includes(startLane) ? startLane : openLanes[0]}
+                onChange={(event) => setStartLane(Number(event.target.value))}
+              >
+                {openLanes.map((lane) => (
+                  <option key={lane} value={lane} style={{ backgroundColor: APP.card }}>
+                    {copy.holeUnit(kind)} {lane + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          {rules.houseRules ? (
+            <div className="mt-5 rounded-2xl px-4 py-3 text-sm leading-relaxed" style={cardStyle(APP)}>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: APP.gold }}>
+                {copy.houseRules}
+              </p>
+              <p className="mt-1.5 whitespace-pre-line text-cream/75">{rules.houseRules}</p>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            className="mt-6 w-full rounded-2xl py-4 text-center font-display text-lg font-semibold"
+            style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
+            onClick={onStart}
+          >
+            {copy.startRound(playable, copy.holesUnit(kind))}
+          </button>
+
+          {closedList.length ? (
+            <p
+              className="mt-3 flex items-start justify-center gap-2 text-center text-sm leading-snug"
+              style={{ color: APP.muted }}
+            >
+              <span className="mt-px">
+                <ClosedMark size={17} color={APP.muted} />
+              </span>
+              <span>{copy.closedLanes(closedList)}</span>
+            </p>
+          ) : null}
         </div>
-      ) : null}
-
-      <button
-        type="button"
-        className="mt-6 w-full rounded-2xl py-4 text-center font-display font-semibold"
-        style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
-        onClick={onStart}
-      >
-        {copy.startRound(playable, copy.holesUnit(kind))}
-      </button>
-    </section>
+      </div>
+    </>
   );
 }
 
@@ -684,6 +1117,7 @@ function Resume({
 
 function Scoring({
   copy,
+  lang,
   names,
   scores,
   hole,
@@ -692,8 +1126,10 @@ function Scoring({
   cap,
   rule,
   order,
+  closed,
   tieBreak,
   houseRules,
+  hints,
   playMinutes,
   startedAt,
   kind,
@@ -703,7 +1139,9 @@ function Scoring({
   onHole,
   onFinish,
   onClose,
+  presence,
 }: {
+  lang: PlayLang;
   names: string[];
   scores: number[][];
   hole: number;
@@ -713,10 +1151,13 @@ function Scoring({
   cap: number;
   /** Hausregel als kurzer Text unter der Bahnnummer, sonst `null`. */
   rule: string | null;
-  /** Bahnen in Spielreihenfolge (0-basiert) – Startbahn und gesperrte Bahnen eingerechnet. */
+  /** Alle Bahnen in Spielreihenfolge (0-basiert), ab der Startbahn – gesperrte eingeschlossen. */
   order: number[];
+  /** Gesperrte Bahnen (0-basiert): zeigen nur „nicht verfügbar“. */
+  closed: Set<number>;
   tieBreak: TieBreak;
   houseRules: string;
+  hints: CourseHint[];
   playMinutes: number | null;
   startedAt: number | null;
   kind: CourseKind;
@@ -727,6 +1168,8 @@ function Scoring({
   onFinish: () => void;
   onClose: () => void;
   copy: PlayCopy;
+  /** „Auf dem Platz“ aktiv: für wen sichtbar und wie man es beendet. */
+  presence: { club: string; onStop: () => void } | null;
 }) {
   const APP = useLook();
   const [zeigeAuswahl, setZeigeAuswahl] = useState(false);
@@ -741,10 +1184,19 @@ function Scoring({
   const platzVon = (player: number) => plaetze[player];
   const restMinuten = useRemainingMinutes(playMinutes, startedAt);
   const bahnName = (bahn: number) => `${einheit} ${bahn + 1}`;
+  // Vorlesen in der Bahnleiste: gesperrte Bahnen mit „nicht verfügbar“.
+  const leistenName = (bahn: number) =>
+    closed.has(bahn) ? `${bahnName(bahn)} – ${copy.laneUnavailable}` : bahnName(bahn);
+  // Gesperrte Bahn: kein Zähler, keine Warnung – nur der Hinweis.
+  const gesperrt = closed.has(hole);
+  const erstePos = Math.max(
+    order.findIndex((bahn) => !closed.has(bahn)),
+    0,
+  );
 
   // Wer auf dieser Bahn noch bei 0 steht, hat nichts eingetragen – beim
   // Minigolf wie beim Golf braucht jede Bahn mindestens einen Schlag.
-  const fehlt = names.map((_, player) => scores[player][hole] === 0);
+  const fehlt = names.map((_, player) => !gesperrt && scores[player][hole] === 0);
   // „Weiter“ trotz Lücke: Der erste Druck zeigt, wo etwas fehlt, der zweite
   // geht weiter. Gilt nur für die Bahn, auf der gewarnt wurde.
   const [warnBahn, setWarnBahn] = useState<number | null>(null);
@@ -753,7 +1205,7 @@ function Scoring({
   // bleibt stehen, bis es weitergeht – verschwände sie beim ersten Tipp,
   // sprängen die Karten unter dem Finger nach oben.
   const nochNichts =
-    pos === 0 && scores.every((row) => row.every((value, bahn) => value === 0 || bahn === hole));
+    !gesperrt && pos === erstePos && scores.every((row) => row.every((value, bahn) => value === 0 || bahn === hole));
   // Bahnleiste: fertig ist eine Bahn, wenn alle Spieler etwas eingetragen haben.
   const fertig = order.map((bahn) => scores.every((row) => row[bahn] > 0));
 
@@ -831,11 +1283,12 @@ function Scoring({
         <MapProgress
           done={pos + 1}
           total={order.length}
-          labels={order.map(bahnName)}
+          labels={order.map(leistenName)}
+          closed={order.map((bahn) => closed.has(bahn))}
           onPick={(index) => onHole(order[index])}
         />
       ) : (
-        <HoleStrip order={order} pos={pos} done={fertig} label={bahnName} onPick={onHole} />
+        <HoleStrip order={order} pos={pos} done={fertig} closed={closed} label={leistenName} onPick={onHole} />
       )}
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
@@ -847,98 +1300,133 @@ function Scoring({
             ⏱ {restMinuten > 0 ? copy.timeLeft(restMinuten) : copy.timeUp}
           </p>
         ) : null}
-        {nochNichts ? (
-          <p className="mx-auto mb-2.5 max-w-lg text-center text-sm leading-snug" style={{ color: APP.text }}>
-            {copy.plusHint}
-          </p>
-        ) : null}
-        <ul ref={listeRef} className="mx-auto flex max-w-lg flex-col gap-2.5">
-          {names.map((name, player) => (
-            <li
-              key={player}
-              className="flex items-center gap-3 rounded-2xl p-4"
-              style={
-                warnung && fehlt[player]
-                  ? { backgroundColor: APP.card, boxShadow: `inset 0 0 0 2px ${APP.danger}` }
-                  : spielerKarte(APP, platzVon(player) === 0 && names.length > 1)
-              }
-            >
-              <span
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-                style={rangStil(platzVon(player), APP)}
+        {gesperrt ? (
+          // Gesperrte Bahn: nichts zu zählen – nur der Hinweis, „Weiter“ führt zur nächsten.
+          <div
+            className="mx-auto mt-4 flex max-w-lg flex-col items-center rounded-2xl px-6 py-10 text-center"
+            style={cardStyle(APP)}
+          >
+            <ClosedMark size={56} color={APP.muted} />
+            <p className="mt-4 text-lg font-semibold leading-snug" style={{ color: APP.text }}>
+              {copy.closedLanes([hole + 1])}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed" style={{ color: APP.muted }}>
+              {copy.laneClosedNext}
+            </p>
+          </div>
+        ) : (
+          <>
+          {nochNichts ? (
+            <p className="mx-auto mb-2.5 max-w-lg text-center text-sm leading-snug" style={{ color: APP.text }}>
+              {copy.plusHint}
+            </p>
+          ) : null}
+          <ul ref={listeRef} className="mx-auto flex max-w-lg flex-col gap-2.5">
+            {names.map((name, player) => (
+              <li
+                key={player}
+                className="flex items-center gap-3 rounded-2xl p-4"
+                style={
+                  warnung && fehlt[player]
+                    ? { backgroundColor: APP.card, boxShadow: `inset 0 0 0 2px ${APP.danger}` }
+                    : spielerKarte(APP, platzVon(player) === 0 && names.length > 1)
+                }
               >
-                {platzVon(player) + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{name}</p>
-                {warnung && fehlt[player] ? (
-                  <p className="text-xs font-semibold" style={{ color: APP.danger }}>
-                    {copy.noStrokesYet}
-                  </p>
-                ) : (
-                  <p className="text-xs text-cream/50">{copy.total(gesamt[player])}</p>
-                )}
-              </div>
-              <Stepper
-                value={scores[player][hole]}
-                max={cap}
-                name={name}
-                copy={copy}
-                pulse={nochNichts}
-                onLess={() => onChange(player, -1)}
-                onMore={() => onChange(player, +1)}
-              />
-            </li>
-          ))}
-        </ul>
-
-        {/* Wettkämpfe laufen neben der Schlagwertung mit – wie in der App. */}
-        {kind === "minigolf" ? (
-          <div className="mx-auto mt-2.5 max-w-lg">
-            {zeigeAuswahl ? (
-              <div className="rounded-2xl p-4" style={cardStyle(APP)}>
-                <ChallengePicker
-                  copy={copy}
-                  challenges={challenges}
-                  setChallenges={setChallenges}
-                  offen
-                />
-                <button
-                  type="button"
-                  className="mt-4 w-full rounded-xl py-3 text-center text-sm font-semibold"
-                  style={{ backgroundColor: APP.cardAlt }}
-                  onClick={() => setZeigeAuswahl(false)}
+                <span
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
+                  style={rangStil(platzVon(player), APP)}
                 >
-                  {copy.done}
-                </button>
-              </div>
-            ) : (
-              <ChallengeLiveCard
-                copy={copy}
-                results={challengeResults(challenges, scores, names)}
-                onEdit={() => setZeigeAuswahl(true)}
-              />
-            )}
-          </div>
-        ) : null}
+                  {platzVon(player) + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{name}</p>
+                  {warnung && fehlt[player] ? (
+                    <p className="text-xs font-semibold" style={{ color: APP.danger }}>
+                      {copy.noStrokesYet}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-cream/50">{copy.total(gesamt[player])}</p>
+                  )}
+                </div>
+                <Stepper
+                  value={scores[player][hole]}
+                  max={cap}
+                  name={name}
+                  copy={copy}
+                  pulse={nochNichts}
+                  onLess={() => onChange(player, -1)}
+                  onMore={() => onChange(player, +1)}
+                />
+              </li>
+            ))}
+          </ul>
 
-        {/* Hausregeln der Anlage – jederzeit nachzulesen, ohne Platz zu kosten. */}
-        {houseRules ? (
-          <div className="mx-auto mt-2.5 max-w-lg rounded-2xl p-4" style={cardStyle(APP)}>
-            <button
-              type="button"
-              className="flex w-full items-center justify-between text-sm font-semibold"
-              onClick={() => setZeigeRegeln((offen) => !offen)}
-              aria-expanded={zeigeRegeln}
+          {/* Wettkämpfe laufen neben der Schlagwertung mit – wie in der App. */}
+          {kind === "minigolf" ? (
+            <div className="mx-auto mt-2.5 max-w-lg">
+              {zeigeAuswahl ? (
+                <div className="rounded-2xl p-4" style={cardStyle(APP)}>
+                  <ChallengePicker copy={copy} challenges={challenges} setChallenges={setChallenges} />
+                  <button
+                    type="button"
+                    className="mt-4 w-full rounded-xl py-3 text-center text-sm font-semibold"
+                    style={{ backgroundColor: APP.cardAlt }}
+                    onClick={() => setZeigeAuswahl(false)}
+                  >
+                    {copy.done}
+                  </button>
+                </div>
+              ) : (
+                <ChallengeLiveCard
+                  copy={copy}
+                  results={challengeResults(challenges, scores, names)}
+                  onEdit={() => setZeigeAuswahl(true)}
+                />
+              )}
+            </div>
+          ) : null}
+
+          {/* Hausregeln der Anlage – jederzeit nachzulesen, ohne Platz zu kosten. */}
+          {houseRules ? (
+            <div className="mx-auto mt-2.5 max-w-lg rounded-2xl p-4" style={cardStyle(APP)}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between text-sm font-semibold"
+                onClick={() => setZeigeRegeln((offen) => !offen)}
+                aria-expanded={zeigeRegeln}
+              >
+                {copy.houseRules}
+                <span style={{ color: APP.gold }}>{zeigeRegeln ? "−" : "+"}</span>
+              </button>
+              {zeigeRegeln ? (
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-cream/70">{houseRules}</p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Hinweise der Anlage ganz unten – wer sucht, wo es Getränke oder
+              die Toilette gibt, muss die Runde dafür nicht verlassen. */}
+          {hints.length ? <HintsCard hints={hints} title={copy.goodToKnow} lang={lang} /> : null}
+
+          {/* Widerruf so leicht wie die Zustimmung – jederzeit, ohne die Runde zu verlassen. */}
+          {presence ? (
+            <div
+              className="mx-auto mt-2.5 flex max-w-lg items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
+              style={cardStyle(APP)}
             >
-              {copy.houseRules}
-              <span style={{ color: APP.gold }}>{zeigeRegeln ? "−" : "+"}</span>
-            </button>
-            {zeigeRegeln ? (
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-cream/70">{houseRules}</p>
-            ) : null}
-          </div>
-        ) : null}
+              <span className="text-cream/70">{copy.presenceVisible(presence.club)}</span>
+              <button
+                type="button"
+                className="shrink-0 font-semibold"
+                style={{ color: APP.link }}
+                onClick={presence.onStop}
+              >
+                {copy.presenceStop}
+              </button>
+            </div>
+          ) : null}
+          </>
+        )}
       </div>
 
       <nav className="flex gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
@@ -965,6 +1453,46 @@ function Scoring({
         </button>
       </nav>
     </>
+  );
+}
+
+/**
+ * Die Hinweise der Anlage in der Zählkarte, in den Farben des Themes. Dieselben
+ * Icons wie auf der Startseite (`CourseHintList`), Links und Koordinaten
+ * ebenso antippbar.
+ */
+function HintsCard({ hints, title, lang }: { hints: CourseHint[]; title: string; lang: PlayLang }) {
+  const APP = useLook();
+  const mapCopy = hintMapCopy(lang);
+  // Im Schwarzlicht leuchten die Icons wie kleine Röhren.
+  const glow = APP.id === "neon" ? `drop-shadow(0 0 3px ${APP.link})` : undefined;
+  return (
+    <section className="mx-auto mt-2.5 max-w-lg rounded-2xl p-4" style={cardStyle(APP)}>
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <ul className="mt-3 space-y-2.5">
+        {hints.map((hint, index) => (
+          <li key={index} className="flex items-start gap-3">
+            <span className="flex h-5 shrink-0 items-center" style={{ color: APP.link, filter: glow }}>
+              <HintIcon kind={hint.kind} className="h-[18px] w-[18px]" />
+            </span>
+            <span className="min-w-0 flex-1 text-sm leading-5 text-cream/75">{linkifyHint(hint.text)}</span>
+            {typeof hint.lat === "number" && typeof hint.lon === "number" ? (
+              <HintRouteLink
+                lat={hint.lat}
+                lon={hint.lon}
+                label={mapCopy.route}
+                title={mapCopy.routeTitle(hint.text)}
+                className="shrink-0 text-sm leading-5"
+                style={{ color: APP.link }}
+              />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <div style={{ color: APP.link }}>
+        <HintMap hints={hints} lang={lang} frameClassName="text-cream" />
+      </div>
+    </section>
   );
 }
 
@@ -1029,12 +1557,15 @@ function HoleStrip({
   order,
   pos,
   done,
+  closed,
   label,
   onPick,
 }: {
   order: number[];
   pos: number;
   done: boolean[];
+  /** Gesperrte Bahnen – als durchgestrichener Kreis statt Punkt. */
+  closed: Set<number>;
   label: (hole: number) => string;
   onPick: (hole: number) => void;
 }) {
@@ -1053,21 +1584,45 @@ function HoleStrip({
             className="grid h-8 min-w-0 flex-1 place-items-center"
             onClick={() => onPick(bahn)}
           >
-            <span
-              className="block rounded-full transition-all duration-200"
-              style={{
-                width: groesse,
-                height: groesse,
-                backgroundColor: aktuell ? APP.gold : done[index] ? APP.link : "transparent",
-                opacity: !aktuell && done[index] ? 0.7 : 1,
-                border: aktuell || done[index] ? "none" : `1.5px solid ${APP.muted}`,
-                boxShadow: aktuell ? APP.accentGlow : "none",
-              }}
-            />
+            {closed.has(bahn) ? (
+              <ClosedMark size={aktuell ? 16 : 11} color={aktuell ? APP.gold : APP.muted} />
+            ) : (
+              <span
+                className="block rounded-full transition-all duration-200"
+                style={{
+                  width: groesse,
+                  height: groesse,
+                  backgroundColor: aktuell ? APP.gold : done[index] ? APP.link : "transparent",
+                  opacity: !aktuell && done[index] ? 0.7 : 1,
+                  border: aktuell || done[index] ? "none" : `1.5px solid ${APP.muted}`,
+                  boxShadow: aktuell ? APP.accentGlow : "none",
+                }}
+              />
+            )}
           </button>
         );
       })}
     </div>
+  );
+}
+
+/** Durchgestrichener Kreis für gesperrte Bahnen – in der Bahnleiste, auf der Namensseite und auf der Bahn selbst. */
+function ClosedMark({ size, color }: { size: number; color: string }) {
+  return (
+    <svg
+      aria-hidden
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      className="block shrink-0"
+    >
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M5.3 18.7 18.7 5.3" />
+    </svg>
   );
 }
 
@@ -1081,11 +1636,14 @@ function MapProgress({
   done,
   total,
   labels,
+  closed,
   onPick,
 }: {
   done: number;
   total: number;
   labels?: string[];
+  /** Je Punkt: gesperrte Bahn – durchgestrichener Kreis statt Tintenpunkt. */
+  closed?: boolean[];
   onPick?: (index: number) => void;
 }) {
   const APP = useLook();
@@ -1120,23 +1678,24 @@ function MapProgress({
         const letzte = i === total - 1;
         const istAktuell = i === aktuell;
         const groesse = istAktuell ? 16 : i < aktuell ? 8 : 7;
-        const marke =
-          letzte && !istAktuell ? (
-            <span className="text-lg font-bold leading-none" style={{ color: APP.ace }}>
-              ✕
-            </span>
-          ) : (
-            <span
-              className="block rounded-full"
-              style={{
-                width: groesse,
-                height: groesse,
-                backgroundColor: istAktuell ? APP.ace : i < aktuell ? APP.text : APP.cardAlt,
-                border: istAktuell ? `3px solid ${APP.card}` : i < aktuell ? "none" : `1.5px solid ${APP.muted}`,
-                boxShadow: istAktuell ? `0 0 0 2px ${APP.ace}` : "none",
-              }}
-            />
-          );
+        const marke = closed?.[i] ? (
+          <ClosedMark size={istAktuell ? 18 : 12} color={istAktuell ? APP.ace : APP.muted} />
+        ) : letzte && !istAktuell ? (
+          <span className="text-lg font-bold leading-none" style={{ color: APP.ace }}>
+            ✕
+          </span>
+        ) : (
+          <span
+            className="block rounded-full"
+            style={{
+              width: groesse,
+              height: groesse,
+              backgroundColor: istAktuell ? APP.ace : i < aktuell ? APP.text : APP.cardAlt,
+              border: istAktuell ? `3px solid ${APP.card}` : i < aktuell ? "none" : `1.5px solid ${APP.muted}`,
+              boxShadow: istAktuell ? `0 0 0 2px ${APP.ace}` : "none",
+            }}
+          />
+        );
         const ort = { left: `${p.x}%`, top: `${(p.y / 40) * 100}%` };
         // Antippbar: eine 28-px-Fläche um den Punkt, der Punkt selbst bleibt klein.
         return onPick ? (
@@ -1321,12 +1880,14 @@ function Result({
   consent,
   tieBreak,
   prize,
+  lang,
   reward,
   onReport,
   onBack,
   onReset,
   onClose,
 }: {
+  lang: PlayLang;
   names: string[];
   scores: number[][];
   /** Par der gespielten Bahnen; leer ohne vollständige Par-Werte. */
@@ -1337,7 +1898,7 @@ function Result({
   /** „yes“: schon beim Start zugestimmt, gesendet wird von selbst. */
   consent: Consent | null;
   tieBreak: TieBreak;
-  /** Dankeschön mit Tagescode – erst nach dem Teilen vorhanden. */
+  /** Dankeschön mit Code der Runde – erst nach dem Teilen vorhanden. */
   prize: Prize | null;
   /** Angekündigtes Dankeschön der Anlage, damit der Knopf es nennen kann. */
   reward: string | null;
@@ -1423,17 +1984,7 @@ function Result({
         ) : null}
 
         {/* Dankeschön des Betreibers: groß, damit man es an der Kasse einfach hinhält. */}
-        {prize ? (
-          <section
-            className="mx-auto mt-8 max-w-lg rounded-2xl p-5 text-center"
-            style={{ backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
-          >
-            <p className="text-xs font-semibold uppercase tracking-[0.16em]">{copy.rewardTitle}</p>
-            <p className="mt-2 font-mono text-5xl font-bold tracking-[0.25em]">{prize.code}</p>
-            <p className="mt-2 text-sm font-semibold">{prize.text}</p>
-            <p className="mt-1 text-xs">{copy.rewardShow}</p>
-          </section>
-        ) : null}
+        {prize ? <PrizeCard prize={prize} copy={copy} lang={lang} /> : null}
 
         <section className="mx-auto mt-8 max-w-lg rounded-2xl p-4" style={cardStyle(APP)}>
           {reward && report !== "done" && consent !== "yes" ? (
@@ -1485,6 +2036,75 @@ function Result({
   );
 }
 
+/** Sprache für Uhrzeiten – Englisch mit 24-Stunden-Uhr wie im Portal. */
+function timeLocale(lang: PlayLang): string {
+  return lang === "en" ? "en-GB" : lang;
+}
+
+/**
+ * Jetzt-Zeit, die sich alle 20 Sekunden erneuert – nur solange `active`.
+ * Beim Rendern nie direkt `Date.now()`, damit es rein bleibt.
+ */
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 20_000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  return now;
+}
+
+/**
+ * Code fürs Dankeschön, groß zum Hinhalten an der Kasse. Mit Frist steht
+ * darunter, bis wann er gilt; danach wird die Karte grau und sagt, dass er
+ * abgelaufen ist – die Runde bleibt im Browser gespeichert, Gäste kommen
+ * also auch später noch hierher zurück.
+ */
+function PrizeCard({ prize, copy, lang }: { prize: Prize; copy: PlayCopy; lang: PlayLang }) {
+  const APP = useLook();
+  const parsed = prize.expiresAt ? new Date(prize.expiresAt) : null;
+  const expires = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+  const now = useNow(Boolean(expires));
+  const expired = expires ? now >= expires.getTime() : false;
+  // Heute nur die Uhrzeit, an einem anderen Tag mit Wochentag („Di., 15:30“).
+  const sameDay = expires ? new Date(now).toDateString() === expires.toDateString() : true;
+  const until = expires
+    ? new Intl.DateTimeFormat(
+        timeLocale(lang),
+        sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" },
+      ).format(expires)
+    : null;
+
+  return (
+    <section
+      className="mx-auto mt-8 max-w-lg rounded-2xl p-5 text-center"
+      style={expired ? cardStyle(APP) : { backgroundColor: APP.gold, color: APP.ink, boxShadow: APP.accentGlow }}
+    >
+      <p className="text-xs font-semibold uppercase tracking-[0.16em]">{copy.rewardTitle}</p>
+      <p
+        className="mt-2 font-mono text-5xl font-bold tracking-[0.25em]"
+        style={expired ? { color: APP.muted } : undefined}
+      >
+        {prize.code}
+      </p>
+      <p className="mt-2 text-sm font-semibold">{prize.text}</p>
+      {expired ? (
+        <p className="mt-2 text-sm font-semibold" style={{ color: APP.gold }}>
+          {copy.rewardExpired}
+        </p>
+      ) : (
+        <p className="mt-1 text-xs">{copy.rewardShow}</p>
+      )}
+      {until ? (
+        <p className="mt-1 text-xs font-semibold" style={expired ? { color: APP.muted } : undefined}>
+          {copy.rewardValidUntil(until)}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 /** Kopfzeile wie die Navigationsleiste der App. */
 function TitleBar({
   title,
@@ -1494,6 +2114,7 @@ function TitleBar({
   closeLabel,
   right,
 }: {
+  /** Fehlt auf der Namensseite – dort steht die Frage groß darunter. */
   title?: string;
   subtitle?: string | null;
   /** Eigene Mitte statt Titel und Unterzeile – die große Bahnnummer. */
@@ -1541,21 +2162,20 @@ function leaderValue(result: ChallengeResult, copy: PlayCopy): string {
   return `${result.leaders[0]?.value ?? 0} ${copy.challenges[result.challenge.id].unit}`;
 }
 
-/** Auswahl der Wettkämpfe – vor dem Start und jederzeit während der Runde. */
+/**
+ * Auswahl der Wettkämpfe während der Runde. Vor dem Start gibt es sie nicht
+ * mehr – die Namensseite soll nur nach Namen fragen.
+ */
 function ChallengePicker({
   copy,
   challenges,
   setChallenges,
-  offen = false,
 }: {
   copy: PlayCopy;
   challenges: string[];
   setChallenges: (next: string[]) => void;
-  /** In der laufenden Runde ist die Liste schon ausgeklappt. */
-  offen?: boolean;
 }) {
   const APP = useLook();
-  const [ausgeklappt, setAusgeklappt] = useState(offen);
 
   function umschalten(id: string) {
     setChallenges(
@@ -1563,78 +2183,54 @@ function ChallengePicker({
     );
   }
 
-  const kopf = (
-    <>
-      <span className="font-semibold">{copy.contests}</span>
-      <span className="font-mono text-xs text-cream/50">
-        {challenges.length ? copy.contestsActive(challenges.length) : copy.contestsNone}
-      </span>
-    </>
-  );
-
   return (
-    <div className={offen ? "" : "mt-6"}>
-      {/* In der laufenden Runde ist die Liste fest offen – ein Aufklapper, der
-          sie wieder verschwinden lässt, wäre dort nur eine Falle. */}
-      {offen ? (
-        <div className="flex items-center gap-2">{kopf}</div>
-      ) : (
-        <button
-          type="button"
-          className="flex w-full items-center gap-2 text-left"
-          onClick={() => setAusgeklappt((a) => !a)}
-          aria-expanded={ausgeklappt}
-        >
-          {kopf}
-          <span aria-hidden className="ml-auto text-sm" style={{ color: APP.gold }}>
-            {ausgeklappt ? "▾" : "▸"}
-          </span>
-        </button>
-      )}
+    <div>
+      <div className="flex items-center gap-2">
+        <span className="font-semibold">{copy.contests}</span>
+        <span className="font-mono text-xs text-cream/50">
+          {challenges.length ? copy.contestsActive(challenges.length) : copy.contestsNone}
+        </span>
+      </div>
 
-      {ausgeklappt ? (
-        <>
-          <p className="mt-1.5 text-xs leading-relaxed text-cream/50">{copy.contestsExplain}</p>
-          <ul className="mt-3 flex flex-col gap-2">
-            {CHALLENGES.map((challenge) => {
-              const an = challenges.includes(challenge.id);
-              return (
-                <li key={challenge.id}>
-                  <button
-                    type="button"
-                    aria-pressed={an}
-                    onClick={() => umschalten(challenge.id)}
-                    className="flex w-full items-start gap-3 rounded-xl p-3 text-left"
-                    style={{
-                      backgroundColor: APP.cardAlt,
-                      outline: an ? `1.5px solid ${APP.gold}` : "none",
-                    }}
-                  >
-                    <span aria-hidden className="text-lg leading-6">
-                      {challenge.trophy}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold">
-                        {copy.challenges[challenge.id].name}
-                      </span>
-                      <span className="block text-xs leading-snug text-cream/50">
-                        {copy.challenges[challenge.id].rule}
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden
-                      className="mt-0.5 text-sm"
-                      style={{ color: an ? APP.gold : APP.disabledText }}
-                    >
-                      {an ? "✓" : "+"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      ) : null}
+      <p className="mt-1.5 text-xs leading-relaxed text-cream/50">{copy.contestsExplain}</p>
+      <ul className="mt-3 flex flex-col gap-2">
+        {CHALLENGES.map((challenge) => {
+          const an = challenges.includes(challenge.id);
+          return (
+            <li key={challenge.id}>
+              <button
+                type="button"
+                aria-pressed={an}
+                onClick={() => umschalten(challenge.id)}
+                className="flex w-full items-start gap-3 rounded-xl p-3 text-left"
+                style={{
+                  backgroundColor: APP.cardAlt,
+                  outline: an ? `1.5px solid ${APP.gold}` : "none",
+                }}
+              >
+                <span aria-hidden className="text-lg leading-6">
+                  {challenge.trophy}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">
+                    {copy.challenges[challenge.id].name}
+                  </span>
+                  <span className="block text-xs leading-snug text-cream/50">
+                    {copy.challenges[challenge.id].rule}
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className="mt-0.5 text-sm"
+                  style={{ color: an ? APP.gold : APP.disabledText }}
+                >
+                  {an ? "✓" : "+"}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

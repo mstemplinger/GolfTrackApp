@@ -33,6 +33,8 @@ export interface MapHole {
   length: number | null;
   tee: MapPoint | null;
   flag: MapPoint | null;
+  /** Knickpunkte der Spiellinie zwischen Abschlag und Grün (Dogleg). */
+  path?: MapPoint[];
   /** Farbige Abschläge mit eigener Position (nur Golf). */
   tees: { color: TeeColor; point: MapPoint; length: number | null }[];
 }
@@ -54,9 +56,10 @@ function copy(isGolf: boolean) {
     tee: isGolf ? "Abschlag" : "Start",
     flag: isGolf ? "Grün" : "Loch",
     beeline: "Luftlinie",
+    alongLine: "Spiellinie",
     satellite: "Luftbild",
     street: "Karte",
-    locate: "Mein Standort",
+    locate: "Dein Standort",
     route: "Route",
   };
 }
@@ -70,7 +73,7 @@ export function distance(a: MapPoint, b: MapPoint): number {
 }
 
 function pointsOf(hole: MapHole): MapPoint[] {
-  return [hole.tee, hole.flag, ...hole.tees.map((tee) => tee.point)].filter((p): p is MapPoint => p !== null);
+  return [hole.tee, hole.flag, ...(hole.path ?? []), ...hole.tees.map((tee) => tee.point)].filter((p): p is MapPoint => p !== null);
 }
 
 export function CourseHolesMap({
@@ -244,10 +247,7 @@ function LiveMap({
       if (hole.tee && hole.flag) {
         leaflet
           .polyline(
-            [
-              [hole.tee.lat, hole.tee.lon],
-              [hole.flag.lat, hole.flag.lon],
-            ],
+            [hole.tee, ...(hole.path ?? []), hole.flag].map((p) => [p.lat, p.lon] as L.LatLngTuple),
             {
               color: selected === hole.number ? GOLD : "#ffffff",
               weight: selected === hole.number ? 4 : 2.5,
@@ -326,7 +326,11 @@ function LiveMap({
   };
 
   const current = selected === null ? null : holes.find((hole) => hole.number === selected) ?? null;
-  const beeline = current?.tee && current.flag ? Math.round(distance(current.tee, current.flag)) : null;
+  const line = current?.tee && current.flag ? [current.tee, ...(current.path ?? []), current.flag] : null;
+  const beeline = line
+    ? Math.round(line.slice(1).reduce((sum, point, i) => sum + distance(line[i], point), 0))
+    : null;
+  const bends = Boolean(current?.path?.length);
 
   return (
     <div className="bg-night/60">
@@ -368,7 +372,7 @@ function LiveMap({
             {beeline !== null ? (
               <span className="text-cream/50">
                 {" "}
-                · {text.beeline} {text.tee}–{text.flag} {beeline} m
+                · {bends ? text.alongLine : text.beeline} {text.tee}–{text.flag} {beeline} m
               </span>
             ) : null}
           </>

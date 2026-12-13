@@ -84,9 +84,11 @@ export async function save(_state: string | null, formData: FormData): Promise<s
   // Abschläge kommen wie die Hinweise als JSON-Felder aus dem Tee-Editor.
   let tees: unknown = [];
   let holeTees: unknown = [];
+  let holePaths: unknown = [];
   try {
     tees = JSON.parse(String(formData.get("tees") ?? "[]"));
     holeTees = JSON.parse(String(formData.get("holeTees") ?? "[]"));
+    holePaths = JSON.parse(String(formData.get("holePaths") ?? "[]"));
   } catch {
     return "tees: konnte nicht gelesen werden";
   }
@@ -117,6 +119,10 @@ export async function save(_state: string | null, formData: FormData): Promise<s
       flagLat: numberOrNull(formData.get(`flagLat-${index}`)),
       flagLon: numberOrNull(formData.get(`flagLon-${index}`)),
       tees: perTee as z.input<typeof holeSchema>["tees"],
+      // Knickpunkte der Spiellinie (Dogleg) aus der Karte.
+      path: (Array.isArray(holePaths) && Array.isArray(holePaths[index])
+        ? holePaths[index]
+        : []) as z.input<typeof holeSchema>["path"],
     });
   }
 

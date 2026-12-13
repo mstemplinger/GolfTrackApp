@@ -46,6 +46,8 @@ const OPEN = [
   "/en/android",
   "/laden", // Weiche App Store / APK, verlinkt von den Anlagenseiten
   "/download", // dieselbe Weiche, Ziel des QR-Codes auf den Druckplakaten
+  "/downloads", // leitet auf /download um
+  "/en/download", // englische Weiche, Ziel des App-Knopfs in der Kopfleiste
   "/lobby/", // QR-Code der gemeinsamen Runde (Universal Link in die App)
   "/einladen/", // Einladungslink der Weiterempfehlung (Universal Link in die App)
 ];

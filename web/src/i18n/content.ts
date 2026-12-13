@@ -219,7 +219,7 @@ const de = {
     kindMinigolf: "Minigolf",
     allRegions: "Alle Regionen",
     otherRegions: "Weitere",
-    nearMe: "In deiner Nähe",
+    nearMe: "In meiner Nähe",
     nearMeBusy: "Standort wird ermittelt …",
     nearMeOn: "Nach Entfernung sortiert",
     nearMeError: "Standort nicht verfügbar – sortiert nach Name.",
@@ -405,7 +405,7 @@ const de = {
       },
       {
         q: "Werden deine Positionsdaten hochgeladen?",
-        a: "Die Laufspur nicht. Das Positions-Tracking ist standardmäßig aus, läuft nur während einer Runde und die Spur bleibt auf deinem iPhone. Nur wenn du „Positionen mit allen teilen“ einschalten, schickt die App nach der Runde die abgeleiteten Abschlag- und Grünpunkte – ohne Name und ohne Geräte-ID –, damit die Entfernungen auf dem Platz für alle stimmen.",
+        a: "Die Laufspur nicht. Das Positions-Tracking ist standardmäßig aus, läuft nur während einer Runde und die Spur bleibt auf deinem iPhone. Nur wenn du „Positionen mit allen teilen“ einschaltest, schickt die App nach der Runde die abgeleiteten Abschlag- und Grünpunkte – ohne Name und ohne Geräte-ID –, damit die Entfernungen auf dem Platz für alle stimmen.",
       },
       {
         q: "Wie funktioniert der QR-Code an der Minigolfanlage?",
@@ -448,7 +448,7 @@ const de = {
     later: [
       "Trainingslektionen und Audiobooks",
     ],
-    laterNote: "Auf dem iPhone gibt es sie mit GolfTrack Pro als Abo oder Einmalkauf. Auf Android folgt es mit einer späteren Version.",
+    laterNote: "Auf dem iPhone gibt es sie mit GolfTrack Pro als Abo oder Einmalkauf. Auf Android folgen sie mit einer späteren Version.",
     installTitle: "So installierst du die APK",
     install: [
       "Tippe auf „APK herunterladen\" und öffne die Datei nach dem Download.",
@@ -651,7 +651,7 @@ const en: Content = {
       { title: "Free", body: "Listing your venue costs nothing." },
       { title: "Reviewed", body: "We look at every submission before it goes live." },
       { title: "Editable", body: "New lengths or a new rating? A short email is enough." },
-      { title: "Ads", body: "In the free version, the scorecard can show an ad from a local business. To advertise yourself, use “Advertising”, where the terms are listed too." },
+      { title: "Ads", body: "In the free version, the scorecard can show an ad from a local business. Ad bookings are currently handled in German at golftrack.app/werbung." },
       { title: "QR start for minigolf", body: "Guests scan the code at the entrance and start counting, even without the app. The poster comes as a PDF in seven languages." },
     ],
     coursesCta: "List your venue",

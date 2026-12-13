@@ -59,7 +59,7 @@ function copy(isGolf: boolean) {
     alongLine: "Spiellinie",
     satellite: "Luftbild",
     street: "Karte",
-    locate: "Dein Standort",
+    locate: "Mein Standort",
     route: "Route",
   };
 }

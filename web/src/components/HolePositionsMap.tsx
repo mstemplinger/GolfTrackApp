@@ -76,7 +76,7 @@ const TEXT = {
     cup: "Loch",
     next: "Klick in die Karte setzt",
     clear: "Punkte dieser Bahn löschen",
-    locate: "Dein Standort",
+    locate: "Mein Standort",
     distance: "Entfernung",
     hint: "Erster Klick Abschlag, zweiter Klick Grün, dann geht es mit der nächsten Bahn weiter. Punkte lassen sich verschieben.",
     hintMinigolf: "Erster Klick Start, zweiter Klick Loch, dann geht es mit der nächsten Bahn weiter. Punkte lassen sich verschieben.",

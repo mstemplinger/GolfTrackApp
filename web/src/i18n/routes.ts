@@ -18,6 +18,8 @@ const PATHS = {
   imprint: { de: "/impressum", en: "/en/legal-notice" },
   api: { de: "/api-docs", en: "/en/api-docs" },
   android: { de: "/android", en: "/en/android" },
+  /** Weiche App Store / APK; Ziel des App-Knopfs in der Kopfleiste und der QR-Codes auf den Plakaten. */
+  download: { de: "/download", en: "/en/download" },
 } as const;
 
 export type RouteKey = keyof typeof PATHS;

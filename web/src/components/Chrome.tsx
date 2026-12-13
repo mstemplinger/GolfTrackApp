@@ -101,21 +101,12 @@ export function Header({
             </Link>
           ) : null}
 
-          <Link href={path("android", lang)} className="btn-brass min-h-11 whitespace-nowrap !px-4 !py-2 text-sm">
-            <span className="xl:hidden">APK</span>
-            <span className="hidden xl:inline">{copy.nav.androidDownload}</span>
-          </Link>
 
-          <a
-            href={APP_STORE_URL}
-            className="btn-brass min-h-11 whitespace-nowrap !px-4 !py-2 text-sm"
-            target="_blank"
-            rel="noreferrer"
-          >
+          {/* Führt auf die Weiche /download statt direkt in den App Store: dort wählt man iPhone oder Android. */}
+          <Link href={path("download", lang)} className="btn-brass min-h-11 whitespace-nowrap !px-4 !py-2 text-sm">
             <span className="sm:hidden">App</span>
-            <span className="hidden sm:inline xl:hidden">App Store</span>
-            <span className="hidden xl:inline">{copy.nav.appStore}</span>
-          </a>
+            <span className="hidden sm:inline">{lang === "de" ? "App laden" : "Get the app"}</span>
+          </Link>
 
           {/*
             Menü: klappt wie eine Fahne auf, die Einträge rollen nacheinander
@@ -194,7 +185,7 @@ export function Footer({ lang }: { lang: Lang }) {
   const copy = t(lang);
   const year = new Date().getFullYear();
   return (
-    <footer className="mt-phi-xl bg-black/20 pb-[env(safe-area-inset-bottom)]">
+    <footer className="bg-black/20 pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10">
         <div>
           <Wordmark lang={lang} />

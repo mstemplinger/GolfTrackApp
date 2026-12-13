@@ -41,7 +41,7 @@ export const HINT_LOCATION_LABELS: Record<"de" | "en", HintLocationLabels> = {
     load: "Satellitenkarte laden",
     failed: "Die Karte ließ sich nicht laden.",
     mapHelp: "In die Karte tippen, um den Standort zu setzen. Die Nadel lässt sich verschieben.",
-    locate: "Dein Standort",
+    locate: "Mein Standort",
   },
   en: {
     location: "Location",

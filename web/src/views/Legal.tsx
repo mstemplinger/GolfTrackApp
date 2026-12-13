@@ -187,7 +187,7 @@ export function Privacy({ lang }: { lang: Lang }) {
       <h2>{de ? "Die App" : "The app"}</h2>
       <p>
         {de
-          ? "Runden, Scores und – falls eingeschaltet – Positionsdaten bleiben auf deinem Gerät und in deiner privaten iCloud, sofern du iCloud nutzt. Sie werden nicht an uns übertragen – außer du spielst in einer Lobby mit Freunden, teilen Platzpositionen oder die anonyme Rundenstatistik (siehe unten). Das Positions-Tracking ist standardmäßig ausgeschaltet, läuft nur während einer Runde und lässt sich jederzeit im Profil löschen."
+          ? "Runden, Scores und – falls eingeschaltet – Positionsdaten bleiben auf deinem Gerät und in deiner privaten iCloud, sofern du iCloud nutzt. Sie werden nicht an uns übertragen – außer du spielst in einer Lobby mit Freunden, teilst Platzpositionen oder die anonyme Rundenstatistik (siehe unten). Das Positions-Tracking ist standardmäßig ausgeschaltet, läuft nur während einer Runde und lässt sich jederzeit im Profil löschen."
           : "Rounds, scores and – if enabled – position data stay on your device and in your private iCloud if you use iCloud. They are not transmitted to us – unless you play in a lobby with friends, share course positions or the anonymous round statistics (see below). Position tracking is off by default, runs only during a round and can be deleted at any time in the profile."}
       </p>
       <p>

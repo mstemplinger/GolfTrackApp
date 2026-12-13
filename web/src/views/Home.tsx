@@ -27,7 +27,7 @@ export function Home({ lang }: { lang: Lang }) {
       <main>
         {/* 01 — Bühne: Text, Gerät, darüber gelegt die Papierkarte */}
         <section className="sect mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="grid items-center gap-phi-l lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] lg:gap-phi-m">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-phi-l lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] lg:gap-phi-m">
             <div>
               <p className="marginal reveal">{home.eyebrow}</p>
               <h1

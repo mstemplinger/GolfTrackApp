@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Footer, Header } from "@/components/Chrome";
-import { APP_STORE_URL, path } from "@/i18n/routes";
+import { APP_STORE_URL, path, type Lang } from "@/i18n/routes";
 
 /**
  * Die Weiche zwischen App Store und Android-APK.
@@ -14,7 +14,8 @@ import { APP_STORE_URL, path } from "@/i18n/routes";
  * Genutzt von `/laden` (Anlagenseiten) und `/download` (QR-Code auf den
  * Druckplakaten). Beide unterscheiden sich nur im Hinweis unten.
  */
-export async function Download({ note }: { note: string }) {
+export async function Download({ note, lang = "de" }: { note: string; lang?: Lang }) {
+  const de = lang === "de";
   const agent = (await headers()).get("user-agent") ?? "";
   const android = /android/i.test(agent);
 
@@ -22,17 +23,21 @@ export async function Download({ note }: { note: string }) {
     {
       key: "ios",
       label: "iPhone & Apple Watch",
-      title: "Im App Store laden",
-      text: "Die volle App mit Zählkarte, Laufspur, Statistik und Apple Watch.",
+      title: de ? "Im App Store laden" : "Get it on the App Store",
+      text: de
+        ? "Die volle App mit Zählkarte, Laufspur, Statistik und Apple Watch."
+        : "The full app with scorecard, walking path, stats and Apple Watch.",
       href: APP_STORE_URL,
       external: true,
     },
     {
       key: "android",
       label: "Android",
-      title: "APK für Android laden",
-      text: "Direkt von golftrack.app, bis die App im Play Store erscheint.",
-      href: path("android", "de"),
+      title: de ? "APK für Android laden" : "Get the Android APK",
+      text: de
+        ? "Direkt von golftrack.app, bis die App im Play Store erscheint."
+        : "Straight from golftrack.app until the app is on Google Play.",
+      href: path("android", lang),
       external: false,
     },
   ];
@@ -40,14 +45,14 @@ export async function Download({ note }: { note: string }) {
 
   return (
     <>
-      <Header lang="de" />
+      <Header lang={lang} current="download" />
       <main className="mx-auto max-w-xl px-5 py-16 text-center sm:px-8 sm:py-20">
         <p className="marginal">Download</p>
         <h1 className="mt-4 h-page font-display tracking-[-0.02em]">
-          GolfTrack laden
+          {de ? "GolfTrack laden" : "Get GolfTrack"}
         </h1>
         <p className="mx-auto mt-4 max-w-md text-cream/65">
-          Kostenlos. Wähl dein Gerät.
+          {de ? "Kostenlos. Wähl dein Gerät." : "Free. Pick your device."}
         </p>
 
         <div className="mt-10 grid gap-4 text-left">
@@ -83,7 +88,7 @@ export async function Download({ note }: { note: string }) {
 
         <p className="mt-10 text-sm text-cream/45">{note}</p>
       </main>
-      <Footer lang="de" />
+      <Footer lang={lang} />
     </>
   );
 }

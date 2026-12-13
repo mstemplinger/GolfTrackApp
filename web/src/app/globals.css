@@ -1273,3 +1273,13 @@ html:has(.site-head) {
 .divide-y.rule > * {
   border-color: inherit;
 }
+
+/*
+  Rasterkinder dürfen schrumpfen. Ohne `min-width: 0` wird eine Rasterspalte
+  so breit wie ihr längster nicht umbrechender Inhalt (etwa ein Knopf) und
+  ragt über den Innenrand hinaus; der Seitenrand schneidet sie dann ab, ohne
+  dass die Seite seitlich scrollt (Betrachter-Lauf 13.12.2026, Playbook A68).
+*/
+html:has(.site-head) .grid > * {
+  min-width: 0;
+}

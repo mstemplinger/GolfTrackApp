@@ -223,7 +223,8 @@ struct ProfileView: View {
 
     // MARK: - Stat Box
 
-    private func statBox(value: String, label: String) -> some View {
+    // LocalizedStringKey wie bei StatCard: mit String blieb die Beschriftung auf Englisch deutsch.
+    private func statBox(value: String, label: LocalizedStringKey) -> some View {
         VStack(spacing: 6) {
             Text(value)
                 .font(.title2.bold())

@@ -67,17 +67,54 @@ enum DemoDataSeeder {
         let latitude: Double
         let longitude: Double
         let pars: [Int]
+        /// Echte Bahnen aus dem Platzverzeichnis (golftrack.app). Wenn gesetzt,
+        /// stimmen Par, Längen, Stroke Index und die Schlagkarte mit dem
+        /// wirklichen Platz überein, statt gewürfelt zu werden.
+        var realHoles: [RealHole]? = nil
     }
+
+    private struct RealHole {
+        let par: Int
+        let length: Int
+        let hcp: Int
+        let tee: CLLocationCoordinate2D
+        let flag: CLLocationCoordinate2D
+    }
+
+    /// Golf- und Landclub Bayerwald, Jandelsbrunn, Stand Verzeichnis 13.12.2026.
+    /// (Raßbach hatte bei Loch 15/16 falsche Abschläge im Verzeichnis.)
+    private static let bayerwaldHoles: [RealHole] = [
+            RealHole(par: 4, length: 340, hcp: 10, tee: .init(latitude: 48.745363, longitude: 13.666359), flag: .init(latitude: 48.743284, longitude: 13.670077)),
+            RealHole(par: 4, length: 232, hcp: 14, tee: .init(latitude: 48.744486, longitude: 13.670769), flag: .init(latitude: 48.746355, longitude: 13.672378)),
+            RealHole(par: 3, length: 135, hcp: 17, tee: .init(latitude: 48.74641, longitude: 13.673011), flag: .init(latitude: 48.745198, longitude: 13.67322)),
+            RealHole(par: 4, length: 338, hcp: 12, tee: .init(latitude: 48.745009, longitude: 13.671927), flag: .init(latitude: 48.743337, longitude: 13.67646)),
+            RealHole(par: 4, length: 315, hcp: 7, tee: .init(latitude: 48.743021, longitude: 13.676294), flag: .init(latitude: 48.744342, longitude: 13.671788)),
+            RealHole(par: 5, length: 441, hcp: 4, tee: .init(latitude: 48.743715, longitude: 13.67182), flag: .init(latitude: 48.740097, longitude: 13.674417)),
+            RealHole(par: 5, length: 443, hcp: 8, tee: .init(latitude: 48.740347, longitude: 13.673472), flag: .init(latitude: 48.740398, longitude: 13.667223)),
+            RealHole(par: 3, length: 162, hcp: 16, tee: .init(latitude: 48.740828, longitude: 13.667164), flag: .init(latitude: 48.741144, longitude: 13.669433)),
+            RealHole(par: 4, length: 359, hcp: 3, tee: .init(latitude: 48.741833, longitude: 13.669492), flag: .init(latitude: 48.741032, longitude: 13.664081)),
+            RealHole(par: 4, length: 327, hcp: 11, tee: .init(latitude: 48.740644, longitude: 13.664095), flag: .init(latitude: 48.739598, longitude: 13.668505)),
+            RealHole(par: 3, length: 137, hcp: 18, tee: .init(latitude: 48.739321, longitude: 13.667872), flag: .init(latitude: 48.73807, longitude: 13.6685)),
+            RealHole(par: 5, length: 448, hcp: 2, tee: .init(latitude: 48.737587, longitude: 13.669835), flag: .init(latitude: 48.739623, longitude: 13.664154)),
+            RealHole(par: 3, length: 174, hcp: 13, tee: .init(latitude: 48.739427, longitude: 13.662647), flag: .init(latitude: 48.738211, longitude: 13.664267)),
+            RealHole(par: 5, length: 440, hcp: 1, tee: .init(latitude: 48.737814, longitude: 13.664052), flag: .init(latitude: 48.736709, longitude: 13.657964)),
+            RealHole(par: 4, length: 303, hcp: 9, tee: .init(latitude: 48.736823, longitude: 13.656811), flag: .init(latitude: 48.739486, longitude: 13.655163)),
+            RealHole(par: 4, length: 334, hcp: 6, tee: .init(latitude: 48.739568, longitude: 13.655759), flag: .init(latitude: 48.73851, longitude: 13.660378)),
+            RealHole(par: 4, length: 263, hcp: 15, tee: .init(latitude: 48.738606, longitude: 13.661274), flag: .init(latitude: 48.740915, longitude: 13.662749)),
+            RealHole(par: 4, length: 342, hcp: 5, tee: .init(latitude: 48.741281, longitude: 13.662025), flag: .init(latitude: 48.74346, longitude: 13.665437))
+    ]
 
     private static let templates: [CourseTemplate] = [
         CourseTemplate(
-            name: "GC Passau-Rassbach",
+            name: "Golf- und Landclub Bayerwald",
             location: "Bayern",
-            courseRating: 71.2,
+            // Gelb, wie die Demo-Runden gespielt werden
+            courseRating: 70.6,
             slopeRating: 130,
-            latitude: 48.6212,
-            longitude: 13.4028,
-            pars: [4, 5, 3, 4, 4, 3, 5, 4, 4,  4, 3, 5, 4, 4, 3, 4, 5, 4]
+            latitude: 48.745363,
+            longitude: 13.666359,
+            pars: bayerwaldHoles.map(\.par),
+            realHoles: bayerwaldHoles
         ),
         CourseTemplate(
             name: "GC München Eichenried",
@@ -121,12 +158,31 @@ enum DemoDataSeeder {
                 parValues: template.pars,
                 courseRating: template.courseRating,
                 slopeRating: template.slopeRating,
-                hcpValues: strokeIndexes(count: holes),
-                holeLengths: template.pars.map { holeLength(par: $0, rng: &rng) },
+                hcpValues: template.realHoles?.map(\.hcp) ?? strokeIndexes(count: holes),
+                holeLengths: template.realHoles?.map(\.length)
+                    ?? template.pars.map { holeLength(par: $0, rng: &rng) },
                 latitude: template.latitude,
                 longitude: template.longitude
             )
-            applyHoleCoordinates(to: course, base: template, rng: &rng)
+            if let real = template.realHoles {
+                for (index, hole) in real.enumerated() {
+                    // Schutz gegen Ausreißer im Verzeichnis (bei Raßbach lagen Abschläge
+                    // 700–900 m von der Fahne): in derselben Richtung auf die Länge kürzen.
+                    let teeLoc = CLLocation(latitude: hole.tee.latitude, longitude: hole.tee.longitude)
+                    let flagLoc = CLLocation(latitude: hole.flag.latitude, longitude: hole.flag.longitude)
+                    let measured = teeLoc.distance(from: flagLoc)
+                    var tee = hole.tee
+                    if measured > Double(hole.length) * 1.4 {
+                        let f = Double(hole.length) / measured
+                        tee = .init(latitude: hole.flag.latitude + (hole.tee.latitude - hole.flag.latitude) * f,
+                                    longitude: hole.flag.longitude + (hole.tee.longitude - hole.flag.longitude) * f)
+                    }
+                    course.setTeeCoordinate(tee, forHole: index + 1)
+                    course.setFlagCoordinate(hole.flag, forHole: index + 1)
+                }
+            } else {
+                applyHoleCoordinates(to: course, base: template, rng: &rng)
+            }
             context.insert(course)
             return course
         }
@@ -290,14 +346,19 @@ enum DemoDataSeeder {
             let shots = strokes[i]
             let overPar = shots - par
 
-            // Grün in Regulation: par − 2 Schläge aufs Grün, danach ≤ 2 Putts.
-            let gir = overPar <= 0 || (overPar == 1 && rng.chance(35))
+            // Erst die Putts würfeln, dann GIR daraus ableiten: Grün in
+            // Regulation heißt höchstens par − 2 Schläge bis aufs Grün.
+            // Vorher wurde GIR vorab gesetzt, sodass z. B. ein Par mit einem
+            // Putt als GIR zählte und die Rundenübersicht „12/18 GIR“ zeigte,
+            // obwohl die Scorekarte das nicht hergibt.
+            let likelyGreen = overPar <= 0 || (overPar == 1 && rng.chance(35))
             let putts: Int
-            if gir {
+            if likelyGreen {
                 putts = rng.chance(22) ? 1 : 2
             } else {
                 putts = overPar >= 2 && rng.chance(30) ? 3 : 2
             }
+            let gir = shots - putts <= par - 2
 
             let score = HoleScore(
                 holeNumber: i + 1,
